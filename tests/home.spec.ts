@@ -71,3 +71,13 @@ test("스크립트가 없으면 작업이 모두 보이고 분야 버튼은 숨�
   await expect(page.locator("#work-filter")).toBeHidden();
   await context.close();
 });
+
+test("연락 영역에서 이력서 PDF를 받을 수 있다", async ({ page, request }) => {
+  await page.goto("/");
+  const link = page.locator("#contact").getByRole("link", { name: "이력서 PDF" });
+  await expect(link).toHaveAttribute("href", "/MINJUN_KIM_resume.pdf");
+  const res = await request.get("/MINJUN_KIM_resume.pdf");
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("application/pdf");
+  expect((await res.body()).subarray(0, 5).toString()).toBe("%PDF-");
+});
