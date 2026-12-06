@@ -24,7 +24,7 @@ const works: Work[] = [
     title: "iOS 26.4 업데이트 직후 멈춘 스플래시",
     context: "MyD · iOS · 2026",
     background:
-      "MyD는 데이터를 기업에 제공하고 포인트를 받는 iOS 앱입니다(Swift 앱에 Flutter·React Native 모듈이 섞인 구조). 저는 2022년 6월부터 이 앱을 개발·심사·배포·운영했습니다.",
+      "MyD는 데이터를 기업에 제공하고 포인트를 받는 iOS 앱입니다(Swift 앱에 Flutter·React Native 모듈이 섞인 구조). 저는 2022년 6월부터 이 앱에서 iOS 기능 개발, 심사·배포, 운영을 했습니다.",
     featured: true,
     problem:
       "iOS 26.4가 나오자 앱이 스플래시에서 멈췄습니다. OS 업데이트 뒤에는 실기기로 앱을 점검하는 습관이 있었고, 그 점검에서 발견했습니다.",
@@ -39,7 +39,7 @@ const works: Work[] = [
     title: "공지 이미지 한 장이 앱을 종료시킬 때",
     context: "MyD · iOS · 2026",
     background:
-      "MyD iOS 앱의 공지 팝업 화면에서 있었던 일입니다. 이 앱의 iOS 개발·운영은 제가 맡았습니다.",
+      "MyD iOS 앱의 공지 팝업 화면에서 있었던 일입니다. 이 앱에서 제가 한 일은 iOS 기능 개발, 심사·배포, 운영입니다.",
     problem:
       "공지 팝업의 9432×17328px 이미지를 원본 크기로 디코딩하면 계산상 약 653MB가 되어, 앱이 강제 종료(SIGKILL)됐습니다. 테스트 중에 제가 발견했습니다.",
     turn:
@@ -294,7 +294,10 @@ const ordered = [...works.filter((w) => w.featured), ...works.filter((w) => !w.f
   .context { list-style: none; margin: 0; padding: 0.3rem 0 0; display: grid; gap: 0.25rem; align-content: start; }
   h3 { font-size: 1.2rem; margin: 0 0 0.9rem; line-height: 1.4; }
   .bg { margin: -0.3rem 0 0.4rem; color: var(--muted); font-size: 0.95rem; }
-  summary { cursor: pointer; font-family: var(--mono); font-size: 0.85rem; min-height: 2.75rem; display: flex; align-items: center; }
+  summary { cursor: pointer; font-family: var(--mono); font-size: 0.85rem; min-height: 2.75rem; display: flex; align-items: center; gap: 0.5rem; }
+  summary::before { content: "+"; width: 1ch; }
+  details[open] > summary::before { content: "−"; }
+  summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   dl { margin: 0; }
   dt { font-family: var(--mono); font-size: 0.78rem; color: var(--muted); margin-top: 0.9rem; }
   dd { margin: 0.15rem 0 0; }

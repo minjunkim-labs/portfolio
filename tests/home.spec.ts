@@ -99,7 +99,21 @@ test("대표 작업 3개는 펼쳐져 있고 나머지 6개는 접혀 있으며,
   await page.locator("#imageio summary").click();
   await expect(page.locator("#imageio dd").first()).toBeVisible();
 
-  const sentences = await page.locator(".work .bg").evaluateAll((els) => els.map((e) => (e.textContent ?? "").split(/(?<=\.)\s+/).filter(Boolean).length));
+  const sentences = await page.locator(".work .bg").evaluateAll((els) => els.map((e) => (e.textContent ?? "").split(/(?<=[.!?])\s+/).filter(Boolean).length));
   expect(sentences).toHaveLength(9);
   for (const n of sentences) expect(n).toBeLessThanOrEqual(2);
+});
+
+test("접힌 작업은 키보드로 열고 닫을 수 있고, 거르면 접힌 카드도 함께 숨는다", async ({ page }) => {
+  await page.goto("/");
+  const summary = page.locator("#ci-disk summary");
+  await summary.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#ci-disk dd").first()).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#ci-disk dd").first()).toBeHidden();
+
+  await page.getByRole("button", { name: "AI" }).click();
+  await expect(page.locator("#ci-disk")).toBeHidden();
+  await expect(page.locator("#repo-office")).toBeVisible();
 });
