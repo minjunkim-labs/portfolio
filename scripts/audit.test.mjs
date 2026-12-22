@@ -5,15 +5,17 @@ import { check } from "./audit.mjs";
 const adv = (id, severity = "high") => ({
   source: 1, name: "pkg", title: "t", severity, url: `https://github.com/advisories/${id}`,
 });
+// A fixed list, so the tests do not depend on what audit.mjs allows today.
+const ALLOW = new Map([[adv("GHSA-dddd-eeee-ffff").url, { until: "2026-12-18", why: "test" }]]);
 const report = (...via) => ({ vulnerabilities: { pkg: { via: [...via, "other-pkg"] } } });
 
 test("allowed advisory passes before expiry", () => {
-  const r = check(report(adv("GHSA-fc5q-39xc-vjpf")), "2026-12-18");
+  const r = check(report(adv("GHSA-dddd-eeee-ffff")), "2026-12-18", ALLOW);
   assert.deepEqual([r.failed.length, r.allowed.length], [0, 1]);
 });
 
 test("allowed advisory fails after expiry", () => {
-  assert.equal(check(report(adv("GHSA-fc5q-39xc-vjpf")), "2026-12-19").failed.length, 1);
+  assert.equal(check(report(adv("GHSA-dddd-eeee-ffff")), "2026-12-19", ALLOW).failed.length, 1);
 });
 
 test("any other moderate advisory fails", () => {
@@ -40,12 +42,12 @@ test("a record without a via list fails", () => {
 });
 
 test("only the exact advisory URL is allowed", () => {
-  const other = { ...adv("GHSA-fc5q-39xc-vjpf"), url: "https://example.com/GHSA-fc5q-39xc-vjpf" };
+  const other = { ...adv("GHSA-dddd-eeee-ffff"), url: "https://example.com/GHSA-dddd-eeee-ffff" };
   const proto = { ...adv("x"), url: "toString" };
-  assert.equal(check(report(other, proto), "2026-11-18").failed.length, 2);
+  assert.equal(check(report(other, proto), "2026-11-18", ALLOW).failed.length, 2);
 });
 
 test("an expired entry fails even when npm no longer reports it", () => {
-  assert.equal(check({ vulnerabilities: {} }, "2026-12-19").failed.length, 1);
-  assert.equal(check({ vulnerabilities: {} }, "2026-12-18").failed.length, 0);
+  assert.equal(check({ vulnerabilities: {} }, "2026-12-19", ALLOW).failed.length, 1);
+  assert.equal(check({ vulnerabilities: {} }, "2026-12-18", ALLOW).failed.length, 0);
 });
