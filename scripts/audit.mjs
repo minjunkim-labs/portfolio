@@ -5,15 +5,11 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // advisory URL -> last day (UTC) it is allowed, and why. Only an exact URL match is allowed.
-const ALLOW = new Map([
-  ["https://github.com/advisories/GHSA-fc5q-39xc-vjpf", {
-    until: "2026-12-18",
-    why: "picomatch ReDoS. Every published version is affected and no fix exists. picomatch runs only at build time, with globs from this repository.",
-  }],
-]);
+// Example: ["https://github.com/advisories/GHSA-xxxx-xxxx-xxxx", { until: "YYYY-MM-DD", why: "..." }]
+const ALLOW = new Map([]);
 const LEVELS = new Set(["moderate", "high", "critical"]);
 
-export function check(report, today) {
+export function check(report, today, allow = ALLOW) {
   if (report.error) return { failed: [`npm audit error: ${JSON.stringify(report.error)}`], allowed: [] };
   const vulns = report.vulnerabilities;
   // An unknown report shape must fail, not pass with zero findings.
@@ -35,12 +31,12 @@ export function check(report, today) {
   }
   const allowed = [];
   for (const [key, line] of seen) {
-    const entry = ALLOW.get(key);
+    const entry = allow.get(key);
     if (!entry) failed.push(line);
     else if (today <= entry.until) allowed.push(`${line} (allowed until ${entry.until})`);
   }
   // An expired entry fails even when npm no longer reports it, so it gets removed.
-  for (const [key, entry] of ALLOW) if (today > entry.until) failed.push(`${key} allowance expired ${entry.until}`);
+  for (const [key, entry] of allow) if (today > entry.until) failed.push(`${key} allowance expired ${entry.until}`);
   return { failed, allowed };
 }
 
