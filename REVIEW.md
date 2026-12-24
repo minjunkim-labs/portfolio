@@ -26,7 +26,7 @@
 
 ## 민감한 파일
 
-관리 블록의 기본 민감한 파일에 더해: `wrangler.jsonc`(배포 대상과 공개 범위).
+관리 블록의 기본 민감한 파일에 더해: `wrangler.*`(배포 대상과 공개 범위), `astro.config.*`(배포 빌드와 사이트 주소), `public/_*`(보안 헤더와 리다이렉트), `public/*.pdf`(공개하는 이력서의 개인정보), `src/components/PostHog.astro`(밖으로 보내는 방문자 데이터), `scripts/**`(CI가 부르는 취약점 검사와 예외 목록), `playwright.config.*`·`tsconfig.json`(CI의 test·check가 검사하는 범위).
 
 ## 배운 규칙
 
