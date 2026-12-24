@@ -35,7 +35,7 @@ check는 `astro check`(타입·템플릿 검사)다. test는 Playwright로 빌�
 
 ## 병합
 
-- 상시 지시: 문서·쉬움 PR은 리뷰가 끝나면 `python3 -I .baseline/baseline.py enqueue <PR> <리뷰한 head>`로 머지 큐에 넣는다. 소유자가 끄려면 이 줄을 지운다.
+- 상시 지시: 자동 병합 PR은 리뷰가 끝나면 `python3 -I .baseline/baseline.py enqueue <PR> <리뷰한 head>`로 머지 큐에 넣는다. 소유자가 끄려면 이 줄을 지운다.
 
 ## 이 저장소의 규칙
 
