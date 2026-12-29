@@ -172,12 +172,11 @@ const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart
 {
   const root = panel(3);
   const kill = (n: number) => {
-    if (queue.queue.kill(n)) play(3);
+    if (queue.kill(n)) play(3);
   };
   root.querySelectorAll<HTMLElement>("[data-kill]").forEach((b) => b.addEventListener("click", () => kill(Number(b.dataset.kill))));
   $("[data-act=add]", root).addEventListener("click", () => {
-    if (queue.queue.accepted >= 57) queue.restart();
-    else queue.queue.add(9);
+    queue.more();
     play(3);
   });
   choose(root, "limit", (value) => {
@@ -228,7 +227,7 @@ if (!calm) {
     onCell(i, x, y) {
       if (i !== 3) return;
       const n = queue.hit(x, y);
-      if (n >= 0 && queue.queue.kill(n)) play(3);
+      if (n >= 0 && queue.kill(n)) play(3);
     },
   });
   if (!stage) root.classList.remove("live");

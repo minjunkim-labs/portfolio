@@ -1,5 +1,6 @@
 ---
 // A small still picture made of discs. When it scrolls into view its columns turn over from left to right.
+import "./dots.css";
 import { dots } from "../board/dots";
 import { Frame, OFF, ON } from "../board/frame";
 
@@ -22,16 +23,3 @@ const columns = Array.from({ length: cols }, (_, x) => {
   <path class="rest" d={all}></path>
   {columns.map((c, x) => <>{c.soft && <path class="soft turn" d={c.soft}></path>}{c.on && <path class="turn" d={c.on}></path>}</>)}
 </svg>
-
-<style is:global>
-  .dots { display: block; width: 100%; height: auto; }
-  .dots path { fill: none; stroke: var(--text); stroke-width: 0.74; stroke-linecap: round; stroke-dasharray: 0 1; }
-  .dots .rest { stroke: var(--paper-line); stroke-width: 0.5; }
-  .dots .soft { stroke: var(--line); }
-  .live .dots .turn { transition: stroke-width 0.35s ease-out; }
-  .live .dots:not(.seen) .turn { stroke-width: 0; }
-  @media (hover: hover) {
-    .live a:hover .dots.seen .turn { animation: turn 0.45s ease-in-out; }
-  }
-  @keyframes turn { 50% { stroke-width: 0; } }
-</style>

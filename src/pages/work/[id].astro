@@ -1,5 +1,7 @@
 ---
+import { dots } from "../../board/dots";
 import { stills } from "../../board/still";
+import Dots from "../../components/Dots.astro";
 import Still from "../../components/Still.astro";
 import { works, type Work } from "../../data/works";
 import Base from "../../layouts/Base.astro";
@@ -13,6 +15,7 @@ interface Props {
 }
 const { work, next } = Astro.props;
 const picture = stills[work.id];
+const small = dots[work.id];
 ---
 
 <Base title={`${work.title} · 김민준`} description={work.summary}>
@@ -35,7 +38,7 @@ const picture = stills[work.id];
         <p>{work.role}</p>
         {work.link && <p><a class="button quiet" href={work.link.href}>{work.link.label}</a></p>}
       </div>
-      {(picture || work.shot) && (
+      {(picture || small || work.shot) && (
         <aside>
           {picture && (
             <div>
@@ -43,8 +46,14 @@ const picture = stills[work.id];
               <p><a class="try" href={`/#${work.id}`}>보드에서 직접 해 보기</a></p>
             </div>
           )}
+          {small && (
+            <div class="small">
+              <Dots id={work.id} />
+              <p class="where">{small.caption}</p>
+            </div>
+          )}
           {work.shot && (
-            <figure>
+            <figure class="shot">
               <img src={work.shot.src} width={work.shot.width} height={work.shot.height} alt={work.shot.alt} loading="lazy" decoding="async" />
               <figcaption class="where">{work.shot.caption}</figcaption>
             </figure>
@@ -65,7 +74,8 @@ const picture = stills[work.id];
   .story p + p { margin-top: 0.9rem; }
   aside { display: grid; gap: 2rem; align-content: start; padding-top: 2.6rem; }
   .try { display: inline-flex; align-items: center; min-height: 2.75rem; }
-  figure { width: 13rem; }
+  .small { display: grid; gap: 0.8rem; max-width: 26rem; }
+  .shot { width: 13rem; }
   img { display: block; width: 100%; height: auto; border: 1px solid var(--paper-line); border-radius: var(--radius-shot); }
   figcaption { margin-top: 0.6rem; }
   .next { padding-block: 1.6rem 1rem; border-top: 1px solid var(--paper-line); }

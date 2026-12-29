@@ -13,6 +13,7 @@ const hash = new HashScene();
 hash.built = digest(BUILT);
 hash.served = digest(SERVED);
 const queue = new QueueScene();
+queue.queue.add(18);
 for (let i = 0; i < 110; i += 1) queue.step(0.05);
 queue.queue.kill(1);
 // A fixed sequence, so the same source always builds the same page.

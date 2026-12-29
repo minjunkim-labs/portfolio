@@ -153,7 +153,7 @@ export class GateScene implements Scene {
       if (w.state === "walk") {
         const ahead = this.walkers.filter((o) => o !== w && o.lane === w.lane && o.state === "held").length;
         const stop = GATE_X - 4 - ahead * 5;
-        w.x += seconds * 15;
+        w.x += seconds * 19;
         moving = true;
         if (w.x >= stop) {
           if (admit(this.lookup, w.old, this.failOpen)) {
@@ -167,10 +167,10 @@ export class GateScene implements Scene {
           }
         }
       } else if (w.state === "in" && w.x < w.seat) {
-        w.x += seconds * 15;
+        w.x += seconds * 19;
         moving = true;
       } else if (w.state === "back" && w.x > -5) {
-        w.x -= seconds * 15;
+        w.x -= seconds * 19;
         moving = true;
       }
     }
@@ -293,6 +293,7 @@ export class Queue {
 }
 
 const WORKER_X = [3, 23, 43];
+const ROOM = 57;
 export class QueueScene implements Scene {
   queue = new Queue();
   constructor() {
@@ -301,10 +302,21 @@ export class QueueScene implements Scene {
   restart(limit = this.queue.limit) {
     this.queue = new Queue();
     this.queue.limit = limit;
-    this.queue.add(30);
+    this.queue.add(12);
   }
   step(seconds: number) {
     return this.queue.step(seconds);
+  }
+  /** More work, as long as the board has room to show it. Otherwise a fresh start. */
+  more() {
+    if (this.queue.accepted + 9 > ROOM) this.restart();
+    else this.queue.add(9);
+  }
+  /** Stops worker `n`. An idle queue gets work first, so there is always something to interrupt. */
+  kill(n: number) {
+    if (this.queue.waiting.length < 3) this.more();
+    this.queue.step(0);
+    return this.queue.kill(n);
   }
   /** The worker drawn at this disc, or -1. */
   hit(x: number, y: number) {
