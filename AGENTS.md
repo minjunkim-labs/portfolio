@@ -40,6 +40,7 @@ check는 `astro check`(타입·템플릿 검사)다. test는 Playwright로 빌�
 
 ## 이 저장소의 규칙
 
+- 화면, 화면의 글, 색을 바꾸기 전에 [DESIGN.md](DESIGN.md)를 읽는다. 색·글자 크기·모서리 값은 그 문서의 표에서만 고친다.
 - `.env.example`은 비밀값 파일이 아니다. `docs/agents/ops.md`대로 빈 칸만 두고 커밋한다.
 
 <!-- baseline:start -->

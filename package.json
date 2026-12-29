@@ -6,11 +6,12 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "check": "astro check",
-    "test": "playwright test",
+    "check": "node scripts/design-check.mjs && astro check",
+    "test": "node --test scripts/design-check.test.mjs && playwright test",
     "build": "astro build",
     "preview": "astro build && wrangler dev",
-    "deploy:dry-run": "astro build && wrangler deploy --dry-run"
+    "deploy:dry-run": "astro build && wrangler deploy --dry-run",
+    "og": "node scripts/og.mjs"
   },
   "dependencies": {
     "astro": "7.5.1"
