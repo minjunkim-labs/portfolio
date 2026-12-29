@@ -1,0 +1,35 @@
+---
+// A still picture of the board, drawn at build time. Shown wherever the moving board is not.
+import { COLS, Frame, ROWS, toPaths } from "../board/frame";
+import type { Scene } from "../board/scenes";
+
+interface Props {
+  scene: Scene;
+  cols?: number;
+  rows?: number;
+  class?: string;
+  /** Fills its box and may crop, for the first screen. */
+  cover?: boolean;
+}
+const { scene, cols = COLS, rows = ROWS, class: name, cover = false } = Astro.props;
+const frame = new Frame(cols, rows);
+scene.draw(frame);
+const paths = toPaths(frame);
+const all = Array.from({ length: rows }, (_, y) => `M0 ${y}h${cols - 1 + 0.01}`).join("");
+---
+
+<svg class:list={["still", name]} viewBox={cover ? `-0.5 -0.5 ${cols} ${rows}` : `-1.2 -1.2 ${cols + 1.4} ${rows + 1.4}`} preserveAspectRatio={cover ? "xMidYMid slice" : undefined} aria-hidden="true">
+  <path class="off" d={all}></path>
+  <path class="on" d={paths.on}></path>
+  <path class="alert" d={paths.alert}></path>
+  <path class="paper" d={paths.paper}></path>
+</svg>
+
+<style is:global>
+  .still { display: block; width: 100%; height: auto; background: var(--board); border-radius: var(--radius-board); }
+  .still path { fill: none; stroke-width: 0.86; stroke-linecap: round; stroke-dasharray: 0 1; }
+  .still .off { stroke: var(--disc-off); }
+  .still .on { stroke: var(--brand); }
+  .still .alert { stroke: var(--disc-alert); }
+  .still .paper { stroke: var(--disc-paper); }
+</style>

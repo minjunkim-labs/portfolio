@@ -1,0 +1,40 @@
+---
+// One disc per month, so the overlaps between products are visible at a glance.
+import { MONTHS, monthsFrom, period, products } from "../data/career";
+---
+
+<ol class="career">
+  {products.map((p) => {
+    const [a, b] = [monthsFrom(p.from), monthsFrom(p.to)];
+    return (
+      <li>
+        <div class="head">
+          <h3>{p.title}</h3>
+          <p class="when">{period(p)}, {b - a + 1}개월</p>
+        </div>
+        <svg viewBox={`-0.5 -0.5 ${MONTHS} 1`} aria-hidden="true">
+          <path class="rest" d={`M0 0h${MONTHS - 1 + 0.01}`}></path>
+          <path class="work" d={`M${a} 0h${b - a + 0.01}`}></path>
+        </svg>
+        <div class="text">
+          <p>{p.body}</p>
+          {p.link && <p><a class="out" href={p.link.href}>{p.link.label}</a></p>}
+        </div>
+      </li>
+    );
+  })}
+</ol>
+<p class="legend">디스크 하나가 한 달입니다. 2022년 6월부터 2026년 10월까지입니다.</p>
+
+<style>
+  li { padding-block: 1.7rem; border-top: 1px solid var(--paper-line); }
+  .head { display: flex; flex-wrap: wrap; gap: 0.1rem 1.5rem; justify-content: space-between; align-items: baseline; }
+  .when, .legend { font-size: var(--fs-small); color: var(--paper-muted); font-variant-numeric: tabular-nums; }
+  svg { display: block; width: 100%; margin-block: 0.9rem 1rem; }
+  path { fill: none; stroke-width: 0.62; stroke-linecap: round; stroke-dasharray: 0 1; }
+  .rest { stroke: var(--paper-line); }
+  .work { stroke: var(--text); }
+  .text { max-width: 46rem; }
+  .out { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .legend { padding-top: 1rem; border-top: 1px solid var(--paper-line); }
+</style>

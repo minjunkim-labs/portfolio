@@ -1,0 +1,20 @@
+---
+// The address is put together on click, so it is not in the HTML for scrapers.
+---
+
+<button type="button" class="button email" data-user="minjunkim.dev" data-domain="gmail.com">이메일 주소 보기</button>
+<noscript><p>이메일 주소는 이력서 PDF에 있습니다.</p></noscript>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>("button.email")) {
+    button.addEventListener("click", () => {
+      const address = `${button.dataset.user}@${button.dataset.domain}`;
+      const link = document.createElement("a");
+      link.className = button.className;
+      link.href = `mailto:${address}`;
+      link.textContent = address;
+      button.replaceWith(link);
+      link.focus();
+    });
+  }
+</script>

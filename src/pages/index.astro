@@ -1,177 +1,262 @@
 ---
-import FlowChart from "../components/FlowChart.astro";
+import { BUILT, SERVED } from "../board/hash";
+import { mailScene, nameScene } from "../board/scenes";
+import Career from "../components/Career.astro";
+import Choice from "../components/Choice.astro";
+import Email from "../components/Email.astro";
+import Scene from "../components/Scene.astro";
+import Still from "../components/Still.astro";
+import { links } from "../data/links";
 import { works } from "../data/works";
 import Base from "../layouts/Base.astro";
 
-const tags = ["모바일", "서버·SDK", "인프라·배포", "AI"];
-// Featured works first and open; the rest start closed (details) so the page is not a stack of equal blocks.
-const ordered = [...works.filter((w) => w.featured), ...works.filter((w) => !w.featured)];
+const others = works.filter((w) => !w.scene);
 ---
 
-<Base title="김민준 · 엔지니어">
-  <header class="hero wrap">
-    <div class="intro">
-      <p class="label">김민준 · 엔지니어</p>
-      <h1>iOS·React Native 앱을 <span class="nb">출시·운영하고,</span> 그 배포와 서버까지 다뤄 온 엔지니어입니다.</h1>
-      <p class="lead">OS가 바뀌면 실제 기기에서 다시 확인하고, 배포가 끝나면 사용자가 받는 파일까지 대조합니다.</p>
-    </div>
-    <ul class="facts">
-      <li><strong>4년 4개월</strong><span>개인 데이터 플랫폼 MyD를 비롯한 앱 개발·운영 (2022.06–2026.10)</span></li>
-      <li><strong>87개 버전</strong><span>MyD iOS 앱 전체 출시 버전 수(2022.06 이후). 심사 제출은 대부분 제가 직접</span></li>
-      <li><strong>99.8%</strong><span>MyD iOS crash-free 세션 (2026년 7~9월, Crashlytics)</span></li>
-    </ul>
-  </header>
-
-  <main>
-    <section id="work" class="wrap" aria-labelledby="work-title">
-      <h2 id="work-title">작업</h2>
-      <div class="filter" id="work-filter" hidden>
-        <div class="chips" role="group" aria-label="분야로 거르기">
-          <button type="button" data-tag="전체" aria-pressed="true">전체</button>
-          {tags.map((t) => <button type="button" data-tag={t} aria-pressed="false">{t}</button>)}
-        </div>
-        <p class="count mono" id="work-count" aria-live="polite"></p>
-      </div>
-      {ordered.map((w) => (
-        <article class="work" id={w.id} data-tags={w.tags.join("|")} aria-labelledby={`${w.id}-title`}>
-          <ul class="context label" aria-label="맥락">
-            {w.context.split(" · ").map((c) => <li>{c}</li>)}
-          </ul>
-          <div class="body">
-          <h3 id={`${w.id}-title`}>{w.title}</h3>
-          <p class="bg">{w.background}</p>
-          {w.featured && (
-            <div class="feature">
-              <div>
-                <p class="role"><span class="label">맡은 역할</span> {w.featured.role}</p>
-                <p class="summary">{w.featured.summary}</p>
-                <FlowChart flow={w.featured.flow} />
-              </div>
-              {w.featured.shot && (
-                <figure>
-                  <img src={w.featured.shot.src} width={w.featured.shot.width} height={w.featured.shot.height} alt={w.featured.shot.alt} loading="lazy" decoding="async" />
-                  <figcaption class="label">{w.featured.shot.caption}</figcaption>
-                </figure>
-              )}
-            </div>
-          )}
-          <details>
-            <summary>문제·원인·결과 펼치기</summary>
-            <dl>
-              <dt class="mono">문제</dt>
-              <dd>{w.problem}</dd>
-              <dt class="mono">원인과 방향</dt>
-              <dd>{w.turn}</dd>
-              <dt class="mono">결과</dt>
-              <dd>{w.result}</dd>
-            </dl>
-            {w.note && <p class="note">{w.note}</p>}
-          </details>
-          {w.link && <p class="more"><a href={w.link.href}>{w.link.label} <span aria-hidden="true">→</span></a></p>}
+<Base title="김민준, 성공이라고 떠도 직접 확인하는 엔지니어" onBoard>
+  <canvas id="board" aria-hidden="true"></canvas>
+  <main id="main">
+    <header id="hero">
+      <div class="pin">
+        <div id="hero-face">
+          <Still scene={nameScene} cover class="wide" />
+          <Still scene={nameScene} cover cols={40} rows={60} class="tall" />
+          <div class="wrap hero-fade">
+            <h1>성공이라고 떠도, 직접 확인합니다.</h1>
+            <p>저는 김민준입니다. iOS·React Native 앱을 출시·운영하고, 그 배포와 서버까지 다뤄 온 엔지니어입니다.</p>
           </div>
-        </article>
-      ))}
+        </div>
+        <p class="wrap act hero-fade">
+          <a class="button" href="#contact">연락하기</a>
+          <a class="button quiet" href="#work">사례 다섯 개 만져 보기</a>
+        </p>
+      </div>
+    </header>
+
+    <section id="work" class="wrap show" aria-label="직접 만져 보는 사례">
+      <div class="column">
+        <div class="scene intro" data-block>
+          <h2>이 보드의 디스크는 모두 2,400개입니다</h2>
+          <p class="lead">제가 겪은 문제 다섯 개를 이 보드에 옮겼습니다. 버튼을 누르고 값을 바꿔서, 겉으로는 성공인데 실제로는 아닌 순간을 직접 만들어 보세요.</p>
+          <p class="lead">왜 하필 2,400개인지는 다섯 번째 사례에 나옵니다.</p>
+        </div>
+
+        <Scene id="ios-26-4">
+          <label class="range">
+            <span>첫 네트워크 확인이 오는 때</span>
+            <input type="range" min="1" max="9" step="1" value="7" />
+            <span class="ends" aria-hidden="true"><span>시작 화면보다 먼저</span><span>나중에</span></span>
+          </label>
+          <Choice name="splash-code" legend="앱의 코드" options={[{ value: "before", label: "고치기 전" }, { value: "fixed", label: "고친 뒤" }]} />
+          <p class="buttons"><button type="button" class="button" data-act="launch">앱 다시 켜기</button></p>
+        </Scene>
+
+        <Scene id="tbn-force-update">
+          <Choice name="lookup" legend="최소 버전 조회" options={[{ value: "ok", label: "성공" }, { value: "failed", label: "실패" }]} />
+          <Choice name="rule" legend="조회가 실패하면" options={[{ value: "open", label: "앱을 연다 (고른 방식)" }, { value: "closed", label: "앱을 막는다 (버린 방식)" }]} />
+        </Scene>
+
+        <Scene id="web-deploy">
+          <p class="file"><span>빌드한 파일</span><code data-built>{BUILT}</code></p>
+          <label class="file"><span>사용자가 받은 파일. 고쳐 보세요</span><input type="text" value={SERVED} spellcheck="false" autocomplete="off" autocapitalize="off" /></label>
+          <p class="buttons">
+            <button type="button" class="button" data-act="same">빌드한 파일과 같게 하기</button>
+            <button type="button" class="button quiet" data-act="site">지금 보는 이 사이트 검사하기</button>
+          </p>
+          <p class="site" data-site aria-live="polite"></p>
+        </Scene>
+
+        <Scene id="queue-lab">
+          <p class="buttons" role="group" aria-label="워커 강제로 끄기">
+            {[0, 1, 2].map((n) => <button type="button" class="button" data-kill={n}>워커 {n + 1} 끄기</button>)}
+            <button type="button" class="button quiet" data-act="add">작업 더 넣기</button>
+          </p>
+          <Choice name="limit" legend="같은 작업을 몇 번까지 다시 줄까요" options={[{ value: "10", label: "10번 (올린 값)" }, { value: "3", label: "3번 (처음 값)" }]} />
+        </Scene>
+
+        <Scene id="sdk-flaky">
+          <p class="buttons">
+            <button type="button" class="button" data-run="before">고치기 전 코드로 2,400번</button>
+            <button type="button" class="button quiet" data-run="fixed">고친 코드로 2,400번</button>
+          </p>
+        </Scene>
+      </div>
+      <div class="side"><div id="slot"></div></div>
     </section>
 
-    <section id="contact" class="wrap contact" aria-labelledby="contact-title">
-      <h2 id="contact-title">연락</h2>
-      <p>새 기회에 열려 있습니다. 서울·경기, 출근·하이브리드·원격 모두 가능합니다.</p>
-      <p>
-        <button type="button" id="email" data-user="minjunkim.dev" data-domain="gmail.com">이메일 주소 보기</button>
-      </p>
-      <ul class="links">
-        <li><a href="https://github.com/minjunkim-dev">GitHub</a></li>
-        <li><a href="https://www.linkedin.com/in/minjun-kim-bene-dev">LinkedIn</a></li>
-        <li><a href="/MINJUN_KIM_resume.pdf">이력서 PDF</a></li>
-        <li><a href="/writing/">글</a></li>
-      </ul>
+    <div class="paper">
+      <section class="wrap band" aria-labelledby="others-title">
+        <h2 id="others-title">다른 작업</h2>
+        <ul class="others">
+          {others.map((w) => (
+            <li id={w.id}>
+              <a href={`/work/${w.id}/`}>
+                <h3>{w.title}</h3>
+                <p class="where">{w.context.split(" · ").join(", ")}</p>
+                <p>{w.summary}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="wrap band" id="career" aria-labelledby="career-title">
+        <div class="opening">
+          <h2 id="career-title">4년 4개월 동안 한 일</h2>
+          <p>Personal AI(구 SNPLAB) 개발팀에서 선임연구원으로 일했습니다. 앱에서 시작해 서버, SDK, 배포로 맡는 일을 넓혔습니다.</p>
+        </div>
+        <Career />
+        <p class="school">세종대학교 데이터사이언스학과를 소프트웨어융합대학 수석으로 졸업했습니다(2018.03 – 2022.02, 학점 4.42/4.5).</p>
+        <p><a class="more" href="/about/">일하는 방식과 기술 더 보기</a></p>
+      </section>
+    </div>
+
+    <section id="contact" class="on-board" aria-labelledby="contact-title">
+      <div class="wrap contact">
+        <div>
+          <h2 id="contact-title">함께 일하고 싶으시면 연락 주세요</h2>
+          <p class="lead">새 기회에 열려 있고, 바로 시작할 수 있습니다. 서울·경기에서 출근, 하이브리드, 원격 모두 가능합니다.</p>
+          <p class="buttons"><Email /></p>
+          <ul class="list-links">{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
+        </div>
+        <div>
+          <Still scene={mailScene} />
+          <div id="mail"></div>
+          <div id="draw-tools" hidden>
+            <p class="buttons">
+              <button type="button" class="button quiet" data-act="draw" aria-pressed="false">보드에 그리기</button>
+              <button type="button" class="button quiet" data-act="erase" hidden>지우기</button>
+              <button type="button" class="button quiet" data-act="copy" hidden>그림 복사</button>
+            </p>
+            <p class="note" data-note aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+      <p class="wrap colophon">Astro와 WebGL 2로 만들고 Cloudflare에 배포했습니다. 코드는 <a href="https://github.com/minjunkim-labs/portfolio">GitHub</a>에 있습니다.</p>
     </section>
   </main>
+  <Fragment slot="footer" />
 </Base>
 
 <script>
-  // Builds the address on click so the raw address is not in the HTML for scrapers.
-  const button = document.getElementById("email");
-  button?.addEventListener("click", () => {
-    const address = `${button.dataset.user}@${button.dataset.domain}`;
-    const link = document.createElement("a");
-    link.href = `mailto:${address}`;
-    link.textContent = address;
-    button.replaceWith(link);
-    link.focus();
-  });
-
-  // Work filter: without script every work stays visible and the chips stay hidden.
-  const filter = document.getElementById("work-filter");
-  if (filter) {
-    const chips = [...filter.querySelectorAll<HTMLButtonElement>("button[data-tag]")];
-    const cards = [...document.querySelectorAll<HTMLElement>(".work")];
-    const count = document.getElementById("work-count")!;
-    const apply = (tag: string) => {
-      let shown = 0;
-      for (const card of cards) {
-        const match = tag === "전체" || (card.dataset.tags ?? "").split("|").includes(tag);
-        card.hidden = !match;
-        if (match) shown += 1;
-      }
-      for (const chip of chips) chip.setAttribute("aria-pressed", String(chip.dataset.tag === tag));
-      count.textContent = tag === "전체" ? `작업 ${shown}개` : `${tag} 작업 ${shown}개`;
-    };
-    for (const chip of chips) chip.addEventListener("click", () => apply(chip.dataset.tag!));
-    filter.hidden = false;
-    apply("전체");
-  }
+  import "../board/home.ts";
+  for (const el of document.querySelectorAll<HTMLElement>("[data-controls]")) el.hidden = false;
 </script>
 
-<style>
-  .hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: 3.5rem; padding-bottom: 3.5rem; }
-  .nb { white-space: nowrap; }
-  .facts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); color: var(--on-panel); background: var(--panel); border-radius: var(--radius); }
-  .facts li { padding: 1rem 1.1rem; display: grid; gap: 0.15rem; align-content: start; }
-  .facts li + li { border-left: 1px solid var(--panel-line); }
-  .facts strong { font-family: var(--font-mono); font-weight: 500; font-size: var(--fs-heading); font-variant-numeric: tabular-nums; word-spacing: -0.2em; }
-  .facts span { font-size: var(--fs-small); line-height: 1.5; }
-  .filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0.8rem 0 1.1rem; }
-  .filter[hidden] { display: none; }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .chips button { font: inherit; font-size: var(--fs-small); color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: var(--radius-pill); padding: 0.55rem 0.95rem; min-height: 2.75rem; cursor: pointer; }
-  .chips button[aria-pressed="true"] { color: var(--on-brand); background: var(--brand); border-color: var(--accent); }
-  .count { margin: 0; font-size: var(--fs-caption); color: var(--muted); }
-  .work { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1.5rem; padding: 1.5rem 0 1.5rem; border-top: 2px solid var(--text); }
-  .work[hidden] { display: none; }
-  .context { list-style: none; margin: 0; padding: 0.3rem 0 0; display: grid; gap: 0.25rem; align-content: start; }
-  h3 { font-size: var(--fs-subheading); margin: 0 0 0.6rem; line-height: 1.4; }
-  .bg, .role { margin: 0 0 0.4rem; color: var(--muted); font-size: var(--fs-small); }
-  .role .label { margin-right: 0.4rem; }
-  .role { color: var(--text); }
-  .summary { margin: 0.9rem 0; font-weight: 600; }
-  .feature { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.75rem; align-items: start; margin-top: 0.8rem; }
-  figure { margin: 0; width: 10.5rem; }
-  img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius-shot); }
-  figcaption { margin-top: 0.5rem; text-align: center; }
-  summary { cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-small); min-height: 2.75rem; display: flex; align-items: center; gap: 0.5rem; }
-  summary::before { content: "+"; width: 1ch; color: var(--accent); }
-  details[open] > summary::before { content: "−"; }
-  summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  dl { margin: 0; }
-  dt { font-family: var(--font-mono); font-size: var(--fs-caption); color: var(--muted); margin-top: 0.9rem; }
-  dd { margin: 0.15rem 0 0; }
-  .note { color: var(--muted); font-size: var(--fs-small); margin: 1rem 0 0; }
-  .more { margin: 0; }
-  .links a { display: inline-block; padding: 0.7rem 0.15rem; }
-  .contact { padding-top: 1.5rem; border-top: 2px solid var(--text); }
-  #email { font: inherit; color: var(--bg); background: var(--accent); border: 0; border-radius: var(--radius); padding: 0.6rem 1.1rem; min-height: 2.75rem; cursor: pointer; }
-  .links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.25rem; font-family: var(--font-mono); font-size: var(--fs-small); }
-  @media (max-width: 40rem) {
-    .hero { padding-top: 2.5rem; }
-    .facts { grid-template-columns: 1fr; }
-    .facts li { grid-template-columns: 7rem minmax(0, 1fr); padding: 0.7rem 0.9rem; align-items: baseline; }
-    .facts li + li { border-left: 0; border-top: 1px solid var(--panel-line); }
-    .facts strong { font-size: var(--fs-subheading); }
-    .work { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-    .context { grid-auto-flow: column; justify-content: start; gap: 0.5rem; }
-    .context li + li::before { content: "· "; }
-    .feature { grid-template-columns: minmax(0, 1fr); }
-    figure { margin: 0 auto; }
+<style is:global>
+  html:has(#board) { background: var(--bg); }
+  #board { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; display: none; }
+  .live #board { display: block; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* First screen. The board covers #hero-face; the words lie on it. */
+  .live #hero { height: 150vh; height: 150svh; }
+  #hero .pin { position: relative; display: grid; }
+  .live #hero .pin { position: sticky; top: 0; height: 100vh; height: 100svh; align-content: start; }
+  #hero-face { position: relative; height: 100vh; height: 100svh; min-height: 30rem; overflow: hidden; color: var(--on-board); background: var(--board); }
+  .live #hero-face { background: none; }
+  #hero-face .still { position: absolute; inset: 0; height: 100%; border-radius: 0; }
+  #hero-face .tall { display: none; }
+  .live #hero-face .still { visibility: hidden; }
+  #hero-face .hero-fade { position: absolute; inset: auto 0 0; padding-bottom: 7.6rem; }
+  #hero h1 { font-size: var(--fs-title); font-weight: 800; line-height: 1.12; letter-spacing: -0.04em; }
+  #hero-face p { max-width: 42rem; margin-top: 0.9rem; font-size: var(--fs-heading); line-height: 1.6; }
+  .act, .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  #hero .act { position: absolute; inset: auto 0 2.4rem; }
+  #hero .act .button { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
+  #hero .act .quiet { color: var(--on-board); background: var(--board); }
+  .live #hero .hero-fade, .live .over { z-index: 4; }
+  @media (max-aspect-ratio: 7/5) {
+    #hero-face { height: 72vw; min-height: 0; }
+    #hero-face .hero-fade { padding-bottom: 1.8rem; }
+    #hero .act { position: static; padding-top: 1.4rem; }
+    #hero .act .button { color: var(--bg); background: var(--text); border-color: var(--text); }
+    #hero .act .quiet { color: var(--text); background: transparent; }
   }
+  @media (max-aspect-ratio: 62/100) {
+    #hero-face { height: 150vw; max-height: calc(100vh - 6rem); max-height: calc(100svh - 6rem); }
+    #hero-face .wide { display: none; }
+    #hero-face .tall { display: block; }
+  }
+
+  /* Scenes: words on the left, one board that stays on the right. */
+  .show { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 2rem 6rem; }
+  .side { display: none; }
+  .scene { display: grid; gap: 1.1rem; align-content: center; padding-block: 4rem; }
+  .scene .where { margin-top: -0.6rem; font-size: var(--fs-small); color: var(--muted); }
+  .lead { max-width: var(--measure); }
+  .controls { display: grid; gap: 1.1rem; margin-top: 0.4rem; }
+  .controls[hidden] { display: none; }
+  .scene output { display: block; min-height: 3.5em; padding-left: 1rem; border-left: 4px solid var(--text); font-weight: 640; font-variant-numeric: tabular-nums; }
+  .scene .note, .scene .role { max-width: var(--measure); font-size: var(--fs-small); }
+  .scene .note { color: var(--muted); }
+  .more { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 640; }
+  .live .scene .still { display: none; }
+  .live .show { padding-block: 0 4rem; }
+  .live .side { display: block; }
+  .live #slot { position: sticky; aspect-ratio: 61.4 / 41.4; }
+  .live #slot.pressable { cursor: pointer; }
+  @media (min-width: 62rem) {
+    .live .show { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); }
+    .live .scene { min-height: 125vh; }
+    .live .intro { min-height: 90vh; }
+    .live #slot { top: max(1rem, calc(50vh - 17vw)); }
+    html:not(.live) .scene { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 4rem; }
+    html:not(.live) .scene > * { grid-column: 1; }
+    html:not(.live) .scene > .still { grid-column: 2; grid-row: 1 / span 8; align-self: center; }
+  }
+  @media (max-width: 61.99rem) {
+    /* The board stays at the top and the words pass under it. */
+    .live .side { order: -1; position: sticky; top: 0; z-index: 2; margin-inline: calc(-1 * clamp(1.15rem, 4vw, 3.5rem)); padding: 0.6rem 0.6rem 0.9rem; background: var(--bg); }
+    .live #slot { position: relative; top: 0; max-width: 62vh; margin-inline: auto; }
+    .live .scene { min-height: 100vh; align-content: start; padding-block: 1.6rem 5rem; }
+    .live .intro { min-height: 60vh; }
+    .live [data-block] { scroll-margin-top: calc(68vw + 1rem); }
+  }
+
+  .choice { border: 0; min-width: 0; }
+  .choice legend, .range > span:first-child, .file > span { display: block; margin-bottom: 0.45rem; padding: 0; font-size: var(--fs-small); font-weight: 640; }
+  .choice div { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 2px solid var(--text); border-radius: var(--radius); }
+  .choice label { position: relative; flex: 1 1 auto; cursor: pointer; }
+  .choice input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+  .choice span { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.4rem 1rem; font-size: var(--fs-small); font-weight: 580; }
+  .choice input:checked + span { color: var(--bg); background: var(--text); }
+  .choice input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 4px; }
+  .range { display: block; max-width: 30rem; }
+  .range input { appearance: none; display: block; width: 100%; height: 2.75rem; margin: 0; background: transparent; cursor: pointer; }
+  .range input::-webkit-slider-runnable-track { height: 4px; background: var(--text); border-radius: var(--radius-disc); }
+  .range input::-moz-range-track { height: 4px; background: var(--text); border-radius: var(--radius-disc); }
+  .range input::-webkit-slider-thumb { appearance: none; width: 1.9rem; height: 1.9rem; margin-top: calc(2px - 0.95rem); background: var(--text); border: 5px solid var(--bg); box-shadow: 0 0 0 3px var(--text); border-radius: var(--radius-disc); }
+  .range input::-moz-range-thumb { width: 1.3rem; height: 1.3rem; background: var(--text); border: 5px solid var(--bg); box-shadow: 0 0 0 3px var(--text); border-radius: var(--radius-disc); }
+  .ends { display: flex; justify-content: space-between; font-size: var(--fs-small); color: var(--muted); }
+  .file { display: block; max-width: 30rem; }
+  .file code, .file input { display: block; width: 100%; min-height: 2.9rem; padding: 0.55rem 0.8rem; font-family: var(--font-mono); font-size: var(--fs-body); line-height: 1.5; border-radius: var(--radius); }
+  .file code { border: 2px solid var(--line); }
+  .file input { color: var(--on-board); background: var(--board); border: 2px solid var(--board); }
+  .site { font-size: var(--fs-small); }
+  .site:empty { display: none; }
+
+  /* Reading part. */
+  .paper { background: var(--paper); }
+  .band { padding-block: clamp(4rem, 9vw, 8rem) 0; }
+  .band:last-child { padding-bottom: clamp(4rem, 9vw, 8rem); }
+  .others { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0 clamp(2rem, 5vw, 5rem); margin-top: 1.6rem; }
+  .others li { border-top: 1px solid var(--paper-line); }
+  .others a { display: grid; gap: 0.2rem; align-content: start; height: 100%; padding-block: 1.4rem 1.7rem; text-decoration: none; }
+  .others a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  .others .where { font-size: var(--fs-small); color: var(--paper-muted); }
+  .opening { max-width: 46rem; margin-bottom: 2.4rem; }
+  .opening p { margin-top: 0.9rem; }
+  .school { margin-block: 1.6rem 0.4rem; max-width: 46rem; }
+
+  #contact { color: var(--on-board); background: var(--board); }
+  .contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: center; padding-block: clamp(4rem, 9vw, 8rem) 3rem; }
+  .contact > div { display: grid; gap: 1.2rem; }
+  #mail { display: none; }
+  .live #mail { display: block; aspect-ratio: 61.4 / 41.4; }
+  .live .contact .still { display: none; }
+  #mail.drawing { cursor: crosshair; touch-action: none; }
+  #draw-tools[hidden], .button[hidden] { display: none; }
+  .contact .note { min-height: 1.7em; font-size: var(--fs-small); color: var(--board-muted); }
+  .colophon { padding-bottom: 2.6rem; font-size: var(--fs-small); color: var(--board-muted); }
 </style>

@@ -1,4 +1,5 @@
 ---
+import Career from "../components/Career.astro";
 import Base from "../layouts/Base.astro";
 
 // Every fact below comes from the private career canon (canon/00_경력정본.md).
@@ -7,43 +8,21 @@ const habits = [
   {
     title: "OS가 업데이트되면 실제 기기에서 앱을 다시 점검합니다.",
     body: "iOS 26.4가 나온 뒤 이 점검에서 앱이 스플래시에서 멈추는 것을 발견했습니다. 고친 버전을 긴급 심사로 제출해 8시간 만에 배포했습니다.",
-    link: { href: "/#ios-26-4", label: "사례 보기" },
+    link: { href: "/#ios-26-4", label: "직접 해 보기" },
   },
   {
     title: "빌드 통과나 배포 완료 신호가 와도 실제 결과를 한 번 더 확인합니다.",
     body: "웹 프론트 배포는 공개 응답의 SHA-256이 빌드 결과물과 같을 때만 성공으로 판정하도록 재설계했습니다.",
+    link: { href: "/#web-deploy", label: "직접 해 보기" },
   },
   {
     title: "제가 한 일과 에이전트·동료가 한 일을 나눠 적습니다.",
     body: "Android SDK 테스트가 2,400세션 중 15건 간헐적으로 실패했습니다. 원인(제품 코드의 실행 순서 경합)은 에이전트가 찾아 고쳤고, 저는 같은 2,400세션 반복에서 실패가 0건임을 확인했습니다.",
+    link: { href: "/#sdk-flaky", label: "직접 해 보기" },
   },
   {
     title: "결정과 근거는 문서로 남깁니다.",
     body: "개인 오픈소스 Runstir에는 2026년 10월 19일 기준 설계 결정 기록(ADR) 40건이 있습니다.",
-  },
-];
-
-const projects = [
-  {
-    period: "2022.06 – 2026.10",
-    title: "MyD · 개인 데이터 지갑",
-    role: "iOS 기능 개발 · 데이터·인증 연동 · 심사·배포 · 운영",
-    body: "2022년 6월 이후 iOS 87개 버전이 출시됐고, 심사 제출은 대부분 제가 했습니다. 2026년 7~9월 iOS 앱 전체의 crash-free 세션 비율은 99.8%였습니다(Crashlytics 기준).",
-    link: { href: "https://apps.apple.com/kr/app/id1576612543", label: "MyD App Store" },
-  },
-  {
-    period: "2025.09 – 2026.10",
-    title: "tbn교통방송 앱 고도화 사업 · React Native",
-    role: "iOS·Android 기능 개발 · 발주처 조율 · 심사·출시 · 출시 후 운영",
-    body: "공동 개발 중 주력 개발자로 방송·오디오, 편성, 교통 제보, 푸시를 개발하고 KMC 본인인증과 Kakao·Apple 로그인의 앱 쪽을 구현했습니다(일부는 먼저 만들어진 기능을 이어받음, 서버 쪽은 다른 개발자). 앱 서명과 스토어 심사를 직접 해 2026년 5월 28일 양 플랫폼에 정식 출시했습니다.",
-    link: { href: "https://apps.apple.com/kr/app/id969867489", label: "tbn교통방송 App Store" },
-  },
-  {
-    period: "2024.11 – 2025.11",
-    title: "장병e음 모바일 신분증",
-    role: "iOS 모듈 개발·통합 · Android 기능 단위 보완",
-    body: "회사 모바일 신분증 솔루션의 iOS 코드를 직접 만들고, 국방부 장병e음 앱에 통합했습니다. Android 핵심 신분증 흐름은 다른 개발자가 만들었고, 저는 기능 단위로 보완했습니다.",
-    link: { href: "https://apps.apple.com/kr/app/id6744992032", label: "장병e음 App Store" },
   },
 ];
 
@@ -92,113 +71,84 @@ const skills = [
 ];
 ---
 
-<Base
-  title="소개 · 김민준"
-  description="엔지니어 김민준의 일하는 방식, 경력, 개인 프로젝트, 사용 기술입니다."
->
-  <header class="wrap top">
-    <p class="label">소개</p>
-    <h1>엔지니어 김민준입니다.</h1>
-    <p class="lead">
-      주로 iOS 앱을 개발하고 심사·출시·운영까지 맡았습니다. React Native 앱도 함께 만들었습니다(경력 4년 4개월).
-      2026년 6~10월에는 사내 고객 문의 답변 서버를 운영에 연결하고, B2B 데이터 수집 SDK와 인증 서버를 설계하고, 사내 CI/CD를 맡았습니다.
-      이 세 가지는 구현을 AI 코딩 에이전트 위주로 했고, 저는 에이전트가 지킬 조건을 정하고 결과를 검증했습니다.
-    </p>
-    <p class="lead">
-      경력은 모바일에서 쌓았지만 관심은 앱에만 있지 않습니다.
-      인프라, 설계, 아키텍처처럼 제품이 돌아가게 하는 일이면 영역을 가리지 않고 즐겁게 합니다.
-    </p>
-  </header>
+<Base title="소개 · 김민준" description="엔지니어 김민준의 일하는 방식, 경력, 개인 프로젝트, 사용 기술입니다.">
+  <main id="main" class="wrap">
+    <header>
+      <h1>앱에서 시작해, 앱이 돌아가게 하는 일까지 합니다</h1>
+      <p>
+        주로 iOS 앱을 개발하고 심사·출시·운영까지 맡았습니다. React Native 앱도 함께 만들었습니다(경력 4년 4개월).
+        2026년 6~10월에는 사내 고객 문의 답변 서버를 운영에 연결하고, B2B 데이터 수집 SDK와 인증 서버를 설계하고, 사내 CI/CD를 맡았습니다.
+        이 세 가지는 구현을 AI 코딩 에이전트 위주로 했고, 저는 에이전트가 지킬 조건을 정하고 결과를 검증했습니다.
+      </p>
+      <p>
+        경력은 모바일에서 쌓았지만 관심은 앱에만 있지 않습니다.
+        인프라, 설계, 아키텍처처럼 제품이 돌아가게 하는 일이면 영역을 가리지 않고 즐겁게 합니다.
+      </p>
+    </header>
 
-  <main class="wrap">
     <section aria-labelledby="habits-title">
       <h2 id="habits-title">일하는 방식</h2>
-      <ol class="habits">
+      <ul class="habits">
         {habits.map((h) => (
           <li>
             <h3>{h.title}</h3>
-            <p>{h.body} {h.link && <a href={h.link.href}>{h.link.label} <span aria-hidden="true">→</span></a>}</p>
+            <p>{h.body} {h.link && <a href={h.link.href}>{h.link.label}</a>}</p>
           </li>
         ))}
-      </ol>
+      </ul>
     </section>
 
     <section aria-labelledby="career-title">
       <h2 id="career-title">경력</h2>
-      <p class="company">
-        <strong>Personal AI(구 SNPLAB)</strong>
-        <span>개발팀(구 앱팀) · 선임연구원 · 정규직 · 2022.06 – 2026.10</span>
-      </p>
-      {projects.map((p) => (
-        <article class="item">
-          <p class="period">{p.period}</p>
-          <h3>{p.title}</h3>
-          <p class="role">{p.role}</p>
-          <p>{p.body}</p>
-          <p class="more"><a href={p.link.href}>{p.link.label} <span aria-hidden="true">↗</span></a></p>
-        </article>
-      ))}
+      <p class="company">Personal AI(구 SNPLAB), 개발팀(구 앱팀) 선임연구원, 정규직, 2022.06 – 2026.10</p>
+      <Career />
     </section>
 
     <section aria-labelledby="agent-title">
-      <h2 id="agent-title">사내 서버·SDK·인프라 (구현은 에이전트 위주)</h2>
-      {agentWork.map((a) => (
-        <article class="item">
-          <p class="period">{a.period}</p>
-          <h3>{a.title}</h3>
-          <p>{a.body}</p>
-        </article>
-      ))}
+      <h2 id="agent-title">에이전트와 함께 만든 서버·SDK·인프라</h2>
+      <ul class="pairs">
+        {agentWork.map((a) => (
+          <li><h3>{a.title}</h3><div><p>{a.body}</p><p class="when">{a.period}</p></div></li>
+        ))}
+      </ul>
     </section>
 
     <section aria-labelledby="side-title">
       <h2 id="side-title">개인 프로젝트</h2>
-      {side.map((s) => (
-        <article class="item">
-          <h3><a href={s.href}>{s.title}</a></h3>
-          <p>{s.body}</p>
-        </article>
-      ))}
+      <ul class="pairs">
+        {side.map((s) => <li><h3><a href={s.href}>{s.title}</a></h3><p>{s.body}</p></li>)}
+      </ul>
     </section>
 
     <section aria-labelledby="skills-title">
       <h2 id="skills-title">사용 기술</h2>
-      <dl class="skills">
-        {skills.map(([k, v]) => (
-          <div>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
+      <dl class="pairs">
+        {skills.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
       </dl>
     </section>
 
     <section aria-labelledby="edu-title">
       <h2 id="edu-title">학력</h2>
-      <p><strong>세종대학교 데이터사이언스학과 · 학사</strong><br />2018.03 – 2022.02 · 소프트웨어융합대학 수석 졸업 · 학점 4.42 / 4.5</p>
+      <p>세종대학교 데이터사이언스학과 학사, 2018.03 – 2022.02. 소프트웨어융합대학 수석 졸업, 학점 4.42/4.5</p>
     </section>
 
-    <p class="next more"><a href="/#work">작업 보기</a> · <a href="/#contact">연락하기</a></p>
+    <p class="next"><a class="button" href="/#contact">연락하기</a> <a class="button quiet" href="/#work">사례 만져 보기</a></p>
   </main>
 </Base>
 
 <style>
-  .top { padding-top: 3rem; padding-bottom: 2.5rem; }
-  section { padding: 1.5rem 0 2.25rem; border-top: 2px solid var(--text); }
-  h3 { font-size: var(--fs-subheading); margin: 0 0 0.25rem; line-height: 1.5; }
-  h2 { margin-bottom: 1rem; }
-  p { margin: 0.25rem 0 0; }
-  .lead { margin-top: 1.1rem; }
-  .habits { margin: 0; padding-left: 1.4rem; display: grid; gap: 1.25rem; }
-  .habits ::marker { font-family: var(--font-mono); color: var(--muted); }
-  .company { display: grid; gap: 0.1rem; margin: 0 0 0.5rem; }
-  .company span, .period, .role { color: var(--muted); font-size: var(--fs-small); }
-  .company span, .period { font-family: var(--font-mono); font-size: var(--fs-caption); }
-  .item { padding: 1rem 0; border-top: 1px solid var(--line); }
-  .skills { margin: 0; display: grid; }
-  .skills div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1.5rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
-  .skills dt { font-family: var(--font-mono); font-size: var(--fs-caption); color: var(--muted); padding-top: 0.15rem; }
-  .skills dd { margin: 0; }
-  .next { padding: 1.5rem 0 0; border-top: 2px solid var(--text); font-family: var(--font-mono); font-size: var(--fs-small); }
-  @media (max-width: 40rem) { .skills div { grid-template-columns: 1fr; gap: 0.1rem; } }
+  .button { color: var(--paper); }
+  .button.quiet { color: var(--text); }
+  header { max-width: 50rem; padding-block: clamp(2.5rem, 7vw, 6rem) 1rem; }
+  header p { margin-top: 1.2rem; }
+  section { padding-top: clamp(3rem, 6vw, 5.5rem); }
+  h2 { margin-bottom: 1.5rem; }
+  .habits { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2rem clamp(2rem, 5vw, 5rem); }
+  .habits p { margin-top: 0.5rem; }
+  .company { margin-bottom: 1.5rem; }
+  .pairs > * { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 46rem); gap: 0.3rem 3rem; padding-block: 1.1rem; border-top: 1px solid var(--paper-line); }
+  dt { font-weight: 680; }
+  .when { font-size: var(--fs-small); color: var(--paper-muted); }
+  .next { display: flex; flex-wrap: wrap; gap: 0.6rem; padding-block: 3.5rem 1rem; }
+  @media (max-width: 44rem) { .pairs > * { grid-template-columns: minmax(0, 1fr); } }
 </style>

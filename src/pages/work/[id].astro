@@ -1,0 +1,74 @@
+---
+import { stills } from "../../board/still";
+import Still from "../../components/Still.astro";
+import { works, type Work } from "../../data/works";
+import Base from "../../layouts/Base.astro";
+
+export function getStaticPaths() {
+  return works.map((work, i) => ({ params: { id: work.id }, props: { work, next: works[(i + 1) % works.length]! } }));
+}
+interface Props {
+  work: Work;
+  next: Work;
+}
+const { work, next } = Astro.props;
+const picture = stills[work.id];
+---
+
+<Base title={`${work.title} · 김민준`} description={work.summary}>
+  <main id="main" class="wrap">
+    <header>
+      <h1>{work.title}</h1>
+      <p class="where">{work.context.split(" · ").join(", ")}</p>
+      <p>{work.background}</p>
+    </header>
+    <div class="body">
+      <div class="story">
+        <h2>문제</h2>
+        <p>{work.problem}</p>
+        <h2>원인과 방향</h2>
+        <p>{work.turn}</p>
+        <h2>결과</h2>
+        <p>{work.result}</p>
+        {work.note && <p class="where">{work.note}</p>}
+        <h2>맡은 일</h2>
+        <p>{work.role}</p>
+        {work.link && <p><a class="button quiet" href={work.link.href}>{work.link.label}</a></p>}
+      </div>
+      {(picture || work.shot) && (
+        <aside>
+          {picture && (
+            <div>
+              <Still scene={picture} />
+              <p><a class="try" href={`/#${work.id}`}>보드에서 직접 해 보기</a></p>
+            </div>
+          )}
+          {work.shot && (
+            <figure>
+              <img src={work.shot.src} width={work.shot.width} height={work.shot.height} alt={work.shot.alt} loading="lazy" decoding="async" />
+              <figcaption class="where">{work.shot.caption}</figcaption>
+            </figure>
+          )}
+        </aside>
+      )}
+    </div>
+    <p class="next">다음 작업: <a href={`/work/${next.id}/`}>{next.title}</a></p>
+  </main>
+</Base>
+
+<style>
+  header { max-width: 50rem; padding-top: clamp(2.5rem, 7vw, 6rem); }
+  header p { margin-top: 0.7rem; }
+  .where { font-size: var(--fs-small); color: var(--paper-muted); }
+  .body { display: grid; grid-template-columns: minmax(0, 42rem) minmax(0, 26rem); gap: 3rem clamp(2.5rem, 7vw, 7rem); padding-block: 1.5rem 2rem; }
+  h2 { margin-block: 2.4rem 0.6rem; font-size: var(--fs-heading); letter-spacing: -0.015em; }
+  .story p + p { margin-top: 0.9rem; }
+  aside { display: grid; gap: 2rem; align-content: start; padding-top: 2.6rem; }
+  .try { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  figure { width: 13rem; }
+  img { display: block; width: 100%; height: auto; border: 1px solid var(--paper-line); border-radius: var(--radius-shot); }
+  figcaption { margin-top: 0.6rem; }
+  .next { padding-block: 1.6rem 1rem; border-top: 1px solid var(--paper-line); }
+  .next a { display: inline-block; padding-block: 0.6rem; font-weight: 640; }
+  @media (max-width: 58rem) { .body { grid-template-columns: minmax(0, 1fr); } aside { padding-top: 0; } }
+</style>

@@ -3,9 +3,13 @@ import Base from "../layouts/Base.astro";
 ---
 
 <Base title="페이지를 찾을 수 없습니다 · 김민준" noindex>
-  <main class="wrap" style="padding-top: 20vh; padding-bottom: 20vh;">
-    <h1 style="margin-bottom: 1.4rem;">페이지를 찾을 수 없습니다</h1>
+  <main id="main" class="wrap lost">
+    <h1>이 주소에는 페이지가 없습니다</h1>
     <p>주소가 바뀌었거나 없는 페이지입니다.</p>
-    <p class="more"><a href="/">처음으로</a></p>
+    <p><a class="button quiet" href="/">처음으로 가기</a></p>
   </main>
 </Base>
+
+<style>
+  .lost { display: grid; gap: 1.2rem; justify-items: start; padding-block: 18vh; }
+</style>

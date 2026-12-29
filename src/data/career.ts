@@ -1,0 +1,38 @@
+// Every fact below comes from the private career canon. Keep each claim's condition when editing.
+export type Product = { from: [number, number]; to: [number, number]; title: string; body: string; link?: { href: string; label: string } };
+
+export const START: [number, number] = [2022, 6];
+export const END: [number, number] = [2026, 10];
+export const monthsFrom = ([y, m]: [number, number], [a, b]: [number, number] = START) => (y - a) * 12 + m - b;
+export const MONTHS = monthsFrom(END) + 1;
+export const period = ({ from, to }: Pick<Product, "from" | "to">) => [from, to].map(([y, m]) => `${y}.${String(m).padStart(2, "0")}`).join(" – ");
+
+export const products: Product[] = [
+  {
+    from: [2022, 6],
+    to: [2026, 10],
+    title: "MyD, 개인 데이터 지갑 앱",
+    body: "iOS 기능 개발, 데이터·인증 연동, 심사·배포, 운영을 맡았습니다. 2022년 6월 이후 iOS 87개 버전이 출시됐고, 심사 제출은 대부분 제가 했습니다. 2026년 7~9월 iOS 앱 전체의 crash-free 세션 비율은 99.8%였습니다(Crashlytics 기준).",
+    link: { href: "https://apps.apple.com/kr/app/id1576612543", label: "App Store에서 MyD 보기" },
+  },
+  {
+    from: [2024, 11],
+    to: [2025, 11],
+    title: "장병e음 모바일 신분증",
+    body: "회사 모바일 신분증 솔루션의 iOS 코드를 직접 만들고, 국방부 장병e음 앱에 통합했습니다. Android 핵심 흐름은 다른 개발자가 만들었고, 저는 기능 단위로 보완했습니다.",
+    link: { href: "https://apps.apple.com/kr/app/id6744992032", label: "App Store에서 장병e음 보기" },
+  },
+  {
+    from: [2025, 9],
+    to: [2026, 10],
+    title: "tbn교통방송 앱, React Native",
+    body: "공동 개발 중 주력 개발자로 방송·오디오, 편성, 교통 제보, 푸시를 개발했습니다(일부는 먼저 만들어진 기능을 이어받았습니다). KMC 본인인증과 Kakao·Apple 로그인은 앱 쪽을 구현했고, 서버 쪽은 다른 개발자가 맡았습니다. 앱 서명과 스토어 심사를 직접 해 2026년 5월 28일 iOS·Android에 정식 출시했습니다.",
+    link: { href: "https://apps.apple.com/kr/app/id969867489", label: "App Store에서 tbn교통방송 보기" },
+  },
+  {
+    from: [2026, 6],
+    to: [2026, 10],
+    title: "고객 문의 자동 답변, B2B SDK와 인증 서버, 사내 CI·배포",
+    body: "앱 밖의 일도 맡았습니다. FAQ를 근거로 답하는 사내 답변 서버를 운영에 연결했고, 고객사 앱에 넣는 데이터 수집 SDK와 인증 서버를 설계했습니다(SDK는 고객사 전달 전에 중단). 사내 CI·배포·모니터링도 맡았습니다. 세 가지 모두 구현은 AI 코딩 에이전트 위주로 했고, 저는 지킬 조건을 정하고 결과를 검증했습니다.",
+  },
+];

@@ -1,0 +1,26 @@
+---
+// One case beside the board. The slot holds its controls, which need scripts and stay hidden without them.
+import Still from "./Still.astro";
+import { stills } from "../board/still";
+import { works } from "../data/works";
+
+interface Props {
+  id: string;
+}
+const work = works.find((w) => w.id === Astro.props.id)!;
+const scene = work.scene!;
+---
+
+<article class="scene" id={work.id} data-block aria-labelledby={`${work.id}-title`}>
+  <h2 id={`${work.id}-title`}>{scene.title}</h2>
+  <p class="where">{work.context.split(" · ").join(", ")}</p>
+  <p class="lead">{scene.lead}</p>
+  <Still scene={stills[work.id]!} />
+  <div class="controls" data-controls hidden>
+    <slot />
+    <output aria-live="polite"></output>
+  </div>
+  <p class="note">{scene.note}</p>
+  <p class="role"><strong>맡은 일.</strong> {work.role}</p>
+  <p><a class="more" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
+</article>

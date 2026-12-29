@@ -1,9 +1,5 @@
 // Every fact below comes from the private career canon (canon/00_경력정본.md).
 // Keep each claim's condition (period, "계산상", status) when editing.
-/** One box of a flow: a short label and at most about two lines. */
-export type Step = { label: string; text: string };
-/** `steps` run in order. `branches` are the possible endings when the result depends on the case. */
-export type Flow = { steps: Step[]; branches?: Step[] };
 export type Shot = { src: string; width: number; height: number; alt: string; caption: string };
 
 export type Work = {
@@ -12,7 +8,13 @@ export type Work = {
   title: string;
   context: string;
   background: string;
-  featured?: { role: string; summary: string; flow: Flow; shot?: Shot };
+  /** One line for the list on the home page. */
+  summary: string;
+  /** What I did and what others or agents did. */
+  role: string;
+  /** Set for the five works that have a scene on the board. */
+  scene?: { title: string; lead: string; note: string };
+  shot?: Shot;
   problem: string;
   turn: string;
   result: string;
@@ -28,24 +30,20 @@ export const works: Work[] = [
     context: "MyD · iOS · 2026",
     background:
       "MyD는 데이터를 기업에 제공하고 포인트를 받는 iOS 앱입니다(Swift 앱에 Flutter·React Native 모듈이 섞인 구조). 저는 2022년 6월부터 이 앱에서 iOS 기능 개발, 심사·배포, 운영을 했습니다.",
-    featured: {
-      role: "iOS 기능 개발, 심사·배포, 운영",
-      summary: "OS 업데이트로 멈춘 앱을 실기기 점검에서 발견했고, 제출 8시간 만에 패치를 배포했습니다.",
-      flow: {
-        steps: [
-          { label: "문제", text: "iOS 26.4에서 앱이 스플래시에 멈춤" },
-          { label: "원인", text: "첫 네트워크 확인이 화면 시작보다 늦게 와서 초기화를 건너뜀" },
-          { label: "조치", text: "확인이 온 뒤 초기화를 다시 실행" },
-          { label: "결과", text: "긴급 심사 제출 8시간 만에 배포" },
-        ],
-      },
-      shot: {
-        src: "/shots/myd-finance.webp",
-        width: 432,
-        height: 705,
-        alt: "MyD 앱의 금융 마이데이터 화면. 은행·카드, 증권, 보험 항목이 카드로 나뉘어 있다.",
-        caption: "MyD · App Store 공개 화면",
-      },
+    summary: "OS 업데이트로 멈춘 앱을 실기기 점검에서 발견해, 긴급 심사 제출 8시간 만에 고친 버전을 배포",
+    role: "발견, 수정 코드 작성, 긴급 심사 제출과 배포를 제가 했습니다.",
+    scene: {
+      title: "OS가 바뀌자, 앱이 시작 화면에서 멈췄습니다",
+      lead:
+        "iOS 26.4가 나온 뒤 실기기로 점검하다 발견했습니다. 첫 네트워크 확인이 시작 화면보다 늦게 오면, 앱은 초기화를 건너뛰고 다시 실행하지 않았습니다. 확인이 온 뒤에 다시 실행하도록 고쳤고, 긴급 심사 제출 8시간 만에 배포했습니다.",
+      note: "앱을 켜는 순서만 옮긴 시뮬레이션입니다. 시간 눈금은 실제 측정값이 아닙니다.",
+    },
+    shot: {
+      src: "/shots/myd-finance.webp",
+      width: 432,
+      height: 705,
+      alt: "MyD 앱의 금융 마이데이터 화면. 은행·카드, 증권, 보험 항목이 카드로 나뉘어 있다.",
+      caption: "MyD · App Store 공개 화면",
     },
     problem:
       "iOS 26.4가 나오자 앱이 스플래시에서 멈췄습니다. OS 업데이트 뒤에는 실기기로 앱을 점검하는 습관이 있었고, 그 점검에서 발견했습니다.",
@@ -61,24 +59,20 @@ export const works: Work[] = [
     context: "tbn교통방송 · React Native · 2026",
     background:
       "tbn교통방송은 13개 지역의 FM 라이브 방송을 듣는 앱으로, 도로교통공단이 발주해 React Native로 다시 만들었습니다. 저는 공동 개발 중 주력 개발자였고 앱 서명과 스토어 심사를 직접 해 2026년 5월 28일 iOS·Android에 정식 출시했습니다.",
-    featured: {
-      role: "공동 개발의 주력 개발자. 조회 실패 처리 방식과 권한 요청 순서를 설계, 코드는 AI 코딩 에이전트로 작성",
-      summary: "최소 버전보다 낮다고 확인될 때만 막고, 조회가 실패하면 앱을 엽니다.",
-      flow: {
-        steps: [{ label: "앱 시작", text: "최소 버전을 조회해 현재 버전과 비교" }],
-        branches: [
-          { label: "조회 실패", text: "앱을 열고 다음 실행에서 다시 확인" },
-          { label: "버전 충분", text: "앱을 엶" },
-          { label: "버전 낮음", text: "진입을 막고 스토어로 보냄" },
-        ],
-      },
-      shot: {
-        src: "/shots/tbn-traffic.webp",
-        width: 456,
-        height: 998,
-        alt: "tbn 앱의 실시간 교통정보 화면. 지도 위에 제보가 표시되고 아래에 방송 재생 막대가 있다.",
-        caption: "tbn · App Store 공개 화면",
-      },
+    summary: "최소 버전보다 낮다고 확인될 때만 막고, 조회가 실패하면 앱을 여는 강제 업데이트",
+    role: "실패했을 때의 처리 방식과 권한 요청 순서는 제가 설계했고, 코드는 AI 코딩 에이전트로 작성했습니다.",
+    scene: {
+      title: "버전 조회가 실패해도, 앱은 열려야 합니다",
+      lead:
+        "강제 업데이트를 넣으면서 '조회 실패'와 '업데이트 필요'를 나눴습니다. 조회가 실패했다고 막으면, 조회 장애 하나로 아무도 앱을 열지 못합니다. 그래서 최소 버전보다 낮다고 확인될 때만 막습니다.",
+      note: "판정 규칙을 옮긴 시뮬레이션입니다. 사람 수는 예시입니다.",
+    },
+    shot: {
+      src: "/shots/tbn-traffic.webp",
+      width: 456,
+      height: 998,
+      alt: "tbn 앱의 실시간 교통정보 화면. 지도 위에 제보가 표시되고 아래에 방송 재생 막대가 있다.",
+      caption: "tbn · App Store 공개 화면",
     },
     problem:
       "출시 뒤 강제 업데이트를 추가했습니다. 앱이 시작할 때 최소 버전을 조회해 현재 버전과 비교하는데, 조회가 실패할 때도 앱을 막으면 조회 장애 하나로 모든 사용자가 앱을 열 수 없게 됩니다.",
@@ -96,6 +90,8 @@ export const works: Work[] = [
     context: "MyD · iOS · 2026",
     background:
       "MyD iOS 앱의 공지 팝업 화면에서 있었던 일입니다. 이 앱에서 제가 한 일은 iOS 기능 개발, 심사·배포, 운영입니다.",
+    summary: "계산상 653MB로 풀리던 공지 이미지를, 화면에 맞게 줄여 약 3MB로 디코딩(모두 계산값)",
+    role: "발견과 수정 코드 작성은 제가 했고, 원인은 AI 코딩 에이전트가 찾았습니다.",
     problem:
       "공지 팝업의 9432×17328px 이미지를 원본 크기로 디코딩하면 계산상 약 653MB가 되어, 앱이 강제 종료(SIGKILL)됐습니다. 테스트 중에 제가 발견했습니다.",
     turn:
@@ -111,6 +107,8 @@ export const works: Work[] = [
     context: "장병e음 모바일 신분증 · Android·iOS · 2025",
     background:
       "국방부 장병체감형 원스톱 서비스 플랫폼 구축사업의 앱 안 모바일 신분증 솔루션입니다. QR로 신분을 확인하는 검증 흐름을 Android·iOS에서 다뤘습니다.",
+    summary: "거래마다 연결을 나눠, QR이 바뀌어도 진행 중이던 신분 확인이 끊기지 않게 함",
+    role: "Android에서 문제를 발견해 원인을 찾고 고쳤습니다. iOS 구현에는 AI 코딩 에이전트를 썼습니다.",
     problem: "QR이 30초마다 갱신될 때, 진행 중이던 검증이 끊겼습니다.",
     turn:
       "Android에서 이 문제를 발견해 원인을 찾았습니다. WebSocket 세션이 하나뿐인 구조였습니다.",
@@ -124,6 +122,8 @@ export const works: Work[] = [
     context: "B2B 데이터 수집 SDK · iOS · 2026",
     background:
       "공공기관 데이터를 고객사 앱으로 연결하는 B2B SDK입니다. 저는 설계와 검증을 맡았고, 구현은 AI 코딩 에이전트가 주로 했습니다.",
+    summary: "Swift SDK 앞에 Objective-C facade를 두고, Swift Package와 XCFramework로 배포하는 형태를 결정",
+    role: "배포 형태를 정하고 결과물을 검증했습니다. 구현은 AI 코딩 에이전트가 주로 했습니다.",
     problem:
       "고객사 앱에 넣을 iOS SDK를 어떤 형태로 배포할지 정해야 했습니다.",
     turn:
@@ -138,19 +138,13 @@ export const works: Work[] = [
     context: "MyD 웹 · 배포 · 2026",
     background:
       "MyD 웹 프론트 3종(앱 WebView, 관리자 웹, 기업 고객용 웹)의 배포를 Jenkins에서 GitLab CI로 옮기던 때입니다. 앱 업무와 병행했고, 에이전트가 지킬 조건을 정하고 운영 배포를 실행·검증한 것이 제 몫입니다.",
-    featured: {
-      role: "작업 조건 결정, 운영 배포 실행·검증. 분석과 구현은 대부분 AI 코딩 에이전트",
-      summary: "사용자가 받는 파일이 빌드한 파일과 같을 때만 배포 성공으로 봅니다.",
-      flow: {
-        steps: [
-          { label: "빌드", text: "HTML·JS·CSS의 SHA-256을 기록" },
-          { label: "배포", text: "공개 URL에서 같은 파일을 받아 SHA-256을 비교" },
-        ],
-        branches: [
-          { label: "같음", text: "배포 성공" },
-          { label: "다름", text: "HTTP 200이어도 배포 실패" },
-        ],
-      },
+    summary: "사용자가 받는 파일이 빌드한 파일과 같을 때만 배포 성공으로 판정",
+    role: "작업 조건을 정하고 운영 배포를 실행·검증했습니다. 분석과 구현은 대부분 AI 코딩 에이전트가 했습니다.",
+    scene: {
+      title: "HTTP 200은 배포 성공이 아닙니다",
+      lead:
+        "200은 CDN 캐시나 대체 페이지에도 옵니다. 그래서 사용자가 받는 파일의 SHA-256이 빌드한 파일과 같을 때만 배포 성공으로 판정하게 바꿨습니다. 아래에서 한 글자만 바꿔 보세요. 디스크 256개가 해시 256비트입니다.",
+      note: "SHA-256은 지금 이 브라우저가 실제로 계산합니다. 200 응답은 예시입니다.",
     },
     problem:
       "웹 프론트 3종의 배포 성공 기준이 '업로드 작업이 끝났다'였습니다. 파일을 서버로 보낸 Job이 끝나면 성공으로 보았고, 사용자가 받는 파일은 확인하지 않았습니다.",
@@ -167,6 +161,8 @@ export const works: Work[] = [
     context: "사내 CI · 인프라 · 2026",
     background:
       "사내 GitLab 프로젝트 30여 개가 쓰는 CI 서버에서 있었던 일입니다. 앱 업무와 병행해 사내 인프라·CI/CD를 맡았습니다.",
+    summary: "참조되지 않는 볼륨과 이미지만 지워 디스크 사용률을 100%에서 43%로 낮추고, 5분마다 도는 정리기를 붙임",
+    role: "지우지 않을 조건을 정하고 실제 서버에 적용해 사용률로 확인했습니다. 분석과 구현은 대부분 AI 코딩 에이전트가 했습니다.",
     problem: "CI 서버 디스크가 100%가 되어 빌드가 멈췄습니다.",
     turn:
       "원인은 어떤 작업도 참조하지 않는 CI 볼륨과 태그 없는 이미지가 쌓인 것이었습니다. 지우지 않을 것(공유 캐시, Runner 설정, 컨테이너가 참조하는 볼륨, 태그·참조 이미지)을 정하고, 참조되지 않는 것만 정리했습니다.",
@@ -180,6 +176,14 @@ export const works: Work[] = [
     context: "B2B 데이터 수집 SDK · Android · 2026",
     background:
       "B2B 데이터 수집 SDK의 Android 테스트에서 있었던 일입니다(출시 전). 원인은 AI 코딩 에이전트가 찾았고, 저는 결과를 검증했습니다.",
+    summary: "2,400번 중 15번 실패하던 테스트를, 고친 뒤 같은 2,400번에서 0번으로 확인",
+    role: "원인을 찾고 고친 것은 AI 코딩 에이전트이고, 저는 결과를 검증했습니다.",
+    scene: {
+      title: "2,400번 돌리면, 15번 실패하는 테스트",
+      lead:
+        "디스크 하나가 테스트 세션 하나입니다. 이 보드의 디스크가 2,400개인 이유입니다. 몇 번만 돌리면 대개 통과하지만, 2,400번을 돌리면 15번 실패했습니다. 제품 코드의 실행 순서가 어긋난 것이 원인이었고, 고친 뒤 같은 2,400번에서 실패는 0이 됐습니다.",
+      note: "실패 횟수는 출시 전 Android 테스트에서 잰 값이고, 실패한 자리는 임의로 뽑습니다. SDK는 고객사 전달 전에 중단됐습니다.",
+    },
     problem:
       "세션 종료 기록(telemetry) 테스트가 2,400세션 중 15건(0.63%)에서 간헐적으로 실패했습니다.",
     turn:
@@ -195,6 +199,8 @@ export const works: Work[] = [
     context: "smallnext · 개인 프로젝트 · 2026",
     background:
       "큰 목표를 지금 할 수 있는 작은 다음 행동으로 바꾸는 플래너입니다(SwiftUI + Rust API, 개발 중·미출시). 설계는 제가 했고 구현은 AI 코딩 에이전트가 했습니다.",
+    summary: "생성·검사 전체 시간의 중앙값을 50.7초에서 42.1초로 줄임(로컬에서 순서를 바꿔 4쌍 측정)",
+    role: "설계는 제가 했고, 구현은 AI 코딩 에이전트가 했습니다.",
     problem:
       "LLM이 다음 행동을 만들고, 다른 LLM 호출이 그 결과를 검사합니다. 이 두 단계를 합친 시간의 중앙값이 50.7초였습니다.",
     turn:
@@ -211,6 +217,8 @@ export const works: Work[] = [
     context: "Runstir · 개인 오픈소스 · 2026",
     background:
       "앱 개발 환경 준비와 실행을 줄여 주는 Swift 오픈소스 도구입니다. React Native 표본 앱만 검증한 alpha 단계입니다.",
+    summary: "서버가 켜져 있는지만 보지 않고, 이 프로젝트의 서버인지까지 확인해 실행 결과를 판정",
+    role: "혼자 개발하는 오픈소스이고, 구현에는 AI 코딩 에이전트를 함께 썼습니다.",
     problem:
       "앱이 다른 프로젝트의 개발 서버(Metro)에 붙어 오류 화면이 떴는데도, 도구는 성공(exit 0)으로 끝났습니다.",
     turn:
@@ -226,6 +234,14 @@ export const works: Work[] = [
     context: "queue-lab · 개인 프로젝트 · 2026",
     background:
       "LLM 호출 같은 느린 작업을 큐로 처리하는 개인 프로젝트로, 단계마다 만들고 깨뜨려 재는 방식입니다. 범위·목표와 주요 선택은 제가 정하고 검토·병합했고, 설계안 작성·구현·측정은 AI 코딩 에이전트가 했습니다.",
+    summary: "워커를 다섯 번 강제로 끄고도 접수한 작업 1,000개의 유실이 0인 것을 확인(모의 LLM, 한 머신)",
+    role: "범위·목표와 주요 선택은 제가 정하고 검토·병합했습니다. 설계안 작성·구현·측정은 AI 코딩 에이전트가 했습니다.",
+    scene: {
+      title: "워커를 죽여도, 작업은 남아야 합니다",
+      lead:
+        "LLM 호출처럼 느린 작업을 큐로 처리하는 프로젝트입니다. 부하를 주면서 워커를 다섯 번 강제로 꺼도 접수한 작업 1,000개의 유실은 0이었습니다. 하지만 전달 횟수 제한이 3일 때는 정상 작업의 2.6~4.1%가 실패 큐로 갔습니다. 10으로 올리자 모두 끝났습니다.",
+      note: "화면은 시뮬레이션입니다. 글의 수치는 모의 LLM으로 한 머신에서 쟀습니다(초당 작업 5개).",
+    },
     problem:
       "LLM 호출처럼 오래 걸리는 작업(mock 기준 중앙값 8초, p95 30초)을 요청 안에서 기다리면, 접수 응답이 그 지연과 같아집니다. 5 jobs/s에서 동기 처리의 접수 응답 p95는 26.9~31.9초였습니다.",
     turn:
@@ -241,6 +257,8 @@ export const works: Work[] = [
     context: "repo-office · 개인 프로젝트 · 2026",
     background:
       "에이전트에게 맡기는 작업을 단계로 나눠 돌리는 개인 실험이고 저장소는 공개입니다. 설계와 기준은 제가 정했고 구현은 AI 코딩 에이전트가 했습니다.",
+    summary: "에이전트 작업을 설계, 사람 승인, 구현, 검사, 리뷰로 나눠 3일 동안 PR 23개를 열고 20개를 사람이 병합",
+    role: "설계와 기준은 제가 정했고, 구현은 AI 코딩 에이전트가 했습니다.",
     problem:
       "에이전트에게 일을 맡기면 설계 승인, 리뷰, 병합의 경계가 흐려지기 쉽습니다.",
     turn:

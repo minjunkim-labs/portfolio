@@ -1,0 +1,29 @@
+// The moment of each scene that its still picture shows. Runs at build time only.
+import { createHash } from "node:crypto";
+import { BUILT, SERVED } from "./hash.ts";
+import { GateScene, HashScene, QueueScene, SessionsScene, settle, SplashScene, type Scene } from "./scenes.ts";
+
+const digest = (text: string) => new Uint8Array(createHash("sha256").update(text).digest());
+
+const splash = new SplashScene();
+settle(splash);
+const gate = new GateScene();
+settle(gate);
+const hash = new HashScene();
+hash.built = digest(BUILT);
+hash.served = digest(SERVED);
+const queue = new QueueScene();
+for (let i = 0; i < 110; i += 1) queue.step(0.05);
+queue.queue.kill(1);
+// A fixed sequence, so the same source always builds the same page.
+let seed = 7;
+const sessions = new SessionsScene(() => (seed = (seed * 16807) % 2147483647) / 2147483647);
+settle(sessions);
+
+export const stills: Record<string, Scene> = {
+  "ios-26-4": splash,
+  "tbn-force-update": gate,
+  "web-deploy": hash,
+  "queue-lab": queue,
+  "sdk-flaky": sessions,
+};

@@ -1,0 +1,17 @@
+---
+interface Props {
+  name: string;
+  legend: string;
+  options: { value: string; label: string }[];
+}
+const { name, legend, options } = Astro.props;
+---
+
+<fieldset class="choice">
+  <legend>{legend}</legend>
+  <div>
+    {options.map((o, i) => (
+      <label><input type="radio" name={name} value={o.value} checked={i === 0} /><span>{o.label}</span></label>
+    ))}
+  </div>
+</fieldset>
