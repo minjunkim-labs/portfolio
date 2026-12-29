@@ -11,7 +11,7 @@
 - test: `sh -c 'node --test scripts/audit.test.mjs && npm run test'`
 - build: `sh -c 'npm run build && npx wrangler deploy --dry-run'`
 
-check는 `scripts/design-check.mjs`(DESIGN.md와 코드 대조)와 `astro check`(타입·템플릿 검사)다. test는 점검 스크립트의 단위 테스트를 돌린 뒤 Playwright로 빌드한 사이트를 Chromium에서 연다. build의 dry-run은 로그인 없이 배포 설정만 검사한다. 의존성 취약점 검사(`node scripts/audit.mjs`)는 네트워크가 필요해 CI에서만 돈다.
+check는 `scripts/design-check.mjs`(DESIGN.md와 코드 대조)와 `astro check`(타입·템플릿 검사)다. test는 점검 스크립트와 장면 규칙의 단위 테스트를 돌린 뒤 Playwright로 빌드한 사이트를 Chromium에서 연다. build의 dry-run은 로그인 없이 배포 설정만 검사한다. 의존성 취약점 검사(`node scripts/audit.mjs`)는 네트워크가 필요해 CI에서만 돈다.
 
 ## 길잡이
 
@@ -21,12 +21,15 @@ check는 `scripts/design-check.mjs`(DESIGN.md와 코드 대조)와 `astro check`
 | `public/` | 그대로 복사되는 정적 파일 |
 | `DESIGN.md` | 화면 규칙과 색·글자·모서리 값의 원본. 화면을 바꾸기 전에 읽는다 |
 | `design.mjs` | `DESIGN.md`의 표를 CSS 변수로 바꾼다 |
-| `src/data/works.ts` | 첫 화면의 작업 목록 |
+| `src/data/works.ts` | 작업 12개의 글. 첫 화면의 장면과 `/work/<id>/` 페이지가 함께 쓴다 |
+| `src/data/career.ts` | 제품별 경력과 기간 |
+| `src/board/` | 디스크 보드. `scenes.ts`가 장면의 규칙과 그림, `stage.ts`가 스크롤과 화면, `renderer.ts`가 그리기, `home.ts`가 조작, `dots.ts`가 작은 그림이다 |
 | `tests/` | Playwright 테스트. 설정은 `playwright.config.ts` |
 | `scripts/audit.mjs` | `npm audit` 검사와 기한이 있는 예외 목록 |
 | `scripts/design-check.mjs` | 대비와 코드에 직접 적은 값 점검 |
 | `scripts/og.mjs` | 공유 이미지 만들기(`npm run og`) |
-| `astro.config.mjs` | Astro 설정. 지금은 정적 출력만 쓴다 |
+| `scripts/font.mjs` | 글꼴에 담을 글자 목록(`scripts/font-chars.txt`) 만들기와 빠진 글자 점검 |
+| `astro.config.mjs` | Astro 설정. 정적 출력만 쓰고, 빌드한 파일의 해시 목록(`/build-hashes.json`)을 만든다 |
 | `wrangler.jsonc` | Cloudflare 배포 설정. `dist/`를 정적 자산으로 올린다 |
 | `.mise.toml` | 툴체인 판(Node). `run`이 이 판으로 돈다 |
 | `docs/agents/` | Matt 스킬이 읽는 트래커·라벨·도메인 문서 설정 |

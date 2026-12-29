@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { loadDesign } from "../design.mjs";
 
 test("PC 너비에서도 제목이 글자 하나씩 세로로 꺾이지 않는다", async ({ page }) => {
@@ -27,9 +27,9 @@ test("404는 noindex이고 canonical·공유 카드가 없다", async ({ page })
 });
 
 test("따로 놓인 링크와 버튼의 누르는 영역이 44px 이상이다", async ({ page }) => {
-  for (const [path, count] of [["/", 20], ["/about/", 8], ["/none", 5]] as const) {
+  for (const [path, count] of [["/", 25], ["/about/", 8], ["/work/ios-26-4/", 6], ["/none", 5]] as const) {
     await page.goto(path);
-    const targets = await page.locator(".site-nav a, .chips button, summary, .more a, .links a, #email").all();
+    const targets = await page.locator(".site-nav a, .button:visible, .choice label, .range input, .file input, .more, .list-links a, .out, .try, .next a").all();
     expect(targets.length, path).toBeGreaterThanOrEqual(count);
     for (const target of targets) {
       const box = await target.boundingBox();
@@ -38,43 +38,139 @@ test("따로 놓인 링크와 버튼의 누르는 영역이 44px 이상이다", 
   }
 });
 
-test("첫 줄이 한 분야로 좁지 않고, 작업은 분야 태그로 거를 수 있다", async ({ page }) => {
+test("작업 12개가 첫 화면에서 모두 이어지고, 저마다 역할을 적은 페이지가 있다", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("h1")).toContainText("iOS·React Native 앱을");
-  await expect(page.locator("h1")).toContainText("배포와 서버까지");
-
-  const cards = page.locator(".work");
-  await expect(cards).toHaveCount(12);
-  await expect(page.locator("#work-count")).toHaveText("작업 12개");
-
-  const visibleIds = () => page.locator(".work:visible").evaluateAll((els) => els.map((e) => e.id).sort());
-
-  await page.getByRole("button", { name: "인프라·배포" }).click();
-  await expect(page.getByRole("button", { name: "인프라·배포" })).toHaveAttribute("aria-pressed", "true");
-  expect(await visibleIds()).toEqual(["ci-disk", "queue-lab", "web-deploy"]);
-  await expect(page.locator("#work-count")).toHaveText("인프라·배포 작업 3개");
-
-  await page.getByRole("button", { name: "모바일" }).click();
-  expect(await visibleIds()).toEqual(["imageio", "ios-26-4", "ios-sdk", "qr-session", "runstir", "tbn-force-update"]);
-
-  // ios-sdk has two tags, so it shows under both 모바일 and 서버·SDK
-  await page.getByRole("button", { name: "서버·SDK" }).click();
-  expect(await visibleIds()).toEqual(["ios-sdk", "queue-lab", "sdk-flaky", "smallnext"]);
-
-  await page.getByRole("button", { name: "AI" }).click();
-  expect(await visibleIds()).toEqual(["repo-office", "smallnext"]);
-
-  await page.getByRole("button", { name: "전체" }).click();
-  await expect(page.locator(".work:visible")).toHaveCount(12);
+  const links = await page.locator('main a[href^="/work/"]').evaluateAll((els) => els.map((e) => e.getAttribute("href")!));
+  expect(new Set(links).size).toBe(12);
+  await expect(page.locator(".scene[id]")).toHaveCount(5);
+  await expect(page.locator(".scene[id] .role")).toHaveCount(5);
+  for (const link of links) {
+    await page.goto(link);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "맡은 일" })).toBeVisible();
+  }
 });
 
-test("스크립트가 없으면 작업이 모두 보이고 분야 버튼은 숨겨진다", async ({ browser }) => {
+/** Brings a scene to the reading position and returns its part of the page. */
+async function scene(page: Page, id: string) {
+  const root = page.locator(`#${id}`);
+  await root.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY + 40));
+  return { root, output: root.locator("output") };
+}
+
+/** The same controls and the same answers, with the big board and with the still pictures. */
+async function tryEveryScene(page: Page, moving: boolean) {
+  const splash = await scene(page, "ios-26-4");
+  await expect(splash.output).toContainText("멈췄습니다");
+  await splash.root.getByText("고친 뒤").click();
+  await expect(splash.output).toContainText("초기화를 다시 실행했습니다");
+  await splash.root.getByText("고치기 전").click();
+  await splash.root.getByRole("slider").fill("2");
+  await expect(splash.output).toContainText("제때 실행됐습니다");
+
+  const gate = await scene(page, "tbn-force-update");
+  await expect(gate.output).toContainText("12명이 들어갔고");
+  await gate.root.getByText("실패", { exact: true }).click();
+  await expect(gate.output).toContainText("15명 중 15명이 들어갔습니다");
+  await gate.root.getByText("앱을 막는다").click();
+  await expect(gate.output).toContainText("15명이 막혔습니다");
+
+  const hash = await scene(page, "web-deploy");
+  await expect(hash.output).toContainText("배포 실패입니다");
+  await hash.root.getByRole("button", { name: "빌드한 파일과 같게 하기" }).click();
+  await expect(hash.output).toContainText("배포 성공입니다");
+  await hash.root.getByRole("textbox").fill("other");
+  await expect(hash.output).toContainText("배포 실패입니다");
+  await hash.root.getByRole("button", { name: "지금 보는 이 사이트 검사하기" }).click();
+  await expect(hash.root.locator("[data-site]")).toContainText("모두 빌드할 때 적어 둔 해시와 같습니다");
+
+  const queue = await scene(page, "queue-lab");
+  // The big board starts the queue when it comes into view. The still picture waits for the visitor.
+  await expect(queue.output).toContainText(moving ? "접수 12, 완료 12" : "접수 12, 완료 0", { timeout: 15_000 });
+  await queue.root.getByRole("button", { name: "워커 1 끄기" }).click();
+  await expect(queue.output).toContainText(moving ? "접수 21, 완료 21" : "접수 12, 완료 12", { timeout: 20_000 });
+  await expect(queue.output).toContainText(/유실\s0/);
+
+  const sessions = await scene(page, "sdk-flaky");
+  await sessions.root.getByRole("button", { name: "고친 코드로" }).click();
+  await expect(sessions.output).toContainText("2,400번 실행, 실패 0번");
+  await sessions.root.getByRole("button", { name: "고치기 전 코드로" }).click();
+  await expect(sessions.output).toContainText("2,400번 실행, 실패 15번");
+}
+
+test("보드에서 장면 다섯 개의 조작이 결과 글로 이어진다", async ({ page }) => {
+  test.slow();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/live/);
+  await expect(page.locator("#board")).toBeVisible();
+  await tryEveryScene(page, true);
+  expect(errors).toEqual([]);
+});
+
+test("움직임 줄이기에서는 보드 대신 멈춘 그림이 나오고 조작은 그대로 된다", async ({ page }) => {
+  test.slow();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("html")).not.toHaveClass(/live/);
+  await expect(page.locator("#board")).toBeHidden();
+  await expect(page.locator(".scene .still:visible")).toHaveCount(5);
+  await tryEveryScene(page, false);
+});
+
+test("스크립트가 없어도 이름, 사례, 그림, 연락처가 보인다", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/");
-  await expect(page.locator(".work:visible")).toHaveCount(12);
-  await expect(page.locator("#work-filter")).toBeHidden();
+  await expect(page.locator("h1")).toBeVisible();
+  await expect(page.locator("#hero .still:visible")).toHaveCount(1);
+  await expect(page.locator(".scene .still:visible")).toHaveCount(5);
+  await expect(page.locator(".controls:visible, .email:visible")).toHaveCount(0);
+  await expect(page.locator("#contact").getByRole("link", { name: "LinkedIn" })).toBeVisible();
   await context.close();
+});
+
+test("키보드만으로 사례를 만지고 연락처까지 갈 수 있다", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "본문으로 가기" })).toBeFocused();
+  const { root, output } = await scene(page, "ios-26-4");
+  await root.getByRole("slider").focus();
+  await page.keyboard.press("Home");
+  await expect(output).toContainText("제때 실행됐습니다");
+  await page.keyboard.press("End");
+  await expect(output).toContainText("멈췄습니다");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowRight");
+  await expect(root.getByRole("radio", { name: "고친 뒤" })).toBeChecked();
+  await expect(output).toContainText("다시 실행했습니다");
+});
+
+test("이메일 주소는 눌러야 나오고, 마지막 보드에 그린 그림은 글자로 복사된다", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  expect(await page.content()).not.toContain("minjunkim.dev@");
+  await page.getByRole("button", { name: "이메일 주소 보기" }).click();
+  await expect(page.locator("#contact .email")).toHaveAttribute("href", /^mailto:/);
+
+  const mail = page.locator("#mail");
+  await mail.scrollIntoViewIfNeeded();
+  const copy = async () => {
+    await page.getByRole("button", { name: "그림 복사" }).click();
+    await expect(page.locator("[data-note]")).toContainText("복사했습니다");
+    return page.evaluate(() => navigator.clipboard.readText());
+  };
+  const before = await copy();
+  expect(before.split("\n")).toHaveLength(10);
+  const box = (await mail.boundingBox())!;
+  await page.mouse.move(box.x + 20, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 24, { steps: 12 });
+  await page.mouse.up();
+  expect(await copy()).not.toBe(before);
+  await page.getByRole("button", { name: "지우기" }).click();
+  expect(await copy()).toBe(before);
 });
 
 test("연락 영역에서 이력서 PDF를 받을 수 있다", async ({ page, request }) => {
@@ -87,47 +183,11 @@ test("연락 영역에서 이력서 PDF를 받을 수 있다", async ({ page, re
   expect((await res.body()).subarray(0, 5).toString()).toBe("%PDF-");
 });
 
-test("대표 작업 3개가 먼저 역할·요약·흐름도를 보이고, 긴 글은 모두 접혀 있다", async ({ page }) => {
-  await page.goto("/");
-  const featured = ["ios-26-4", "tbn-force-update", "web-deploy"];
-  const ids = await page.locator(".work").evaluateAll((els) => els.map((e) => e.id));
-  expect(ids.slice(0, 3)).toEqual(featured);
-
-  for (const id of featured) {
-    for (const part of [".role", ".summary", ".flow"]) await expect(page.locator(`#${id} ${part}`)).toBeVisible();
-  }
-  await expect(page.locator(".flow")).toHaveCount(3);
-  const details = page.locator(".work details");
-  await expect(details).toHaveCount(12);
-  expect(await details.evaluateAll((els) => els.every((e) => !(e as HTMLDetailsElement).open))).toBe(true);
-  await expect(page.locator("#imageio dd").first()).toBeHidden();
-  await page.locator("#imageio summary").click();
-  await expect(page.locator("#imageio dd").first()).toBeVisible();
-
-  const sentences = await page.locator(".work .bg").evaluateAll((els) => els.map((e) => (e.textContent ?? "").split(/(?<=[.!?])\s+/).filter(Boolean).length));
-  expect(sentences).toHaveLength(12);
-  for (const n of sentences) expect(n).toBeLessThanOrEqual(2);
-});
-
-test("접힌 작업은 키보드로 열고 닫을 수 있고, 거르면 접힌 카드도 함께 숨는다", async ({ page }) => {
-  await page.goto("/");
-  const summary = page.locator("#ci-disk summary");
-  await summary.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#ci-disk dd").first()).toBeVisible();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#ci-disk dd").first()).toBeHidden();
-
-  await page.getByRole("button", { name: "AI" }).click();
-  await expect(page.locator("#ci-disk")).toBeHidden();
-  await expect(page.locator("#repo-office")).toBeVisible();
-});
-
 test("앱 화면이 실제로 불러와지고 설명과 출처가 있다", async ({ page }) => {
-  await page.goto("/");
-  const shots = page.locator("figure");
-  await expect(shots).toHaveCount(2);
-  for (const shot of await shots.all()) {
+  for (const id of ["ios-26-4", "tbn-force-update"]) {
+    await page.goto(`/work/${id}/`);
+    const shot = page.locator("figure");
+    await expect(shot).toHaveCount(1);
     await shot.scrollIntoViewIfNeeded();
     const img = shot.locator("img");
     await expect.poll(() => img.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
@@ -140,7 +200,7 @@ test("앱 화면이 실제로 불러와지고 설명과 출처가 있다", async
 
 test("휴대폰 너비에서 가로로 넘치지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ["/", "/about/", "/writing/"]) {
+  for (const path of ["/", "/about/", "/writing/", "/work/web-deploy/", "/work/imageio/"]) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
   }
