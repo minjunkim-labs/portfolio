@@ -135,7 +135,7 @@ const skills = [
           <h3>{p.title}</h3>
           <p class="role">{p.role}</p>
           <p>{p.body}</p>
-          <p><a href={p.link.href}>{p.link.label} <span aria-hidden="true">↗</span></a></p>
+          <p class="more"><a href={p.link.href}>{p.link.label} <span aria-hidden="true">↗</span></a></p>
         </article>
       ))}
     </section>
@@ -178,28 +178,27 @@ const skills = [
       <p><strong>세종대학교 데이터사이언스학과 · 학사</strong><br />2018.03 – 2022.02 · 소프트웨어융합대학 수석 졸업 · 학점 4.42 / 4.5</p>
     </section>
 
-    <p class="next"><a href="/#work">작업 보기</a> · <a href="/#contact">연락하기</a></p>
+    <p class="next more"><a href="/#work">작업 보기</a> · <a href="/#contact">연락하기</a></p>
   </main>
 </Base>
 
 <style>
   .top { padding-top: 3rem; padding-bottom: 2.5rem; }
-  h1 { font-size: clamp(1.7rem, 4.5vw, 2.4rem); line-height: 1.3; margin: 0.9rem 0 0; letter-spacing: -0.02em; }
-  .lead { font-size: 1.05rem; color: var(--muted); margin: 1.1rem 0 0; max-width: 38em; }
   section { padding: 1.5rem 0 2.25rem; border-top: 2px solid var(--text); }
-  h2 { font-size: 1.4rem; margin: 0 0 1rem; }
-  h3 { font-size: 1.1rem; margin: 0 0 0.25rem; line-height: 1.5; }
+  h3 { font-size: var(--fs-subheading); margin: 0 0 0.25rem; line-height: 1.5; }
+  h2 { margin-bottom: 1rem; }
   p { margin: 0.25rem 0 0; }
+  .lead { margin-top: 1.1rem; }
   .habits { margin: 0; padding-left: 1.4rem; display: grid; gap: 1.25rem; }
-  .habits ::marker { font-family: var(--mono); color: var(--muted); }
+  .habits ::marker { font-family: var(--font-mono); color: var(--muted); }
   .company { display: grid; gap: 0.1rem; margin: 0 0 0.5rem; }
-  .company span, .period, .role { color: var(--muted); font-size: 0.86rem; }
-  .company span, .period { font-family: var(--mono); font-size: 0.8rem; }
+  .company span, .period, .role { color: var(--muted); font-size: var(--fs-small); }
+  .company span, .period { font-family: var(--font-mono); font-size: var(--fs-caption); }
   .item { padding: 1rem 0; border-top: 1px solid var(--line); }
   .skills { margin: 0; display: grid; }
   .skills div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1.5rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
-  .skills dt { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); padding-top: 0.15rem; }
+  .skills dt { font-family: var(--font-mono); font-size: var(--fs-caption); color: var(--muted); padding-top: 0.15rem; }
   .skills dd { margin: 0; }
-  .next { padding: 1.5rem 0 0; border-top: 2px solid var(--text); font-family: var(--mono); font-size: 0.85rem; }
+  .next { padding: 1.5rem 0 0; border-top: 2px solid var(--text); font-family: var(--font-mono); font-size: var(--fs-small); }
   @media (max-width: 40rem) { .skills div { grid-template-columns: 1fr; gap: 0.1rem; } }
 </style>
