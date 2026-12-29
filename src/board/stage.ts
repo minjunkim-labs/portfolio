@@ -2,7 +2,7 @@
 // Scrolling drives the board directly, so a visitor can stop, reverse or skip every move.
 import { COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { Renderer, type Layout, type Pose } from "./renderer.ts";
-import { mailScene, nameScene, type Scene } from "./scenes.ts";
+import { mailScene, nameScene, openMailScene, type Scene } from "./scenes.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
 export const TALL: Layout = { cols: 40, rows: 60 };
@@ -97,11 +97,13 @@ export function mountStage(parts: StageParts) {
     }
     const base = { from: heroLayout, to: GRID, lightX: light.x, lightY: light.y };
     if (heroBox.bottom > 0) {
+      const t = smooth(recede);
       const face = parts.face.clientHeight;
-      const cover = Math.max(width / heroLayout.cols, face / heroLayout.rows) * 1.02;
+      // On a phone the name is as wide as the board, so the board is exactly as wide as the screen.
+      const cover = heroLayout === TALL ? width / TALL.cols : Math.max(width / heroLayout.cols, face / heroLayout.rows) * 1.02;
+      const sway = heroLayout === TALL ? smooth(t) : 1;
       const pinned = Number.parseFloat(getComputedStyle(slot).top) || 0;
       const end = { x: slotBox.left + slotBox.width / 2, y: Math.max(pinned, 0) + slotBox.height / 2, cell: slotBox.width / (COLS + 1.4) };
-      const t = smooth(recede);
       const swing = Math.sin(t * Math.PI);
       return {
         ...base,
@@ -110,8 +112,8 @@ export function mountStage(parts: StageParts) {
         y: mix(face / 2, end.y, t),
         cell: cover * (end.cell / cover) ** t,
         morph: heroLayout === GRID ? 1 : smooth(clamp((t - 0.1) / 0.8)),
-        tiltX: swing * 0.42 + light.y * 0.05,
-        tiltY: -swing * 0.5 + light.x * 0.06,
+        tiltX: swing * 0.42 + light.y * 0.05 * sway,
+        tiltY: -swing * 0.5 + light.x * 0.06 * sway,
         recede: t,
       };
     }
@@ -285,6 +287,10 @@ export function mountStage(parts: StageParts) {
     /** A control changed the scene: let its clock run again. */
     play() {
       moving = true;
+      wake();
+    },
+    openMail() {
+      openMailScene.draw(mailFrame.clear());
       wake();
     },
     draw(on: boolean) {

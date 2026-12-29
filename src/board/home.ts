@@ -44,7 +44,7 @@ const report = [
       : `응답은 200이지만, 해시 256비트 중 ${hash.distance}비트가 다릅니다. 배포 실패입니다.`,
   () => {
     const { accepted, done, failed, lost, waiting, running, orphans } = queue.queue;
-    return `접수 ${accepted}, 완료 ${done.length}, 처리 중 ${running}, 대기 ${waiting.length + orphans.length}, 실패 큐 ${failed.length}, 유실 ${lost}`;
+    return `접수 ${accepted}, 완료 ${done.length}, 처리 중 ${running}, 대기 ${waiting.length + orphans.length}, 실패\u00a0큐\u00a0${failed.length}, 유실\u00a0${lost}`;
   },
   () =>
     sessions.clock < 1
@@ -248,14 +248,20 @@ if (!stage) {
   if (stage) tools.hidden = false;
   const [toggle, erase, copy] = ["draw", "erase", "copy"].map((a) => $<HTMLButtonElement>(`[data-act=${a}]`, tools));
   const note = $("[data-note]", tools);
-  toggle!.addEventListener("click", () => {
-    const on = toggle!.getAttribute("aria-pressed") !== "true";
+  const start = (on: boolean) => {
     toggle!.setAttribute("aria-pressed", String(on));
     $("#mail").classList.toggle("drawing", on);
     erase!.hidden = copy!.hidden = !on;
-    note.textContent = on ? "보드 위에서 끌면 그려집니다." : "";
+    note.textContent = on ? "보드 위에서 끌면 그려집니다. 그린 그림은 글자로 복사해 메일에 붙일 수 있습니다." : "";
     stage?.draw(on);
-  });
+  };
+  toggle!.addEventListener("click", () => start(toggle!.getAttribute("aria-pressed") !== "true"));
+  // A mouse can draw and scroll at once. A finger cannot, so touch screens keep the switch.
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    toggle!.hidden = true;
+    start(true);
+  }
+  $("#contact .email").addEventListener("click", () => stage?.openMail());
   erase!.addEventListener("click", () => stage?.erase());
   copy!.addEventListener("click", async () => {
     try {
@@ -265,4 +271,17 @@ if (!stage) {
       note.textContent = "복사하지 못했습니다. 브라우저가 클립보드를 막았습니다.";
     }
   });
+}
+
+// ---------------------------------------------------------------- small pictures
+
+if (stage) {
+  const seen = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      target.classList.add("seen");
+      seen.unobserve(target);
+    }
+  }, { threshold: 0.4 });
+  for (const svg of document.querySelectorAll("[data-dots]")) seen.observe(svg);
 }

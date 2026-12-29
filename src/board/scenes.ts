@@ -1,6 +1,6 @@
 // What each case shows on the board. Rules (`launch`, `admit`, `Queue`) are separate from drawing so tests can hold them
 // to the facts in src/data/works.ts.
-import { ALERT, COLS, COUNT, Frame, NAME, NAME_SMALL, ON, PAPER, type Face } from "./frame.ts";
+import { ALERT, COLS, COUNT, Frame, NAME, NAME_SMALL, OFF, ON, PAPER, type Face } from "./frame.ts";
 
 export interface Scene {
   /** Advances the clock. Returns false once nothing moves any more. */
@@ -23,16 +23,29 @@ export const nameScene: Scene = {
   },
 };
 
+const envelope = (f: Frame, y: number, flap: -1 | 1) => {
+  const [x, w, h] = [14, 32, 22];
+  f.box(x, y, w, h, ON);
+  for (let i = 1; i < w / 2; i += 1) {
+    const at = y + flap * Math.round(i * 0.72);
+    f.set(x + i, at, ON);
+    f.set(x + w - 1 - i, at, ON);
+  }
+};
 export const mailScene: Scene = {
   step: () => false,
+  draw: (f) => envelope(f, 9, 1),
+};
+/** After the address is shown: the flap is up and a checked letter looks out. */
+export const openMailScene: Scene = {
+  step: () => false,
   draw(f) {
-    const [x, y, w, h] = [14, 9, 32, 22];
-    f.box(x, y, w, h, ON);
-    for (let i = 1; i < w / 2; i += 1) {
-      const drop = Math.round(i * 0.72);
-      f.set(x + i, y + drop, ON);
-      f.set(x + w - 1 - i, y + drop, ON);
-    }
+    envelope(f, 16, -1);
+    f.rect(17, 16, 26, 1, OFF);
+    f.rect(17, 11, 1, 19, PAPER);
+    f.rect(42, 11, 1, 19, PAPER);
+    f.rect(17, 11, 26, 1, PAPER);
+    f.art(24, 16, ["..........##", ".........###", "........###.", "##.....###..", "###...###...", ".###.###....", "..#####.....", "...###......", "....#......."], ON);
   },
 };
 

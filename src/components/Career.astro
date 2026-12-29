@@ -12,9 +12,9 @@ import { MONTHS, monthsFrom, period, products } from "../data/career";
           <h3>{p.title}</h3>
           <p class="when">{period(p)}</p>
         </div>
-        <svg viewBox={`-0.5 -0.5 ${MONTHS} 1`} aria-hidden="true">
+        <svg class="dots" data-dots viewBox={`-0.5 -0.5 ${MONTHS} 1`} aria-hidden="true">
           <path class="rest" d={`M0 0h${MONTHS - 1 + 0.01}`}></path>
-          <path class="work" d={`M${a} 0h${b - a + 0.01}`}></path>
+          {Array.from({ length: b - a + 1 }, (_, i) => <path class="turn" style={`--c:${a + i}`} d={`M${a + i} 0h.01`}></path>)}
         </svg>
         <div class="text">
           <p>{p.body}</p>
@@ -30,10 +30,7 @@ import { MONTHS, monthsFrom, period, products } from "../data/career";
   li { padding-block: 1.7rem; border-top: 1px solid var(--paper-line); }
   .head { display: flex; flex-wrap: wrap; gap: 0.1rem 1.5rem; justify-content: space-between; align-items: baseline; }
   .when, .legend { font-size: var(--fs-small); color: var(--paper-muted); font-variant-numeric: tabular-nums; }
-  svg { display: block; width: 100%; margin-block: 0.9rem 1rem; }
-  path { fill: none; stroke-width: 0.62; stroke-linecap: round; stroke-dasharray: 0 1; }
-  .rest { stroke: var(--paper-line); }
-  .work { stroke: var(--text); }
+  svg { margin-block: 0.9rem 1rem; }
   .text { max-width: 46rem; }
   .out { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .legend { padding-top: 1rem; border-top: 1px solid var(--paper-line); }

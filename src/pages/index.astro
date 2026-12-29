@@ -1,8 +1,10 @@
 ---
 import { BUILT, SERVED } from "../board/hash";
+import { dots } from "../board/dots";
 import { mailScene, nameScene } from "../board/scenes";
 import Career from "../components/Career.astro";
 import Choice from "../components/Choice.astro";
+import Dots from "../components/Dots.astro";
 import Email from "../components/Email.astro";
 import Scene from "../components/Scene.astro";
 import Still from "../components/Still.astro";
@@ -91,9 +93,13 @@ const others = works.filter((w) => !w.scene);
           {others.map((w) => (
             <li id={w.id}>
               <a href={`/work/${w.id}/`}>
-                <h3>{w.title}</h3>
-                <p class="where">{w.context.split(" · ").join(", ")}</p>
-                <p>{w.summary}</p>
+                <Dots id={w.id} />
+                <div>
+                  <h3>{w.title}</h3>
+                  <p class="where">{w.context.split(" · ").join(", ")}</p>
+                  <p>{w.summary}</p>
+                  <p class="where">{dots[w.id]!.caption}</p>
+                </div>
               </a>
             </li>
           ))}
@@ -125,8 +131,8 @@ const others = works.filter((w) => !w.scene);
           <div id="draw-tools" hidden>
             <p class="buttons">
               <button type="button" class="button quiet" data-act="draw" aria-pressed="false">보드에 그리기</button>
-              <button type="button" class="button quiet" data-act="erase" hidden>지우기</button>
               <button type="button" class="button quiet" data-act="copy" hidden>그림 복사</button>
+              <button type="button" class="button quiet" data-act="erase" hidden>지우기</button>
             </p>
             <p class="note" data-note aria-live="polite"></p>
           </div>
@@ -239,9 +245,13 @@ const others = works.filter((w) => !w.scene);
   .paper { background: var(--paper); }
   .band { padding-block: clamp(4rem, 9vw, 8rem) 0; }
   .band:last-child { padding-bottom: clamp(4rem, 9vw, 8rem); }
-  .others { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0 clamp(2rem, 5vw, 5rem); margin-top: 1.6rem; }
+  .others { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0 clamp(2rem, 5vw, 5rem); margin-top: 1.6rem; }
   .others li { border-top: 1px solid var(--paper-line); }
-  .others a { display: grid; gap: 0.2rem; align-content: start; height: 100%; padding-block: 1.4rem 1.7rem; text-decoration: none; }
+  .others li:first-child { grid-column: 1 / -1; }
+  .others a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem 2rem; align-content: start; height: 100%; padding-block: 1.8rem 2.2rem; text-decoration: none; }
+  .others a > div { display: grid; gap: 0.3rem; align-content: start; max-width: 46rem; }
+  .others li:not(:first-child) .dots { max-width: 12rem; }
+  @media (min-width: 62rem) { .others li:not(:first-child) a { grid-template-columns: 10.5rem minmax(0, 1fr); } }
   .others a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .others .where { font-size: var(--fs-small); color: var(--paper-muted); }
   .opening { max-width: 46rem; margin-bottom: 2.4rem; }
