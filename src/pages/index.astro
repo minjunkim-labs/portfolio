@@ -152,7 +152,7 @@ const others = works.filter((w) => !w.scene);
   /* First screen. The board covers #hero-face; the words lie on it. */
   .live #hero { height: 150vh; height: 150svh; }
   #hero .pin { position: relative; display: grid; }
-  .live #hero .pin { position: sticky; top: 0; height: 100vh; height: 100svh; align-content: start; }
+  .live #hero .pin { position: sticky; z-index: 4; top: 0; height: 100vh; height: 100svh; align-content: start; }
   #hero-face { position: relative; height: 100vh; height: 100svh; min-height: 30rem; overflow: hidden; color: var(--on-board); background: var(--board); }
   .live #hero-face { background: none; }
   #hero-face .still { position: absolute; inset: 0; height: 100%; border-radius: 0; }
@@ -165,7 +165,6 @@ const others = works.filter((w) => !w.scene);
   #hero .act { position: absolute; inset: auto 0 2.4rem; }
   #hero .act .button { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
   #hero .act .quiet { color: var(--on-board); background: var(--board); }
-  .live #hero .hero-fade, .live .over { z-index: 4; }
   @media (max-aspect-ratio: 7/5) {
     #hero-face { height: 72vw; min-height: 0; }
     #hero-face .hero-fade { padding-bottom: 1.8rem; }
