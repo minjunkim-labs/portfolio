@@ -14,7 +14,7 @@ import { MONTHS, monthsFrom, period, products } from "../data/career";
         </div>
         <svg class="dots" data-dots viewBox={`-0.5 -0.5 ${MONTHS} 1`} aria-hidden="true">
           <path class="rest" d={`M0 0h${MONTHS - 1 + 0.01}`}></path>
-          {Array.from({ length: b - a + 1 }, (_, i) => <path class="turn" style={`--c:${a + i}`} d={`M${a + i} 0h.01`}></path>)}
+          {Array.from({ length: b - a + 1 }, (_, i) => <path class="turn" d={`M${a + i} 0h.01`}></path>)}
         </svg>
         <div class="text">
           <p>{p.body}</p>

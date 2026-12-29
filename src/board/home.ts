@@ -279,6 +279,11 @@ if (stage) {
   const seen = new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting) continue;
+      const paths = target.querySelectorAll<SVGPathElement>(".turn");
+      const wait = Math.min(28, 900 / paths.length);
+      paths.forEach((path, i) => {
+        path.style.transitionDelay = path.style.animationDelay = `${Math.round(i * wait)}ms`;
+      });
       target.classList.add("seen");
       seen.unobserve(target);
     }
