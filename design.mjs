@@ -10,9 +10,14 @@ function rows(md, title) {
   const start = lines.indexOf(`## ${title}`);
   if (start < 0) throw new Error(`DESIGN.md: 「## ${title}」 절이 없다`);
   const table = [];
-  for (let i = start + 1; i < lines.length && !lines[i].startsWith("## "); i += 1) {
-    if (lines[i].trimStart().startsWith("|")) table.push({ line: i + 1, text: lines[i] });
+  for (let i = start + 1, open = true; i < lines.length && !lines[i].startsWith("## "); i += 1) {
+    const text = lines[i].trim();
+    if (table.length && !text) open = false; // a blank line ends the table
+    if (!text.startsWith("|") && !(table.length && open)) continue;
+    if (!open || !/^\|.*\|$/.test(text)) throw new Error(`DESIGN.md:${i + 1}: 표의 줄은 끊기지 않고 |로 시작해 |로 끝나야 한다`);
+    table.push({ line: i + 1, text });
   }
+  if (table.length && !/^\|(?: *:?-+:? *\|)+$/.test(table[1]?.text)) throw new Error(`DESIGN.md:${table[0].line}: 표의 둘째 줄은 | --- | 꼴이어야 한다`);
   const body = table.slice(2); // header and rule
   if (!body.length) throw new Error(`DESIGN.md:${start + 1}: 「${title}」 표가 비어 있다`);
   return body.map(({ line, text }) => {

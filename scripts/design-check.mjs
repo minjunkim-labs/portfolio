@@ -30,8 +30,8 @@ function cssParts(path, text) {
   if (path.endsWith(".css")) return [{ start: 0, css: text }];
   if (!path.endsWith(".astro")) return [];
   const parts = [...text.matchAll(/(<style\b[^>]*>)([\s\S]*?)<\/style>/g)].map((m) => ({ start: m.index + m[1].length, css: m[2] }));
-  for (const m of text.matchAll(/(\sstyle=["'])([^"']*)["']/g)) parts.push({ start: m.index + m[1].length, css: m[2] });
-  for (const m of text.matchAll(/\s((?:fill|stroke|stop-color)=["'][^"'{]*)["']/g)) parts.push({ start: m.index + 1, css: m[1].replace(/=["']/, (q) => ":".padEnd(q.length)) });
+  for (const m of text.matchAll(/(\sstyle=(["']))([\s\S]*?)\2/g)) parts.push({ start: m.index + m[1].length, css: m[3] });
+  for (const m of text.matchAll(/\s(fill|stroke|stop-color|font-size|font-family)=(["'])([^"']*)\2/g)) parts.push({ start: m.index + 1, css: `${m[1]}: ${m[3]}` });
   return parts;
 }
 
@@ -43,7 +43,7 @@ function rawValue(prop, value) {
   if (prop === "font-size" && !/^(?:inherit|var\(--fs-[\w-]+\))$/.test(value)) return "글자 크기는 DESIGN.md 「글자」 표의 --fs-* 로 쓴다";
   if (prop === "font-family" && !/^(?:inherit|var\(--font-[\w-]+\))$/.test(value)) return "글꼴은 --font-body나 --font-mono로 쓴다";
   if (/^border(?:-[a-z]+)*-radius$/.test(prop) && !only(/^var\(--radius[\w-]*\)$/)) return "모서리는 DESIGN.md 「모양」 표의 --radius* 로 쓴다";
-  if (!NOT_COLOR.test(prop) && RAW_COLOR.test(value.replace(/url\([^)]*\)|var\([^)]*\)|"[^"]*"|'[^']*'/g, ""))) return "색은 DESIGN.md 「색」 표의 이름으로 쓴다";
+  if (!NOT_COLOR.test(prop) && RAW_COLOR.test(value.replace(/url\([^)]*\)|--[\w-]+|"[^"]*"|'[^']*'/g, ""))) return "색은 DESIGN.md 「색」 표의 이름으로 쓴다";
   return undefined;
 }
 
@@ -63,6 +63,9 @@ export function designErrors({ tokens, contrast }, files) {
   const used = new Set();
   for (const [path, text] of files) {
     const at = (index) => `${path}:${text.slice(0, index).split("\n").length}`;
+    if (path.endsWith(".astro")) {
+      for (const m of text.matchAll(/\s(?:style|fill|stroke|stop-color|font-size|font-family)=[{`]/g)) errors.push(`${at(m.index + 1)}: "${m[0].trim()}" 식으로 만든 스타일은 점검할 수 없다. <style>에 클래스로 쓴다`);
+    }
     for (const { start, css } of cssParts(path, text)) {
       const clean = css.replace(/\/\*[\s\S]*?\*\//g, blank);
       // A declaration ends at ; or }. Text that runs into { is a selector.

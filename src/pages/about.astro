@@ -135,7 +135,7 @@ const skills = [
           <h3>{p.title}</h3>
           <p class="role">{p.role}</p>
           <p>{p.body}</p>
-          <p><a href={p.link.href}>{p.link.label} <span aria-hidden="true">↗</span></a></p>
+          <p class="more"><a href={p.link.href}>{p.link.label} <span aria-hidden="true">↗</span></a></p>
         </article>
       ))}
     </section>
@@ -178,7 +178,7 @@ const skills = [
       <p><strong>세종대학교 데이터사이언스학과 · 학사</strong><br />2018.03 – 2022.02 · 소프트웨어융합대학 수석 졸업 · 학점 4.42 / 4.5</p>
     </section>
 
-    <p class="next"><a href="/#work">작업 보기</a> · <a href="/#contact">연락하기</a></p>
+    <p class="next more"><a href="/#work">작업 보기</a> · <a href="/#contact">연락하기</a></p>
   </main>
 </Base>
 
@@ -200,6 +200,5 @@ const skills = [
   .skills dt { font-family: var(--font-mono); font-size: var(--fs-caption); color: var(--muted); padding-top: 0.15rem; }
   .skills dd { margin: 0; }
   .next { padding: 1.5rem 0 0; border-top: 2px solid var(--text); font-family: var(--font-mono); font-size: var(--fs-small); }
-  .next a { display: inline-block; padding: 0.7rem 0.15rem; }
   @media (max-width: 40rem) { .skills div { grid-template-columns: 1fr; gap: 0.1rem; } }
 </style>

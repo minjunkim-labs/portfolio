@@ -61,6 +61,8 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
       h1 { font-size: var(--fs-title); line-height: 1.32; margin: 0.9rem 0 0; letter-spacing: -0.02em; text-wrap: balance; }
       h2 { font-size: var(--fs-heading); margin: 0 0 0.4rem; }
       .lead { color: var(--muted); margin: 1.1rem 0 0; max-width: 36em; text-wrap: balance; }
+      /* A link that stands alone gets a 44px target. */
+      .more a { display: inline-block; padding: 0.7rem 0.15rem; }
       a { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
       a:hover { text-decoration-thickness: 2px; }
       a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius); }

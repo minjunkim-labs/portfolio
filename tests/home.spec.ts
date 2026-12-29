@@ -27,10 +27,14 @@ test("404는 noindex이고 canonical·공유 카드가 없다", async ({ page })
 });
 
 test("따로 놓인 링크와 버튼의 누르는 영역이 44px 이상이다", async ({ page }) => {
-  await page.goto("/");
-  for (const link of await page.locator(".site-nav a, .chips button, summary, .more a, .links a, #email").all()) {
-    const box = await link.boundingBox();
-    expect(box!.height + 0.5).toBeGreaterThanOrEqual(44);
+  for (const [path, count] of [["/", 20], ["/about/", 8], ["/none", 5]] as const) {
+    await page.goto(path);
+    const targets = await page.locator(".site-nav a, .chips button, summary, .more a, .links a, #email").all();
+    expect(targets.length, path).toBeGreaterThanOrEqual(count);
+    for (const target of targets) {
+      const box = await target.boundingBox();
+      expect(box!.height + 0.5, `${path} ${await target.textContent()}`).toBeGreaterThanOrEqual(44);
+    }
   }
 });
 

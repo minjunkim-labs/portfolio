@@ -45,6 +45,7 @@ for (const css of [
   "a { border-radius: var(--radius) 8px; }",
   "a { color: var(--accnt); }",
   "a { --accent: red; }",
+  "a { color: var(--text, red); }",
   "@media print { a:hover { color: red; } }",
 ]) {
   test(`막는다: ${css}`, () => assert.match(withCss(css).join("\n"), /^src\/x\.css:1: /m));
@@ -67,6 +68,10 @@ for (const css of [
   test(`막지 않는다: ${css}`, () => assert.deepEqual(withCss(css), []));
 }
 
+for (const tag of ['<b fill={"red"} />', "<b style={`color:red`} />", '<b style={{ color: "red" }} />', `<b style="background:url('x');color:red" />`, '<text font-size="12" />']) {
+  test(`막는다: ${tag}`, () => assert.match(withAstro(tag).join("\n"), /^src\/x\.astro:1: /m));
+}
+
 test("스타일이 아닌 글은 보지 않는다", () => assert.deepEqual(withAstro('---\n// issue #123\n---\n<a href="#add">color: red;</a>'), []));
 
 test("색이 아닌 값이나 없는 이름을 대비 줄에 쓰면 실패한다", () => {
@@ -79,6 +84,10 @@ test("색이 아닌 값이나 없는 이름을 대비 줄에 쓰면 실패한다
 test("읽지 못하는 줄과 빈 표는 건너뛰지 않고 멈춘다", () => {
   const md = readFileSync(DESIGN_PATH, "utf8");
   assert.throws(() => parseDesign(md.replace("| `--accent` | `--bg` | 3 |", "| --accent | --bg | 3 |")), /첫 칸은/);
+  const row = "| `--accent` | `--bg` | 3 |";
+  assert.throws(() => parseDesign(md.replace(row, row.slice(2))), /표의 줄은/);
+  assert.throws(() => parseDesign(md.replace(row, `\n${row}`)), /표의 줄은/);
+  assert.throws(() => parseDesign(md.replace(/(## 대비[\s\S]*?)\|.*\|\n(\| ---)/, "$1$2")), /둘째 줄은/);
   assert.throws(() => parseDesign(md.replace(/(## 대비[\s\S]*?\| --- \| --- \| --- \|\n)(?:\|.*\n)+/, "$1")), /「대비」 표가 비어 있다/);
 });
 
