@@ -7,5 +7,8 @@ if(q.get("calm")||q.get("dark")){for(const m of [...t.matchAll(/<link rel="style
 if(q.get("calm"))t=t.replace(/\(prefers-reduced-motion: ?reduce\)/g,"all");if(q.get("dark"))t=t.replace(/\(prefers-color-scheme: ?dark\)/g,"all")}
 const inj=`<base href="${location.origin}${p}">`+(q.get("calm")?`<script>const mm=matchMedia.bind(window);window.matchMedia=s=>/reduced-motion/.test(s)?{matches:true,addEventListener(){}}:mm(s)<\/script>`:"")+(q.get("nogl")?`<script>HTMLCanvasElement.prototype.getContext=()=>null<\/script>`:"");
 t=t.replace("<head>","<head>"+inj);
-for(const y of (q.get("y")||"0").split(",")){const f=document.createElement("iframe");f.width=w;f.height=h;if(q.get("js")==="0")f.sandbox="allow-same-origin";f.srcdoc=t;document.body.append(f);f.onload=()=>setTimeout(()=>f.contentWindow.scrollTo(0,isNaN(y)?f.contentDocument.querySelector(y).getBoundingClientRect().top:+y),600)}
+for(const e of (q.get("y")||"0").split(",")){const [y,...acts]=e.split("|");const f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.width=w;f.height=h;if(q.get("js")==="0")f.sandbox="allow-same-origin";f.srcdoc=t;document.body.append(f);
+f.onload=async()=>{const W=f.contentWindow,D=f.contentDocument,S=m=>new Promise(r=>setTimeout(r,m));await S(500);const [at,off]=y.split("+");
+W.scrollTo(0,isNaN(at)?D.querySelector(at).getBoundingClientRect().top+W.scrollY+(+off||0):+at);await S(+q.get("t")||1500);
+for(const x of acts){if(/^\d+$/.test(x)){await S(+x);continue}const [sel,val]=x.split("~");const el=D.querySelector(sel);if(val!==undefined){el.value=val;el.dispatchEvent(new W.Event("input",{bubbles:true}))}else el.click()}}}
 })()</script>
