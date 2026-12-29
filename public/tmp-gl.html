@@ -1,0 +1,6 @@
+<!doctype html><pre id=o></pre><script>
+const o=[];const c=document.createElement("canvas");o.push("reduced "+matchMedia("(prefers-reduced-motion: reduce)").matches);
+c.addEventListener("webglcontextcreationerror",e=>o.push("err "+e.statusMessage));
+for(const t of ["webgl2","webgl","webgpu"]){const x=document.createElement("canvas");x.addEventListener("webglcontextcreationerror",e=>o.push("err "+e.statusMessage));const g=x.getContext(t);o.push(t+" "+!!g);if(g&&g.getExtension){const d=g.getExtension("WEBGL_debug_renderer_info");o.push(d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):"-")}}
+o.push(navigator.userAgent,devicePixelRatio,navigator.hardwareConcurrency);
+document.getElementById("o").textContent=o.join("\n")</script>
