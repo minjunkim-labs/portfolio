@@ -24,7 +24,6 @@ export type StageParts = {
   onScene(index: number): void;
   onStep(index: number): void;
   onCell(index: number, x: number, y: number): void;
-  onLost(): void;
 };
 
 /** When, 0..1 across a scene change, each disc turns. Every change sweeps in its own direction. */
@@ -274,12 +273,6 @@ export function mountStage(parts: StageParts) {
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
     colors();
     wake();
-  });
-  canvas.addEventListener("webglcontextlost", (e) => {
-    e.preventDefault();
-    cancelAnimationFrame(queued);
-    queued = -1;
-    parts.onLost();
   });
 
   colors();

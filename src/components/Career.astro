@@ -10,7 +10,7 @@ import { MONTHS, monthsFrom, period, products } from "../data/career";
       <li>
         <div class="head">
           <h3>{p.title}</h3>
-          <p class="when">{period(p)}, {b - a + 1}개월</p>
+          <p class="when">{period(p)}</p>
         </div>
         <svg viewBox={`-0.5 -0.5 ${MONTHS} 1`} aria-hidden="true">
           <path class="rest" d={`M0 0h${MONTHS - 1 + 0.01}`}></path>

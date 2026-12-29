@@ -1,4 +1,4 @@
-// Controls of the home page. Every scene works without WebGL too: then the picture beside its text is redrawn instead.
+// Controls of the home page. With reduced motion there is no big board: the picture beside each text is redrawn instead.
 import { Frame, toPaths } from "./frame.ts";
 import { GateScene, HashScene, QueueScene, SessionsScene, settle, SplashScene, TASK_AT, launch, type Scene } from "./scenes.ts";
 import { mountStage, type Stage } from "./stage.ts";
@@ -229,11 +229,6 @@ if (!calm) {
       if (i !== 3) return;
       const n = queue.hit(x, y);
       if (n >= 0 && queue.queue.kill(n)) play(3);
-    },
-    onLost() {
-      stage = null;
-      root.classList.remove("live");
-      scenes.forEach((_, i) => play(i));
     },
   });
   if (!stage) root.classList.remove("live");
