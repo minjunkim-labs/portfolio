@@ -28,7 +28,7 @@ check는 `scripts/design-check.mjs`(DESIGN.md와 코드 대조)와 `astro check`
 | `scripts/audit.mjs` | `npm audit` 검사와 기한이 있는 예외 목록 |
 | `scripts/design-check.mjs` | 대비와 코드에 직접 적은 값 점검 |
 | `scripts/og.mjs` | 공유 이미지 만들기(`npm run og`) |
-| `scripts/font.mjs` | 글꼴에 담을 글자 목록(`scripts/font-chars.txt`) 만들기와 빠진 글자 점검 |
+| `scripts/font.mjs` | 글꼴에 담을 글자 목록 출력, 글꼴 파일의 빠진 글자와 이름 점검 |
 | `astro.config.mjs` | Astro 설정. 정적 출력만 쓰고, 빌드한 파일의 해시 목록(`/build-hashes.json`)을 만든다 |
 | `wrangler.jsonc` | Cloudflare 배포 설정. `dist/`를 정적 자산으로 올린다 |
 | `.mise.toml` | 툴체인 판(Node). `run`이 이 판으로 돈다 |

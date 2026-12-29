@@ -1,6 +1,7 @@
 // @ts-check
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import { designTokens } from "./design.mjs";
@@ -15,10 +16,13 @@ function buildHashes() {
     name: "build-hashes",
     hooks: {
       "astro:build:done": ({ dir }) => {
-        const root = fileURLToPath(dir);
-        const files = readdirSync(root, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && !f.name.startsWith("_"));
-        const hashes = files.map((f) => {
-          const path = `${f.parentPath}/${f.name}`;
+        const root = `${realpathSync(fileURLToPath(dir))}/`;
+        // Files behind a link are not part of the build output, so they stay off the public list.
+        const files = readdirSync(root, { recursive: true, withFileTypes: true })
+          .filter((f) => f.isFile() && !f.name.startsWith("_"))
+          .map((f) => join(f.parentPath, f.name))
+          .filter((path) => realpathSync(path) === path);
+        const hashes = files.map((path) => {
           const url = `/${path.slice(root.length)}`.replace(/\/{2,}/g, "/").replace(/\/index\.html$/, "/");
           return [url, createHash("sha256").update(readFileSync(path)).digest("hex")];
         });

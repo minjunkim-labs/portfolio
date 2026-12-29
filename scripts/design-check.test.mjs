@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DESIGN_PATH, loadDesign, parseDesign, toCss } from "../design.mjs";
 import { designErrors, ratio, sourceFiles } from "./design-check.mjs";
+import { fontErrors, readFont } from "./font.mjs";
 import { ogHtml, ogIsCurrent } from "./og.mjs";
 
 const design = loadDesign();
@@ -98,6 +99,14 @@ test("공유 이미지는 제목이나 쓰는 색이 바뀌면 달라진다", ()
   const tokens = new Map(design.tokens).set("--board", { light: "#fff3d6", dark: "#000000", line: 1 });
   assert.notEqual(ogHtml({ ...design, tokens }, page), before);
   assert.ok(ogIsCurrent());
+});
+
+test("글꼴 파일에 없는 글자와 원래 이름을 알려 준다", () => {
+  const font = readFont();
+  assert.ok(font.names.some((n) => n.text === "Minjun Sans"));
+  assert.deepEqual(fontErrors(font, "김민준"), []);
+  assert.match(fontErrors(font, "김鷹").join("\n"), /없는 글자가 있다\(鷹\)/);
+  assert.match(fontErrors({ ...font, names: [{ id: 1, text: "Pretendard Variable" }] }, "김").join("\n"), /Pretendard가 남아/);
 });
 
 test("쓰지 않는 값을 알려 준다", () => {

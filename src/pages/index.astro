@@ -39,15 +39,16 @@ const others = works.filter((w) => !w.scene);
       <div class="column">
         <div class="scene intro" data-block>
           <h2>이 보드의 디스크는 모두 2,400개입니다</h2>
-          <p class="lead">제가 겪은 문제 다섯 개를 이 보드에 옮겼습니다. 버튼을 누르고 값을 바꿔서, 겉으로는 성공인데 실제로는 아닌 순간을 직접 만들어 보세요.</p>
+          <p class="lead">제가 다룬 문제 다섯 개를 이 보드에 옮겼습니다. 조건을 바꿔 가며 언제 깨지고 무엇이 막아 주는지 직접 확인해 보세요.</p>
+          <noscript><p class="lead">지금은 스크립트가 꺼져 있어 조작할 수 없습니다. 장면마다 한 순간을 그림으로 보여 드립니다.</p></noscript>
           <p class="lead">왜 하필 2,400개인지는 다섯 번째 사례에 나옵니다.</p>
         </div>
 
         <Scene id="ios-26-4">
           <label class="range">
-            <span>첫 네트워크 확인이 오는 때</span>
+            <span>첫 네트워크 신호가 오는 때</span>
             <input type="range" min="1" max="9" step="1" value="7" />
-            <span class="ends" aria-hidden="true"><span>시작 화면보다 먼저</span><span>나중에</span></span>
+            <span class="ends" aria-hidden="true"><span>시작 화면이 확인하기 전</span><span>확인한 뒤</span></span>
           </label>
           <Choice name="splash-code" legend="앱의 코드" options={[{ value: "before", label: "고치기 전" }, { value: "fixed", label: "고친 뒤" }]} />
           <p class="buttons"><button type="button" class="button" data-act="launch">앱 다시 켜기</button></p>
@@ -73,7 +74,7 @@ const others = works.filter((w) => !w.scene);
             {[0, 1, 2].map((n) => <button type="button" class="button" data-kill={n}>워커 {n + 1} 끄기</button>)}
             <button type="button" class="button quiet" data-act="add">작업 더 넣기</button>
           </p>
-          <Choice name="limit" legend="같은 작업을 몇 번까지 다시 줄까요" options={[{ value: "10", label: "10번 (올린 값)" }, { value: "3", label: "3번 (처음 값)" }]} />
+          <Choice name="limit" legend="같은 작업을 모두 몇 번까지 줄까요" options={[{ value: "10", label: "10번 (올린 값)" }, { value: "3", label: "3번 (처음 값)" }]} />
         </Scene>
 
         <Scene id="sdk-flaky">
@@ -96,7 +97,7 @@ const others = works.filter((w) => !w.scene);
                 <Dots id={w.id} />
                 <div>
                   <h3>{w.title}</h3>
-                  <p class="where">{w.context.split(" · ").join(", ")}</p>
+                  <p class="where">{w.context}</p>
                   <p>{w.summary}</p>
                   <p class="where">{dots[w.id]!.caption}</p>
                 </div>
@@ -127,14 +128,14 @@ const others = works.filter((w) => !w.scene);
         </div>
         <div>
           <Still scene={mailScene} />
-          <div id="mail"></div>
+          <div id="mail" tabindex="0" role="application" aria-label="그림판. 화살표 키로 움직이고 스페이스 키로 디스크를 뒤집습니다."></div>
           <div id="draw-tools" hidden>
             <p class="buttons">
-              <button type="button" class="button quiet" data-act="draw" aria-pressed="false">보드에 그리기</button>
-              <button type="button" class="button quiet" data-act="copy" hidden>그림 복사</button>
-              <button type="button" class="button quiet" data-act="erase" hidden>지우기</button>
+              <button type="button" class="button quiet" data-act="draw" aria-pressed="false">손가락으로 그리기</button>
+              <button type="button" class="button quiet" data-act="copy">그림 복사</button>
+              <button type="button" class="button quiet" data-act="erase">지우기</button>
             </p>
-            <p class="note" data-note aria-live="polite"></p>
+            <p class="note" data-note aria-live="polite">보드에 그림을 그려 보세요. 글자로 복사해 메일에 붙일 수 있습니다.</p>
           </div>
         </div>
       </div>
@@ -244,7 +245,7 @@ const others = works.filter((w) => !w.scene);
   .ends { display: flex; justify-content: space-between; font-size: var(--fs-small); color: var(--muted); }
   .file { display: block; max-width: 30rem; }
   .file code, .file input { display: block; width: 100%; min-height: 2.9rem; padding: 0.55rem 0.8rem; font-family: var(--font-mono); font-size: var(--fs-body); line-height: 1.5; border-radius: var(--radius); }
-  .file code { border: 2px solid var(--line); }
+  .file code { border: 2px solid var(--text); }
   .file input { color: var(--on-board); background: var(--board); border: 2px solid var(--board); }
   .site { font-size: var(--fs-small); }
   .site:empty { display: none; }
@@ -272,7 +273,9 @@ const others = works.filter((w) => !w.scene);
   #mail { display: none; }
   .live #mail { display: block; aspect-ratio: 61.4 / 41.4; }
   .live .contact .still { display: none; }
-  #mail.drawing { cursor: crosshair; touch-action: none; }
+  #mail { cursor: crosshair; }
+  #mail:focus-visible { border-radius: var(--radius-board); }
+  #mail.drawing { touch-action: none; }
   #draw-tools { display: grid; gap: 0.9rem; }
   #draw-tools[hidden], .button[hidden] { display: none; }
   .contact .note { min-height: 1.7em; font-size: var(--fs-small); color: var(--board-muted); }

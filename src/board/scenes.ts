@@ -52,7 +52,7 @@ export const openMailScene: Scene = {
 // ---------------------------------------------------------------- iOS 26.4: which came first
 
 export const TASK_AT = 4;
-export const LAUNCH_END = 10;
+const LAUNCH_END = 10;
 
 /** The splash asks for the connection once at TASK_AT. Only the fixed build asks again when the first callback comes. */
 export function launch(callbackAt: number, fixed: boolean): { homeAt: number | null } {
@@ -314,6 +314,7 @@ export class QueueScene implements Scene {
   }
   /** Stops worker `n`. An idle queue gets work first, so there is always something to interrupt. */
   kill(n: number) {
+    if (this.queue.workers[n]!.down > 0) return false;
     if (this.queue.waiting.length < 3) this.more();
     this.queue.step(0);
     return this.queue.kill(n);

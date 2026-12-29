@@ -1,11 +1,11 @@
 // Ties the board to the page: where it sits, which scene it shows, and when it needs a new picture.
 // Scrolling drives the board directly, so a visitor can stop, reverse or skip every move.
-import { COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
+import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { Renderer, type Layout, type Pose } from "./renderer.ts";
 import { mailScene, nameScene, openMailScene, type Scene } from "./scenes.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
-export const TALL: Layout = { cols: 40, rows: 60 };
+const TALL: Layout = { cols: 40, rows: 60 };
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -22,7 +22,8 @@ export type StageParts = {
   mail: HTMLElement;
   scenes: Scene[];
   onScene(index: number): void;
-  onStep(index: number): void;
+  /** After every step of the scene on show. `done` when it has come to rest. */
+  onStep(index: number, done: boolean): void;
   onCell(index: number, x: number, y: number): void;
 };
 
@@ -62,6 +63,8 @@ export function mountStage(parts: StageParts) {
   let [width, height, ratio] = [0, 0, Math.min(devicePixelRatio || 1, 2)];
   let heroLayout = GRID;
   let active = -1;
+  /** The disc the keyboard is on while it draws, or -1. */
+  let cursor = -1;
   let moving = false;
   let queued = 0;
   let last = 0;
@@ -93,7 +96,7 @@ export function mountStage(parts: StageParts) {
     const recede = clamp((-heroBox.top - height * 0.12) / (heroBox.height - height * 0.12));
     for (const text of parts.heroText) {
       text.style.opacity = String(1 - clamp(-heroBox.top / (height * 0.2)));
-      text.style.visibility = -heroBox.top > height * 0.2 ? "hidden" : "";
+      text.style.pointerEvents = -heroBox.top > height * 0.2 ? "none" : "";
     }
     const base = { from: heroLayout, to: GRID, lightX: light.x, lightY: light.y };
     if (heroBox.bottom > 0) {
@@ -115,7 +118,6 @@ export function mountStage(parts: StageParts) {
         morph: heroLayout === GRID ? 1 : smooth(clamp((t - 0.1) / 0.8)),
         tiltX: swing * 0.42 + light.y * 0.05 * sway,
         tiltY: -swing * 0.5 + light.x * 0.06 * sway,
-        recede: t,
       };
     }
     const box = slotBox.bottom > -40 && slotBox.top < height + 40 ? slotBox : mailBox;
@@ -129,7 +131,6 @@ export function mountStage(parts: StageParts) {
       morph: 1,
       tiltX: light.y * 0.035,
       tiltY: light.x * 0.05,
-      recede: 1,
     };
   }
 
@@ -171,9 +172,10 @@ export function mountStage(parts: StageParts) {
         }
       }
     }
-    if (active >= 0 && moving) {
+    if (active < 0) moving = false;
+    if (moving) {
       moving = scenes[active]!.step(dt);
-      parts.onStep(active);
+      parts.onStep(active, !moving);
     }
     for (const i of [index - 2, index - 1]) if (i >= 0) scenes[i]!.draw(frames[i]!.clear());
 
@@ -184,6 +186,7 @@ export function mountStage(parts: StageParts) {
     for (let i = 0; i < COUNT; i += 1) {
       let face = (tall ? tallName : part > sweep[i]! ? after : before).data[i] as Face;
       if (at.zone === "mail" && paint[i]) face = PAPER;
+      if (at.zone === "mail" && i === cursor) face = ALERT;
       if (poke[i]! > now) {
         face = face === OFF ? ON : OFF;
         busy = true;
@@ -248,7 +251,10 @@ export function mountStage(parts: StageParts) {
     if (c && active >= 0) parts.onCell(active, c.x, c.y);
   });
 
-  // Drawing on the last board. Off until the visitor asks, so a finger on it still scrolls the page.
+  // The words fade out but stay reachable. Moving the focus to them brings the first screen back.
+  for (const text of parts.heroText) text.addEventListener("focusin", () => scrollY > height * 0.1 && scrollTo(0, 0));
+
+  // Drawing on the last board. A mouse draws at once. A finger draws only after the visitor asks, so it still scrolls the page.
   let drawing = false;
   let brush: 0 | 1 | null = null;
   const dab = (e: PointerEvent) => {
@@ -259,13 +265,27 @@ export function mountStage(parts: StageParts) {
   };
   mail.addEventListener("pointerdown", (e) => {
     const c = cellAt(e.clientX, e.clientY);
-    if (!drawing || !c) return;
+    if (!c || (e.pointerType === "touch" && !drawing)) return;
     brush = paint[c.y * COLS + c.x] ? 0 : 1;
     mail.setPointerCapture(e.pointerId);
     dab(e);
   });
   mail.addEventListener("pointermove", dab);
   for (const type of ["pointerup", "pointercancel"] as const) mail.addEventListener(type, () => (brush = null));
+
+  mail.addEventListener("keydown", (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS }[e.key];
+    if (step === undefined && e.key !== " ") return;
+    e.preventDefault();
+    if (cursor < 0) cursor = COUNT / 2 + COLS / 2;
+    else if (step === undefined) paint[cursor] = paint[cursor] ? 0 : 1;
+    else if (Math.abs(step) === 1 ? Math.floor((cursor + step) / COLS) === Math.floor(cursor / COLS) : cursor + step >= 0 && cursor + step < COUNT) cursor += step;
+    wake();
+  });
+  mail.addEventListener("blur", () => {
+    cursor = -1;
+    wake();
+  });
 
   const resize = () => {
     measure();
@@ -281,7 +301,6 @@ export function mountStage(parts: StageParts) {
   colors();
   measure();
   // The first picture turns up disc by disc from an empty board.
-  turn.fill(1);
   wake();
 
   return {
@@ -294,7 +313,7 @@ export function mountStage(parts: StageParts) {
       openMailScene.draw(mailFrame.clear());
       wake();
     },
-    draw(on: boolean) {
+    touchDraws(on: boolean) {
       drawing = on;
     },
     erase() {

@@ -4,7 +4,7 @@
 
 ## 생각
 
-- **주제는 하나다.** 「성공이라고 떠도, 직접 확인합니다.」 화면의 모든 장면이 겉으로는 성공인데 실제로는 아닌 순간을 보여 준다.
+- **주제는 하나다.** 「성공이라고 떠도, 직접 확인합니다.」 화면의 모든 장면이 조건을 바꿔 가며 언제 깨지고 무엇이 막아 주는지 직접 확인하게 한다.
 - **기억에 남을 것도 하나다.** 앞뒤가 다른 디스크를 뒤집어 그림을 만드는 플립닷 보드다. 디스크는 60×40, 모두 2,400개다. SDK 테스트를 돌린 세션 수와 같고, 그 사실은 마지막 장면에서 밝힌다. 디스크 수를 바꾸면 이야기가 깨진다.
 - 보드 말고는 조용하게 둔다. 작업 목록과 경력의 작은 디스크 그림은 장식이 아니라 그 글의 숫자나 구조를 센 것이다(`src/board/dots.ts`). 뜻을 적을 수 없는 그림은 넣지 않는다. 구역마다 떠오르는 효과, 장식용 그라데이션, 그림자 카드, 뜻 없는 큰 숫자를 더하지 않는다.
 - 스크롤이 보드를 직접 움직인다. 멈추면 멈추고, 되돌리면 되돌아간다. 스크롤을 가로채거나 속도를 바꾸지 않는다.
@@ -74,7 +74,12 @@
 | `--fs-small` | 0.9375rem | 보조 글, 조작 |
 
 - 크기를 새로 만들지 않는다. 기울임, 대문자 라벨, 제목 위의 작은 머리말을 쓰지 않는다.
-- 글꼴 파일은 `public/fonts/minjun-sans.woff2`이고, 담긴 글자는 `scripts/font-chars.txt`에 적혀 있다. 새 글자를 쓰면 check가 알려 준다. 그때 [Pretendard](https://github.com/orioncactus/pretendard)의 `PretendardVariable.woff2`에서 다시 뽑는다: `pyftsubset PretendardVariable.woff2 --text-file=scripts/font-chars.txt --flavor=woff2 --output-file=public/fonts/minjun-sans.woff2`. 라이선스(OFL 1.1)는 `public/fonts/OFL.txt`다. 고친 글꼴에는 원래 이름을 쓸 수 없어 이름을 바꿨다.
+- 글꼴 파일 `public/fonts/minjun-sans.woff2`에는 이 사이트가 쓰는 글자만 있다. 새 글자를 쓰면 check가 알려 준다. 그때 [Pretendard](https://github.com/orioncactus/pretendard)의 `PretendardVariable.woff2`에서 다시 뽑는다(`pip install fonttools brotli`). `--name-IDs`는 저작권과 라이선스 칸만 남긴다. 라이선스(OFL 1.1, `public/fonts/OFL.txt`)가 고친 글꼴에 원래 이름을 쓰지 못하게 하기 때문이고, 이름이 남으면 check가 막는다.
+
+  ```sh
+  node scripts/font.mjs > chars.txt
+  pyftsubset PretendardVariable.woff2 --text-file=chars.txt --flavor=woff2 --name-IDs=0,13,14 --output-file=public/fonts/minjun-sans.woff2
+  ```
 
 ## 모양
 
@@ -95,6 +100,7 @@
 - 장면은 다섯이고 순서는 앱, 앱의 정책, 배포, 서버, 테스트다. 제목 한 문장, 설명, 조작, 결과, 맡은 일 순서로 보인다.
 - 시뮬레이션이면 시뮬레이션이라고 적는다. 화면의 수가 실제 측정값인지, 예시인지도 적는다.
 - 규칙은 `scenes.ts`의 함수로 두고 테스트로 고정한다. 결과 글은 그 규칙이 낸 값에서 만든다. 유실 0처럼 정해 둔 답을 적지 않는다.
+- 화면 읽기 프로그램에는 사람이 조작한 뒤의 끝난 결과만 알린다. 움직이는 동안의 중간값은 알리지 않는다.
 - AI가 한 일과 내가 한 일을 나눠 적는 `role`은 접지 않는다.
 - 저절로 움직이는 것은 5초 안에 멈춘다. 다시 움직이는 것은 사람이 눌렀을 때뿐이다.
 

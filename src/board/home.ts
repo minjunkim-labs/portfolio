@@ -26,16 +26,16 @@ let stage: Stage | null = null;
 const report = [
   () => {
     if (splash.clock < Math.max(TASK_AT, launch(splash.callbackAt, splash.fixed).homeAt ?? 0)) return "앱을 켜는 중입니다.";
-    if (splash.callbackAt <= TASK_AT) return "열렸습니다. 네트워크 확인이 먼저 와서 초기화가 제때 실행됐습니다.";
+    if (splash.callbackAt <= TASK_AT) return "열렸습니다. 네트워크 신호가 먼저 와서 초기화가 제때 실행됐습니다.";
     return splash.fixed
-      ? "열렸습니다. 확인이 늦게 왔지만, 온 뒤에 초기화를 다시 실행했습니다."
-      : "멈췄습니다. 확인이 오기 전이라 초기화를 건너뛰었고, 확인이 온 뒤에도 다시 실행하지 않았습니다.";
+      ? "열렸습니다. 신호가 늦게 왔지만, 온 뒤에 초기화를 다시 실행했습니다."
+      : "멈췄습니다. 신호가 오기 전에 확인해서 초기화를 건너뛰었고, 신호가 온 뒤에도 다시 실행하지 않았습니다.";
   },
   () => {
-    const { entered, toStore, held } = gate;
-    if (gate.lookup === "ok") return `15명 중 ${entered}명이 들어갔고, 최소 버전보다 낮은 ${toStore}명은 스토어로 갔습니다.`;
+    const { entered, toStore, held, walkers } = gate;
+    if (gate.lookup === "ok") return `${walkers.length}명 중 ${entered}명이 들어갔고, 최소 버전보다 낮은 ${toStore}명은 스토어로 갔습니다.`;
     return gate.failOpen
-      ? `조회는 실패했지만 15명 중 ${entered}명이 들어갔습니다. 버전은 다음에 켤 때 다시 확인합니다.`
+      ? `조회는 실패했지만 ${walkers.length}명 중 ${entered}명이 들어갔습니다. 버전은 다음에 켤 때 다시 확인합니다.`
       : `조회가 실패했을 뿐인데 ${held}명이 막혔습니다. 최신 버전을 쓰는 사람도 들어가지 못합니다.`;
   },
   () =>
@@ -46,12 +46,20 @@ const report = [
     const { accepted, done, failed, lost, waiting, running, orphans } = queue.queue;
     return `접수 ${accepted}, 완료 ${done.length}, 처리 중 ${running}, 대기 ${waiting.length + orphans.length}, 실패\u00a0큐\u00a0${failed.length}, 유실\u00a0${lost}`;
   },
-  () =>
-    sessions.clock < 1
-      ? `${sessions.finished.toLocaleString("ko-KR")}번 실행, 실패 ${sessions.failures}번`
-      : `2,400번 실행, 실패 ${sessions.failures}번. ${sessions.fixed ? "모두 통과했습니다." : "실패율은 0.63%입니다."}`,
+  () => {
+    const { finished, failures } = sessions;
+    const count = `${finished.toLocaleString("ko-KR")}번 실행, 실패 ${failures}번`;
+    if (sessions.clock < 1) return count;
+    return `${count}. ${failures ? `실패율은 ${((failures / finished) * 100).toFixed(2)}%입니다.` : "모두 통과했습니다."}`;
+  },
 ];
 const refresh = (i: number) => say(i, report[i]!());
+
+/** Scenes the visitor changed and that are still running. A screen reader hears only how they end. */
+const touched = new Set<number>();
+const settled = (i: number) => {
+  if (touched.delete(i)) $("[data-done]", panel(i)).textContent = report[i]!();
+};
 
 // ---------------------------------------------------------------- still pictures
 
@@ -67,6 +75,7 @@ function redraw(i: number) {
 
 /** Runs scene `i` from its current state, on the big board or in its own picture. */
 function play(i: number) {
+  touched.add(i);
   if (stage) {
     stage.play();
     refresh(i);
@@ -77,11 +86,14 @@ function play(i: number) {
   const live = !calm || scenes[i] === queue;
   if (!live) settle(scenes[i]!);
   redraw(i);
-  if (!live) return;
+  if (!live) return settled(i);
   const every = calm ? 0.4 : 0.06;
   const timer = window.setInterval(() => {
-    if (!scenes[i]!.step(every)) clearInterval(timer);
+    const running = scenes[i]!.step(every);
     redraw(i);
+    if (running) return;
+    clearInterval(timer);
+    settled(i);
   }, every * 1000);
   stills.set(i, { timer });
 }
@@ -97,31 +109,35 @@ const chosen = (root: HTMLElement, name: string) => $<HTMLInputElement>(`input[n
 {
   const root = panel(0);
   const range = $<HTMLInputElement>("input[type=range]", root);
-  const start = () => {
+  const read = () => {
     splash.callbackAt = Number(range.value);
-    range.setAttribute("aria-valuetext", splash.callbackAt <= TASK_AT ? "시작 화면이 확인하기 전" : "시작 화면이 확인한 뒤");
     splash.fixed = chosen(root, "splash-code") === "fixed";
+    range.setAttribute("aria-valuetext", splash.callbackAt <= TASK_AT ? "시작 화면이 확인하기 전" : "시작 화면이 확인한 뒤");
+  };
+  const start = () => {
+    read();
     splash.restart();
     play(0);
   };
   range.addEventListener("input", start);
   choose(root, "splash-code", start);
   $("[data-act=launch]", root).addEventListener("click", start);
-  splash.callbackAt = Number(range.value);
-  splash.fixed = chosen(root, "splash-code") === "fixed";
+  read();
 }
 {
   const root = panel(1);
-  const start = () => {
+  const read = () => {
     gate.lookup = chosen(root, "lookup") === "failed" ? "failed" : "ok";
     gate.failOpen = chosen(root, "rule") === "open";
+  };
+  const start = () => {
+    read();
     gate.restart();
     play(1);
   };
   choose(root, "lookup", start);
   choose(root, "rule", start);
-  gate.lookup = chosen(root, "lookup") === "failed" ? "failed" : "ok";
-  gate.failOpen = chosen(root, "rule") === "open";
+  read();
 }
 
 const sha256 = async (data: BufferSource) => new Uint8Array(await crypto.subtle.digest("SHA-256", data));
@@ -130,9 +146,12 @@ const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart
   const root = panel(2);
   const built = $("[data-built]", root).textContent!;
   const field = $<HTMLInputElement>("input[type=text]", root);
-  const update = async () => {
+  const read = async () => {
     const encode = new TextEncoder();
     [hash.built, hash.served] = await Promise.all([sha256(encode.encode(built)), sha256(encode.encode(field.value))]);
+  };
+  const update = async () => {
+    await read();
     play(2);
   };
   field.addEventListener("input", update);
@@ -140,7 +159,7 @@ const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart
     field.value = built;
     update();
   });
-  update();
+  read().then(() => (stage ? refresh(2) : redraw(2)));
 
   // The same check on this very site: the build wrote down the hash of every file it made (see astro.config.mjs).
   const button = $<HTMLButtonElement>("[data-act=site]", root);
@@ -156,11 +175,12 @@ const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart
       };
       const manifest: Record<string, string> = await (await get("/build-hashes.json")).json();
       const used = performance.getEntriesByType("resource").map((e) => new URL(e.name)).filter((u) => u.origin === location.origin).map((u) => u.pathname);
-      const paths = [...new Set(["/", ...used])].filter((p) => manifest[p]);
+      // Cloudflare adds /cdn-cgi/ files itself. Any other file that the list lacks comes from another build, so it counts as wrong.
+      const paths = [...new Set(["/", ...used])].filter((p) => p !== "/build-hashes.json" && !p.startsWith("/cdn-cgi/"));
       const wrong: string[] = [];
-      for (const path of paths) if (hex(await sha256(await (await get(path)).arrayBuffer())) !== manifest[path]) wrong.push(path);
+      for (const path of paths) if (!manifest[path] || hex(await sha256(await (await get(path)).arrayBuffer())) !== manifest[path]) wrong.push(path);
       result.textContent = wrong.length
-        ? `파일 ${paths.length}개 중 ${wrong.length}개가 빌드할 때와 다릅니다: ${wrong.join(", ")}`
+        ? `파일 ${paths.length}개 중 ${wrong.length}개가 지금 배포된 빌드의 것이 아닙니다: ${wrong.join(", ")}`
         : `이 페이지가 쓰는 파일 ${paths.length}개를 다시 받았고, 모두 빌드할 때 적어 둔 해시와 같습니다.`;
     } catch (error) {
       result.textContent = "비교하지 못했습니다. 파일을 다시 받다가 실패했습니다.";
@@ -223,7 +243,10 @@ if (!calm) {
       slotLabel(i);
       refresh(i);
     },
-    onStep: refresh,
+    onStep(i, done) {
+      refresh(i);
+      if (done) settled(i);
+    },
     onCell(i, x, y) {
       if (i !== 3) return;
       const n = queue.hit(x, y);
@@ -247,19 +270,14 @@ if (!stage) {
   if (stage) tools.hidden = false;
   const [toggle, erase, copy] = ["draw", "erase", "copy"].map((a) => $<HTMLButtonElement>(`[data-act=${a}]`, tools));
   const note = $("[data-note]", tools);
-  const start = (on: boolean) => {
+  // A mouse or a keyboard can always draw. A finger needs the switch, or it could not scroll past the board.
+  toggle!.hidden = !matchMedia("(any-pointer: coarse)").matches;
+  toggle!.addEventListener("click", () => {
+    const on = toggle!.getAttribute("aria-pressed") !== "true";
     toggle!.setAttribute("aria-pressed", String(on));
     $("#mail").classList.toggle("drawing", on);
-    erase!.hidden = copy!.hidden = !on;
-    note.textContent = on ? "보드 위에서 끌면 그려집니다. 그린 그림은 글자로 복사해 메일에 붙일 수 있습니다." : "";
-    stage?.draw(on);
-  };
-  toggle!.addEventListener("click", () => start(toggle!.getAttribute("aria-pressed") !== "true"));
-  // A mouse can draw and scroll at once. A finger cannot, so touch screens keep the switch.
-  if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    toggle!.hidden = true;
-    start(true);
-  }
+    stage?.touchDraws(on);
+  });
   $("#contact .email").addEventListener("click", () => stage?.openMail());
   erase!.addEventListener("click", () => stage?.erase());
   copy!.addEventListener("click", async () => {

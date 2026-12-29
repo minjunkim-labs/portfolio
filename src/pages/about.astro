@@ -105,7 +105,7 @@ const skills = [
     </section>
 
     <section aria-labelledby="agent-title">
-      <h2 id="agent-title">에이전트와 함께 만든 서버·SDK·인프라</h2>
+      <h2 id="agent-title">서버·SDK·인프라(구현은 에이전트 위주)</h2>
       <ul class="pairs">
         {agentWork.map((a) => (
           <li><h3>{a.title}</h3><div><p>{a.body}</p><p class="when">{a.period}</p></div></li>
@@ -147,6 +147,7 @@ const skills = [
   .habits p { margin-top: 0.5rem; }
   .company { margin-bottom: 1.5rem; }
   .pairs > * { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 46rem); gap: 0.3rem 3rem; padding-block: 1.1rem; border-top: 1px solid var(--paper-line); }
+  h3 a { display: inline-flex; align-items: center; min-height: 2.75rem; }
   dt { font-weight: 680; }
   .when { font-size: var(--fs-small); color: var(--paper-muted); }
   .next { display: flex; flex-wrap: wrap; gap: 0.6rem; padding-block: 3.5rem 1rem; }

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadDesign } from "../design.mjs";
-import { missingChars } from "./font.mjs";
+import { fontErrors } from "./font.mjs";
 import { ogIsCurrent } from "./og.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -96,8 +96,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let errors;
   try {
     errors = designErrors(loadDesign(), sourceFiles());
-    const missing = missingChars();
-    if (missing.length) errors.push(`public/fonts/minjun-sans.woff2: 글꼴에 없는 글자가 있다(${missing.join("")}). DESIGN.md 「글자」의 방법으로 다시 뽑는다`);
+    errors.push(...fontErrors());
     if (!ogIsCurrent()) errors.push("public/og.png: 공유 이미지가 지금 제목이나 색과 다르다. npm run og로 다시 만든다");
     if (!readFileSync(join(ROOT, "AGENTS.md"), "utf8").includes("](DESIGN.md)")) errors.push("AGENTS.md: DESIGN.md를 먼저 읽으라는 줄이 없다");
   } catch (error) {

@@ -27,9 +27,9 @@ test("404는 noindex이고 canonical·공유 카드가 없다", async ({ page })
 });
 
 test("따로 놓인 링크와 버튼의 누르는 영역이 44px 이상이다", async ({ page }) => {
-  for (const [path, count] of [["/", 25], ["/about/", 8], ["/work/ios-26-4/", 6], ["/none", 5]] as const) {
+  for (const [path, count] of [["/", 25], ["/about/", 8], ["/writing/", 8], ["/work/ios-26-4/", 6], ["/none", 5]] as const) {
     await page.goto(path);
-    const targets = await page.locator(".site-nav a, .button:visible, .choice label, .range input, .file input, .more, .list-links a, .out, .try, .next a").all();
+    const targets = await page.locator(".site-nav a, .button:visible, .choice label, .range input, .file input, .more, .list-links a, .out, .try, .next a, h2 > a, h3 > a").all();
     expect(targets.length, path).toBeGreaterThanOrEqual(count);
     for (const target of targets) {
       const box = await target.boundingBox();
@@ -147,6 +147,48 @@ test("키보드만으로 사례를 만지고 연락처까지 갈 수 있다", as
   await expect(output).toContainText("다시 실행했습니다");
 });
 
+test("첫 화면에서 가만히 있으면 보드를 다시 그리지 않는다", async ({ page }) => {
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    Object.assign(window, { frames_: 0 });
+    window.requestAnimationFrame = (f) => {
+      (window as unknown as { frames_: number }).frames_ += 1;
+      return request(f);
+    };
+  });
+  await page.goto("/");
+  await expect(page.locator("#web-deploy output")).toContainText("배포 실패입니다");
+  const frames = () => page.evaluate(() => (window as unknown as { frames_: number }).frames_);
+  await expect(async () => {
+    const before = await frames();
+    expect(before).toBeGreaterThan(0);
+    await page.waitForTimeout(400);
+    expect(await frames()).toBe(before);
+  }).toPass({ timeout: 15_000 });
+});
+
+test("사이트 검사는 빌드 목록에 없는 파일을 성공으로 세지 않는다", async ({ page }) => {
+  await page.route("**/build-hashes.json", async (route) => {
+    const list = await (await route.fetch()).json();
+    await route.fulfill({ json: { "/": list["/"] } });
+  });
+  await page.goto("/");
+  const { root } = await scene(page, "web-deploy");
+  await root.getByRole("button", { name: "지금 보는 이 사이트 검사하기" }).click();
+  await expect(root.locator("[data-site]")).toContainText("지금 배포된 빌드의 것이 아닙니다");
+});
+
+test("화면 읽기 프로그램에는 조작한 뒤의 끝난 결과만 알린다", async ({ page }) => {
+  await page.goto("/");
+  const { root, output } = await scene(page, "ios-26-4");
+  await expect(root.getByRole("slider")).toHaveAttribute("aria-valuetext", "시작 화면이 확인한 뒤");
+  await expect(output).toContainText("멈췄습니다");
+  const live = root.locator("[data-done]");
+  await expect(live).toBeEmpty();
+  await root.getByRole("radio", { name: "고친 뒤" }).check();
+  await expect(live).toContainText("초기화를 다시 실행했습니다");
+});
+
 test("이메일 주소는 눌러야 나오고, 마지막 보드에 그린 그림은 글자로 복사된다", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
@@ -171,6 +213,11 @@ test("이메일 주소는 눌러야 나오고, 마지막 보드에 그린 그림
   expect(await copy()).not.toBe(before);
   await page.getByRole("button", { name: "지우기" }).click();
   expect(await copy()).toBe(before);
+
+  // The same picture tool from the keyboard: the first key shows the cursor, then arrows move and Space turns a disc.
+  await mail.focus();
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowRight", "Space"]) await page.keyboard.press(key);
+  expect(await copy()).not.toBe(before);
 });
 
 test("연락 영역에서 이력서 PDF를 받을 수 있다", async ({ page, request }) => {

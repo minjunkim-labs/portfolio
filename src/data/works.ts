@@ -4,7 +4,6 @@ export type Shot = { src: string; width: number; height: number; alt: string; ca
 
 export type Work = {
   id: string;
-  tags: string[];
   title: string;
   context: string;
   background: string;
@@ -25,9 +24,8 @@ export type Work = {
 export const works: Work[] = [
   {
     id: "ios-26-4",
-    tags: ["모바일"],
     title: "iOS 26.4 업데이트 직후 멈춘 스플래시",
-    context: "MyD · iOS · 2026",
+    context: "MyD, iOS, 2026",
     background:
       "MyD는 데이터를 기업에 제공하고 포인트를 받는 iOS 앱입니다(Swift 앱에 Flutter·React Native 모듈이 섞인 구조). 저는 2022년 6월부터 이 앱에서 iOS 기능 개발, 심사·배포, 운영을 했습니다.",
     summary: "OS 업데이트로 멈춘 앱을 실기기 점검에서 발견해, 긴급 심사 제출 8시간 만에 고친 버전을 배포",
@@ -35,7 +33,7 @@ export const works: Work[] = [
     scene: {
       title: "OS가 바뀌자, 앱이 시작 화면에서 멈췄습니다",
       lead:
-        "iOS 26.4가 나온 뒤 실기기로 점검하다 발견했습니다. 첫 네트워크 확인이 시작 화면보다 늦게 오면, 앱은 초기화를 건너뛰고 다시 실행하지 않았습니다. 확인이 온 뒤에 다시 실행하도록 고쳤고, 긴급 심사 제출 8시간 만에 배포했습니다.",
+        "iOS 26.4가 나온 뒤 실기기로 점검하다 발견했습니다. 시작 화면이 연결을 확인하는 순간보다 첫 네트워크 신호가 늦으면, 앱은 초기화를 건너뛰고 다시 실행하지 않았습니다. 신호가 온 뒤에 다시 실행하도록 고쳤고, 긴급 심사 제출 8시간 만에 배포했습니다.",
       note: "앱을 켜는 순서만 옮긴 시뮬레이션입니다. 시간 눈금은 실제 측정값이 아닙니다.",
     },
     shot: {
@@ -54,9 +52,8 @@ export const works: Work[] = [
   },
   {
     id: "tbn-force-update",
-    tags: ["모바일"],
     title: "버전 조회가 실패해도 앱이 열리게 설계한 강제 업데이트",
-    context: "tbn교통방송 · React Native · 2026",
+    context: "tbn교통방송, React Native, 2026",
     background:
       "tbn교통방송은 13개 지역의 FM 라이브 방송을 듣는 앱으로, 도로교통공단이 발주해 React Native로 다시 만들었습니다. 저는 공동 개발 중 주력 개발자였고 앱 서명과 스토어 심사를 직접 해 2026년 5월 28일 iOS·Android에 정식 출시했습니다.",
     summary: "최소 버전보다 낮다고 확인될 때만 막고, 조회가 실패하면 앱을 여는 강제 업데이트",
@@ -85,9 +82,8 @@ export const works: Work[] = [
   },
   {
     id: "imageio",
-    tags: ["모바일"],
     title: "공지 이미지 한 장이 앱을 종료시킬 때",
-    context: "MyD · iOS · 2026",
+    context: "MyD, iOS, 2026",
     background:
       "MyD iOS 앱의 공지 팝업 화면에서 있었던 일입니다. 이 앱에서 제가 한 일은 iOS 기능 개발, 심사·배포, 운영입니다.",
     summary: "계산상 653MB로 풀리던 공지 이미지를, 화면에 맞게 줄여 약 3MB로 디코딩(모두 계산값)",
@@ -102,9 +98,8 @@ export const works: Work[] = [
   },
   {
     id: "qr-session",
-    tags: ["모바일"],
     title: "30초마다 바뀌는 QR, 끊기는 검증",
-    context: "장병e음 모바일 신분증 · Android·iOS · 2025",
+    context: "장병e음 모바일 신분증, Android·iOS, 2025",
     background:
       "국방부 장병체감형 원스톱 서비스 플랫폼 구축사업의 앱 안 모바일 신분증 솔루션입니다. QR로 신분을 확인하는 검증 흐름을 Android·iOS에서 다뤘습니다.",
     summary: "거래마다 연결을 나눠, QR이 바뀌어도 진행 중이던 신분 확인이 끊기지 않게 함",
@@ -117,9 +112,8 @@ export const works: Work[] = [
   },
   {
     id: "ios-sdk",
-    tags: ["모바일", "서버·SDK"],
     title: "고객사 앱에 넣는 iOS SDK 배포 형태",
-    context: "B2B 데이터 수집 SDK · iOS · 2026",
+    context: "B2B 데이터 수집 SDK, iOS, 2026",
     background:
       "공공기관 데이터를 고객사 앱으로 연결하는 B2B SDK입니다. 저는 설계와 검증을 맡았고, 구현은 AI 코딩 에이전트가 주로 했습니다.",
     summary: "Swift SDK 앞에 Objective-C facade를 두고, Swift Package와 XCFramework로 배포하는 형태를 결정",
@@ -133,9 +127,8 @@ export const works: Work[] = [
   },
   {
     id: "web-deploy",
-    tags: ["인프라·배포"],
     title: "HTTP 200은 배포 성공이 아니다",
-    context: "MyD 웹 · 배포 · 2026",
+    context: "MyD 웹, 배포, 2026",
     background:
       "MyD 웹 프론트 3종(앱 WebView, 관리자 웹, 기업 고객용 웹)의 배포를 Jenkins에서 GitLab CI로 옮기던 때입니다. 앱 업무와 병행했고, 에이전트가 지킬 조건을 정하고 운영 배포를 실행·검증한 것이 제 몫입니다.",
     summary: "사용자가 받는 파일이 빌드한 파일과 같을 때만 배포 성공으로 판정",
@@ -143,8 +136,8 @@ export const works: Work[] = [
     scene: {
       title: "HTTP 200은 배포 성공이 아닙니다",
       lead:
-        "200은 CDN 캐시나 대체 페이지에도 옵니다. 그래서 사용자가 받는 파일의 SHA-256이 빌드한 파일과 같을 때만 배포 성공으로 판정하게 바꿨습니다. 아래에서 한 글자만 바꿔 보세요. 디스크 256개가 해시 256비트입니다.",
-      note: "SHA-256은 지금 이 브라우저가 실제로 계산합니다. 200 응답은 예시입니다.",
+        "전에는 업로드 작업이 끝나면 성공으로 봤습니다. HTTP 200도 CDN 캐시나 대체 페이지에서 올 수 있어 기준이 못 됩니다. 그래서 사용자가 받는 파일의 SHA-256이 빌드한 파일과 같을 때만 성공으로 판정하게 바꿨습니다. 보드 양쪽의 디스크 256개씩이 두 파일의 해시 256비트입니다.",
+      note: "두 파일과 200 응답은 예시입니다. SHA-256은 지금 이 브라우저가 실제로 계산합니다.",
     },
     problem:
       "웹 프론트 3종의 배포 성공 기준이 '업로드 작업이 끝났다'였습니다. 파일을 서버로 보낸 Job이 끝나면 성공으로 보았고, 사용자가 받는 파일은 확인하지 않았습니다.",
@@ -156,9 +149,8 @@ export const works: Work[] = [
   },
   {
     id: "ci-disk",
-    tags: ["인프라·배포"],
     title: "CI 서버 디스크 100%, 멈춘 빌드",
-    context: "사내 CI · 인프라 · 2026",
+    context: "사내 CI, 인프라, 2026",
     background:
       "사내 GitLab 프로젝트 30여 개가 쓰는 CI 서버에서 있었던 일입니다. 앱 업무와 병행해 사내 인프라·CI/CD를 맡았습니다.",
     summary: "참조되지 않는 볼륨과 이미지만 지워 디스크 사용률을 100%에서 43%로 낮추고, 5분마다 도는 정리기를 붙임",
@@ -171,18 +163,17 @@ export const works: Work[] = [
   },
   {
     id: "sdk-flaky",
-    tags: ["서버·SDK"],
     title: "2,400번 중 15번만 실패하는 테스트",
-    context: "B2B 데이터 수집 SDK · Android · 2026",
+    context: "B2B 데이터 수집 SDK, Android, 2026",
     background:
       "B2B 데이터 수집 SDK의 Android 테스트에서 있었던 일입니다(출시 전). 원인은 AI 코딩 에이전트가 찾았고, 저는 결과를 검증했습니다.",
-    summary: "2,400번 중 15번 실패하던 테스트를, 고친 뒤 같은 2,400번에서 0번으로 확인",
+    summary: "2,400번 중 15번 실패하던 테스트가, 고친 뒤 같은 2,400번에서 한 번도 실패하지 않음",
     role: "원인을 찾고 고친 것은 AI 코딩 에이전트이고, 저는 결과를 검증했습니다.",
     scene: {
       title: "2,400번 돌리면, 15번 실패하는 테스트",
       lead:
         "디스크 하나가 테스트 세션 하나입니다. 이 보드의 디스크가 2,400개인 이유입니다. 몇 번만 돌리면 대개 통과하지만, 2,400번을 돌리면 15번 실패했습니다. 제품 코드의 실행 순서가 어긋난 것이 원인이었고, 고친 뒤 같은 2,400번에서 실패는 0이 됐습니다.",
-      note: "실패 횟수는 출시 전 Android 테스트에서 잰 값이고, 실패한 자리는 임의로 뽑습니다. SDK는 고객사 전달 전에 중단됐습니다.",
+      note: "테스트를 여기서 돌리지는 않습니다. 출시 전 Android 테스트에서 잰 횟수를 다시 보여 주고, 실패한 자리는 임의로 뽑습니다. SDK는 고객사 전달 전에 중단됐습니다.",
     },
     problem:
       "세션 종료 기록(telemetry) 테스트가 2,400세션 중 15건(0.63%)에서 간헐적으로 실패했습니다.",
@@ -194,9 +185,8 @@ export const works: Work[] = [
   },
   {
     id: "smallnext",
-    tags: ["AI", "서버·SDK"],
     title: "LLM 생성·검사 시간을 50.7초에서 42.1초로",
-    context: "smallnext · 개인 프로젝트 · 2026",
+    context: "smallnext, 개인 프로젝트, 2026",
     background:
       "큰 목표를 지금 할 수 있는 작은 다음 행동으로 바꾸는 플래너입니다(SwiftUI + Rust API, 개발 중·미출시). 설계는 제가 했고 구현은 AI 코딩 에이전트가 했습니다.",
     summary: "생성·검사 전체 시간의 중앙값을 50.7초에서 42.1초로 줄임(로컬에서 순서를 바꿔 4쌍 측정)",
@@ -212,9 +202,8 @@ export const works: Work[] = [
   },
   {
     id: "runstir",
-    tags: ["모바일"],
     title: "다른 프로젝트의 서버에 붙고도 성공이라던 실행 도구",
-    context: "Runstir · 개인 오픈소스 · 2026",
+    context: "Runstir, 개인 오픈소스, 2026",
     background:
       "앱 개발 환경 준비와 실행을 줄여 주는 Swift 오픈소스 도구입니다. React Native 표본 앱만 검증한 alpha 단계입니다.",
     summary: "서버가 켜져 있는지만 보지 않고, 이 프로젝트의 서버인지까지 확인해 실행 결과를 판정",
@@ -229,9 +218,8 @@ export const works: Work[] = [
   },
   {
     id: "queue-lab",
-    tags: ["서버·SDK", "인프라·배포"],
     title: "LLM 호출 작업 큐, 일부러 깨뜨려 본 기록",
-    context: "queue-lab · 개인 프로젝트 · 2026",
+    context: "queue-lab, 개인 프로젝트, 2026",
     background:
       "LLM 호출 같은 느린 작업을 큐로 처리하는 개인 프로젝트로, 단계마다 만들고 깨뜨려 재는 방식입니다. 범위·목표와 주요 선택은 제가 정하고 검토·병합했고, 설계안 작성·구현·측정은 AI 코딩 에이전트가 했습니다.",
     summary: "워커를 다섯 번 강제로 끄고도 접수한 작업 1,000개의 유실이 0인 것을 확인(모의 LLM, 한 머신)",
@@ -252,9 +240,8 @@ export const works: Work[] = [
   },
   {
     id: "repo-office",
-    tags: ["AI"],
     title: "이슈 하나를, 리뷰까지 끝난 PR로",
-    context: "repo-office · 개인 프로젝트 · 2026",
+    context: "repo-office, 개인 프로젝트, 2026",
     background:
       "에이전트에게 맡기는 작업을 단계로 나눠 돌리는 개인 실험이고 저장소는 공개입니다. 설계와 기준은 제가 정했고 구현은 AI 코딩 에이전트가 했습니다.",
     summary: "에이전트 작업을 설계, 사람 승인, 구현, 검사, 리뷰로 나눠 3일 동안 PR 23개를 열고 20개를 사람이 병합",

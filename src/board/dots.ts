@@ -12,7 +12,7 @@ export const dots: Record<string, Dots> = {
   imageio: {
     cols: 44,
     rows: 5,
-    caption: "디스크 하나가 약 3MB입니다. 218개만큼 쓰던 메모리를 진한 하나로 줄였습니다(계산값).",
+    caption: "디스크 하나가 약 3MB입니다. 디코딩 크기가 218개에서 진한 하나로 줄었습니다(모두 계산값).",
     draw(f) {
       count(f, 0, 0, 44, Math.round(653 / 3), PAPER);
       f.set(0, 0, ON);
@@ -40,7 +40,7 @@ export const dots: Record<string, Dots> = {
   "ci-disk": {
     cols: 22,
     rows: 13,
-    caption: "디스크 하나가 1%입니다. 왼쪽이 치우기 전, 오른쪽이 뒤입니다.",
+    caption: "점 하나가 1%입니다. 왼쪽이 치우기 전, 오른쪽이 뒤입니다.",
     draw(f) {
       count(f, 0, 1, 10, 100);
       count(f, 12, 1, 10, 43);
