@@ -229,11 +229,13 @@ const bit = (bytes: Uint8Array, i: number) => (bytes[i >> 3]! >> (7 - (i & 7))) 
 
 // ---------------------------------------------------------------- queue
 
-type Job = { id: number; deliveries: number };
-type Worker = { job: Job | null; left: number; down: number };
+/** `worker` is the last one that had the job, `cuts` how often a kill interrupted it. */
+type Job = { id: number; deliveries: number; worker: number; cuts: number };
+type Worker = { job: Job | null; left: number; down: number; kills: number };
 const SERVICE = 1.1;
-const RESTART = 1.8;
-const RECLAIM = 1.2;
+// Long enough to follow one job from the dead worker back to the line and on to the next worker.
+const RESTART = 3.6;
+const RECLAIM = 2.2;
 
 /** At-least-once queue in miniature: a killed worker's job is handed out again until the delivery limit. */
 export class Queue {
@@ -243,19 +245,33 @@ export class Queue {
   orphans: { job: Job; left: number }[] = [];
   done: Job[] = [];
   failed: Job[] = [];
-  workers: Worker[] = Array.from({ length: 3 }, () => ({ job: null, left: 0, down: 0 }));
+  workers: Worker[] = Array.from({ length: 3 }, () => ({ job: null, left: 0, down: 0, kills: 0 }));
+  /** The last kill: which worker went down and the job it held. */
+  cut: { worker: number; job: Job } | null = null;
 
   add(count: number) {
-    for (let i = 0; i < count; i += 1) this.waiting.push({ id: (this.accepted += 1), deliveries: 0 });
+    for (let i = 0; i < count; i += 1) this.waiting.push({ id: (this.accepted += 1), deliveries: 0, worker: -1, cuts: 0 });
   }
 
   kill(index: number) {
     const w = this.workers[index];
     if (!w || w.down > 0) return false;
-    if (w.job) this.orphans.push({ job: w.job, left: RECLAIM });
+    if (w.job) {
+      w.job.cuts += 1;
+      this.orphans.push({ job: w.job, left: RECLAIM });
+      this.cut = { worker: index, job: w.job };
+    }
     w.job = null;
     w.down = RESTART;
+    w.kills += 1;
     return true;
+  }
+
+  where(job: Job) {
+    if (this.done.includes(job)) return "done";
+    if (this.failed.includes(job)) return "failed";
+    if (this.waiting.includes(job)) return "waiting";
+    return this.workers.some((w) => w.job === job) ? "running" : "returning";
   }
 
   get running() {
@@ -273,7 +289,7 @@ export class Queue {
       else this.waiting.unshift(o.job);
     }
     this.orphans = this.orphans.filter((o) => o.left > 0);
-    for (const w of this.workers) {
+    for (const [index, w] of this.workers.entries()) {
       if (w.down > 0) {
         w.down = Math.max(0, w.down - seconds);
         continue;
@@ -285,6 +301,7 @@ export class Queue {
       if (!w.job && this.waiting.length) {
         w.job = this.waiting.shift()!;
         w.job.deliveries += 1;
+        w.job.worker = index;
         w.left = SERVICE * (0.8 + ((w.job.id * 37) % 10) / 20);
       }
     }
@@ -325,21 +342,42 @@ export class QueueScene implements Scene {
   }
   draw(f: Frame) {
     const q = this.queue;
-    q.waiting.slice(0, 38).forEach((_, i) => f.rect(1 + (i % 19) * 3 + 1, 2 + Math.floor(i / 19) * 3, 2, 2, PAPER));
-    q.orphans.forEach((_, i) => f.rect(2 + i * 3, 9, 2, 2, ALERT));
+    // A job that a kill interrupted keeps two colors and a line below it to the end, so it can still be found when everything is done.
+    const chip = (x: number, y: number, size: number, job: Job, face: Face) => {
+      f.rect(x, y, size, size, face);
+      if (!job.cuts) return;
+      f.rect(x, y, size / 2, size / 2, ALERT);
+      f.rect(x + size / 2, y + size / 2, size / 2, size / 2, ALERT);
+      f.rect(x, y + size, size, 1, ALERT);
+    };
+    q.waiting.slice(0, 38).forEach((job, i) => chip(2 + (i % 19) * 3, 2 + Math.floor(i / 19) * 3, 2, job, PAPER));
     q.workers.forEach((w, i) => {
       const x = WORKER_X[i]!;
-      const face: Face = w.down > 0 ? ALERT : ON;
-      f.box(x, 13, 14, 14, face);
+      f.box(x, 13, 14, 14, w.down > 0 ? ALERT : ON);
+      // A mark per kill stays on the worker after it is back.
+      for (let k = 0; k < Math.min(4, w.kills); k += 1) f.rect(x + 2 + k * 3, 15, 2, 1, ALERT);
       if (w.down > 0) {
         f.art(x + 4, 17, ["#....#", ".#..#.", "..##..", "..##..", ".#..#.", "#....#"], ALERT);
+        f.rect(x + 2, 24, Math.max(1, Math.round(10 * (1 - w.down / RESTART))), 1, ALERT);
       } else if (w.job) {
-        f.rect(x + 5, 17, 4, 4, PAPER);
+        chip(x + 5, 17, 4, w.job, PAPER);
         f.rect(x + 2, 24, Math.max(1, Math.round(10 * (1 - w.left / (SERVICE * 1.3)))), 1, ON);
       }
     });
-    q.done.forEach((_, i) => f.rect(2 + (i % 19) * 3, 30 + Math.floor(i / 19) * 3, 2, 2, ON));
+    q.done.forEach((job, i) => chip(2 + (i % 19) * 3, 30 + Math.floor(i / 19) * 3, 2, job, ON));
     q.failed.forEach((_, i) => f.rect(56 - (i % 19) * 3, 37, 2, 2, ALERT));
+    // The interrupted job leaves its worker and travels, with a trail: back to the head of the line, or to the failed ones.
+    for (const { job, left } of q.orphans) {
+      const x = WORKER_X[job.worker]! + 5;
+      const spent = job.deliveries >= q.limit;
+      const [lane, end] = spent ? [27, 54] : [8, 1];
+      const t = 1 - left / RECLAIM;
+      const out = Math.min(1, t / 0.2);
+      const along = Math.min(1, Math.max(0, (t - 0.35) / 0.55));
+      const [cx, cy] = [Math.round(x + (end - x) * along), Math.round(17 + (lane - 17) * out)];
+      for (let at = x; along > 0 && (spent ? at < cx : at > cx + 3); at += spent ? 2 : -2) f.set(at, lane + 1, ALERT);
+      f.rect(cx, cy, 4, spent ? 2 : 4, ALERT);
+    }
   }
 }
 

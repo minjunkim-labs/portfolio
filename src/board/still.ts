@@ -16,6 +16,8 @@ const queue = new QueueScene();
 queue.queue.add(18);
 for (let i = 0; i < 110; i += 1) queue.step(0.05);
 queue.queue.kill(1);
+// The interrupted job is on its way back to the line.
+for (let i = 0; i < 25; i += 1) queue.step(0.05);
 // A fixed sequence, so the same source always builds the same page.
 let seed = 7;
 const sessions = new SessionsScene(() => (seed = (seed * 16807) % 2147483647) / 2147483647);

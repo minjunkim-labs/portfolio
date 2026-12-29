@@ -88,6 +88,8 @@ async function tryEveryScene(page: Page, moving: boolean) {
   // The big board starts the queue when it comes into view. The still picture waits for the visitor.
   await expect(queue.output).toContainText(moving ? "접수 12, 완료 12" : "접수 12, 완료 0", { timeout: 15_000 });
   await queue.root.getByRole("button", { name: "워커 1 끄기" }).click();
+  await expect(queue.output).toContainText(/워커 1이 꺼졌습니다\. 처리하던 작업 \d+번을 대기열로/);
+  await expect(queue.output).toContainText(/꺼져 끊겼던 작업 \d+번을 워커 \d[이가] 다시 처리해 끝냈습니다/, { timeout: 20_000 });
   await expect(queue.output).toContainText(moving ? "접수 21, 완료 21" : "접수 12, 완료 12", { timeout: 20_000 });
   await expect(queue.output).toContainText(/유실\s0/);
 

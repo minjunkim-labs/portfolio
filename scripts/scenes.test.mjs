@@ -78,6 +78,25 @@ test("큐: 전달을 다 쓴 작업만 실패 큐로 간다", () => {
   assert.deepEqual(killWhenever(10), [1, 0]);
 });
 
+test("큐: 끊긴 작업은 대기열로 돌아와 다른 워커가 끝내고, 끝난 뒤에도 흔적이 보드에 남는다", () => {
+  const scene = new QueueScene();
+  scene.queue.step(0);
+  assert.equal(scene.kill(0), true);
+  const { cut } = scene.queue;
+  const seen = [];
+  const note = () => seen.at(-1) !== scene.queue.where(cut.job) && seen.push(scene.queue.where(cut.job));
+  note();
+  while (scene.step(0.02)) note();
+  note();
+  assert.deepEqual(seen.filter((s) => s !== "waiting"), ["returning", "running", "done"]);
+  assert.deepEqual([cut.worker, cut.job.id, cut.job.deliveries], [0, 1, 2]);
+  assert.notEqual(cut.job.worker, 0);
+  const frame = new Frame();
+  scene.draw(frame);
+  // Four discs on the finished job, two on the worker that was killed.
+  assert.equal(count(frame, ALERT), 6);
+});
+
 test("큐: 일이 끝난 뒤에 워커를 꺼도 끌 작업이 있다", () => {
   const scene = new QueueScene();
   settle(scene);

@@ -23,6 +23,26 @@ let stage: Stage | null = null;
 
 // ---------------------------------------------------------------- what each scene says
 
+/** Follows the job that the last kill interrupted. */
+function lastCut() {
+  const { cut, limit } = queue.queue;
+  if (!cut) return "워커를 하나 꺼 보세요. 처리하던 작업이 어디로 가는지 여기에 적습니다.";
+  const { job } = cut;
+  const name = (n: number) => `워커 ${["1이", "2가", "3이"][n]}`;
+  switch (queue.queue.where(job)) {
+    case "returning":
+      return `${name(cut.worker)} 꺼졌습니다. 처리하던 작업 ${job.id}번을 ${job.deliveries < limit ? "대기열" : "실패 큐"}로 보내는 중입니다.`;
+    case "waiting":
+      return `${name(cut.worker)} 꺼져 끊긴 작업 ${job.id}번이 대기열로 돌아와, 다음 워커를 기다립니다.`;
+    case "running":
+      return `${name(job.worker)} 작업 ${job.id}번을 이어받아 다시 처리합니다(${job.deliveries}번째 전달).`;
+    case "done":
+      return `${name(cut.worker)} 꺼져 끊겼던 작업 ${job.id}번을 ${name(job.worker)} 다시 처리해 끝냈습니다. 보드에 두 색으로 남은 작업입니다.`;
+    case "failed":
+      return `작업 ${job.id}번은 전달 ${limit}번을 다 써서 실패 큐로 갔습니다. 작업은 정상이었고, 워커가 꺼졌을 뿐입니다.`;
+  }
+}
+
 const report = [
   () => {
     if (splash.clock < Math.max(TASK_AT, launch(splash.callbackAt, splash.fixed).homeAt ?? 0)) return "앱을 켜는 중입니다.";
@@ -44,7 +64,7 @@ const report = [
       : `응답은 200이지만, 해시 256비트 중 ${hash.distance}비트가 다릅니다. 배포 실패입니다.`,
   () => {
     const { accepted, done, failed, lost, waiting, running, orphans } = queue.queue;
-    return `접수 ${accepted}, 완료 ${done.length}, 처리 중 ${running}, 대기 ${waiting.length + orphans.length}, 실패\u00a0큐\u00a0${failed.length}, 유실\u00a0${lost}`;
+    return `접수 ${accepted}, 완료 ${done.length}, 처리 중 ${running}, 대기 ${waiting.length + orphans.length}, 실패\u00a0큐\u00a0${failed.length}, 유실\u00a0${lost}\n${lastCut()}`;
   },
   () => {
     const { finished, failures } = sessions;
