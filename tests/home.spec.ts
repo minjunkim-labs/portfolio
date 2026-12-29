@@ -62,17 +62,17 @@ async function scene(page: Page, id: string) {
 async function tryEveryScene(page: Page, moving: boolean) {
   const splash = await scene(page, "ios-26-4");
   await expect(splash.output).toContainText("멈췄습니다");
-  await splash.root.getByText("고친 뒤").click();
+  await splash.root.getByRole("radio", { name: "고친 뒤" }).check();
   await expect(splash.output).toContainText("초기화를 다시 실행했습니다");
-  await splash.root.getByText("고치기 전").click();
+  await splash.root.getByRole("radio", { name: "고치기 전" }).check();
   await splash.root.getByRole("slider").fill("2");
   await expect(splash.output).toContainText("제때 실행됐습니다");
 
   const gate = await scene(page, "tbn-force-update");
   await expect(gate.output).toContainText("12명이 들어갔고");
-  await gate.root.getByText("실패", { exact: true }).click();
+  await gate.root.getByRole("radio", { name: "실패", exact: true }).check();
   await expect(gate.output).toContainText("15명 중 15명이 들어갔습니다");
-  await gate.root.getByText("앱을 막는다").click();
+  await gate.root.getByRole("radio", { name: "앱을 막는다" }).check();
   await expect(gate.output).toContainText("15명이 막혔습니다");
 
   const hash = await scene(page, "web-deploy");
