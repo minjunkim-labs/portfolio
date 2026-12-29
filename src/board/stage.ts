@@ -109,7 +109,8 @@ export function mountStage(parts: StageParts) {
         ...base,
         zone: "hero" as const,
         x: mix(width / 2, end.x, t),
-        y: mix(face / 2, end.y, t),
+        // A face taller than the window scrolls to its end before it is pinned.
+        y: mix(face / 2 - Math.min(-heroBox.top, Math.max(0, face - height)), end.y, t),
         cell: cover * (end.cell / cover) ** t,
         morph: heroLayout === GRID ? 1 : smooth(clamp((t - 0.1) / 0.8)),
         tiltX: swing * 0.42 + light.y * 0.05 * sway,

@@ -184,6 +184,13 @@ const others = works.filter((w) => !w.scene);
     #hero-face .tall { display: block; }
   }
 
+  /* A phone on its side: the first screen is taller than the window and scrolls a little before the board leaves. */
+  @media (min-aspect-ratio: 7/5) and (max-height: 35rem) {
+    .live #hero { height: calc(36rem + 50vh); }
+    #hero-face, .live #hero .pin { height: 36rem; }
+    .live #hero .pin { top: calc(100vh - 36rem); }
+  }
+
   /* Scenes: words on the left, one board that stays on the right. */
   .show { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 2rem 6rem; }
   .side { display: none; }
