@@ -121,7 +121,7 @@ const others = works.filter((w) => !w.scene);
       <div class="wrap contact">
         <div>
           <h2 id="contact-title">함께 일하고 싶으시면 연락 주세요</h2>
-          <p class="lead">새 기회에 열려 있고, 바로 시작할 수 있습니다. 서울·경기에서 출근, 하이브리드, 원격 모두 가능합니다.</p>
+          <p class="lead">새 기회에 열려 있고, 바로 시작할 수 있습니다. 서울이나 경기에서 출근, 하이브리드, 원격 모두 가능합니다.</p>
           <p class="buttons"><Email /></p>
           <ul class="list-links">{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
         </div>
@@ -179,7 +179,7 @@ const others = works.filter((w) => !w.scene);
     #hero .act .quiet { color: var(--text); background: transparent; }
   }
   @media (max-aspect-ratio: 62/100) {
-    #hero-face { height: 150vw; max-height: calc(100vh - 6rem); max-height: calc(100svh - 6rem); }
+    #hero-face { height: auto; aspect-ratio: 2 / 3; max-height: calc(100vh - 6rem); max-height: calc(100svh - 6rem); }
     #hero-face .wide { display: none; }
     #hero-face .tall { display: block; }
   }
@@ -215,6 +215,7 @@ const others = works.filter((w) => !w.scene);
     .live .side { order: -1; position: sticky; top: 0; z-index: 2; margin-inline: calc(-1 * clamp(1.15rem, 4vw, 3.5rem)); padding: 0.6rem 0.6rem 0.9rem; background: var(--bg); }
     .live #slot { position: relative; top: 0; max-width: 62vh; margin-inline: auto; }
     .live .scene { min-height: 100vh; align-content: start; padding-block: 1.6rem 5rem; }
+    .live #hero { height: 138vh; height: 138svh; }
     .live .intro { min-height: 45vh; padding-top: 0.6rem; }
     .live [data-block] { scroll-margin-top: calc(68vw + 1rem); }
   }
@@ -265,6 +266,7 @@ const others = works.filter((w) => !w.scene);
   .live #mail { display: block; aspect-ratio: 61.4 / 41.4; }
   .live .contact .still { display: none; }
   #mail.drawing { cursor: crosshair; touch-action: none; }
+  #draw-tools { display: grid; gap: 0.9rem; }
   #draw-tools[hidden], .button[hidden] { display: none; }
   .contact .note { min-height: 1.7em; font-size: var(--fs-small); color: var(--board-muted); }
   .colophon { padding-bottom: 2.6rem; font-size: var(--fs-small); color: var(--board-muted); }

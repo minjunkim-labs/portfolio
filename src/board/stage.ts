@@ -99,8 +99,8 @@ export function mountStage(parts: StageParts) {
     if (heroBox.bottom > 0) {
       const t = smooth(recede);
       const face = parts.face.clientHeight;
-      // On a phone the name is as wide as the board, so the board is exactly as wide as the screen.
-      const cover = heroLayout === TALL ? width / TALL.cols : Math.max(width / heroLayout.cols, face / heroLayout.rows) * 1.02;
+      // On a phone the name is as wide as the board, so the board is only a hair wider than the screen.
+      const cover = heroLayout === TALL ? width / (TALL.cols - 0.6) : Math.max(width / heroLayout.cols, face / heroLayout.rows) * 1.02;
       const sway = heroLayout === TALL ? smooth(t) : 1;
       const pinned = Number.parseFloat(getComputedStyle(slot).top) || 0;
       const end = { x: slotBox.left + slotBox.width / 2, y: Math.max(pinned, 0) + slotBox.height / 2, cell: slotBox.width / (COLS + 1.4) };
