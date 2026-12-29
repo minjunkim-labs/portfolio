@@ -39,8 +39,8 @@ test("첫 줄이 한 분야로 좁지 않고, 작업은 분야 태그로 거를 
   await expect(page.locator("h1")).toContainText("배포와 서버까지");
 
   const cards = page.locator(".work");
-  await expect(cards).toHaveCount(9);
-  await expect(page.locator("#work-count")).toHaveText("작업 9개");
+  await expect(cards).toHaveCount(10);
+  await expect(page.locator("#work-count")).toHaveText("작업 10개");
 
   const visibleIds = () => page.locator(".work:visible").evaluateAll((els) => els.map((e) => e.id).sort());
 
@@ -50,7 +50,7 @@ test("첫 줄이 한 분야로 좁지 않고, 작업은 분야 태그로 거를 
   await expect(page.locator("#work-count")).toHaveText("인프라·배포 작업 3개");
 
   await page.getByRole("button", { name: "모바일" }).click();
-  expect(await visibleIds()).toEqual(["imageio", "ios-26-4", "ios-sdk", "qr-session"]);
+  expect(await visibleIds()).toEqual(["imageio", "ios-26-4", "ios-sdk", "qr-session", "tbn-force-update"]);
 
   // ios-sdk has two tags, so it shows under both 모바일 and 서버·SDK
   await page.getByRole("button", { name: "서버·SDK" }).click();
@@ -60,14 +60,14 @@ test("첫 줄이 한 분야로 좁지 않고, 작업은 분야 태그로 거를 
   expect(await visibleIds()).toEqual(["repo-office"]);
 
   await page.getByRole("button", { name: "전체" }).click();
-  await expect(page.locator(".work:visible")).toHaveCount(9);
+  await expect(page.locator(".work:visible")).toHaveCount(10);
 });
 
 test("스크립트가 없으면 작업이 모두 보이고 분야 버튼은 숨겨진다", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/");
-  await expect(page.locator(".work:visible")).toHaveCount(9);
+  await expect(page.locator(".work:visible")).toHaveCount(10);
   await expect(page.locator("#work-filter")).toBeHidden();
   await context.close();
 });
@@ -82,9 +82,9 @@ test("연락 영역에서 이력서 PDF를 받을 수 있다", async ({ page, re
   expect((await res.body()).subarray(0, 5).toString()).toBe("%PDF-");
 });
 
-test("대표 작업 3개는 펼쳐져 있고 나머지 6개는 접혀 있으며, 모두 배경 두 문장으로 시작한다", async ({ page }) => {
+test("대표 작업 3개는 펼쳐져 있고 나머지 7개는 접혀 있으며, 모두 배경 두 문장으로 시작한다", async ({ page }) => {
   await page.goto("/");
-  const featured = ["ios-26-4", "web-deploy", "queue-lab"];
+  const featured = ["ios-26-4", "tbn-force-update", "web-deploy"];
   const ids = await page.locator(".work").evaluateAll((els) => els.map((e) => e.id));
   expect(ids.slice(0, 3)).toEqual(featured);
 
@@ -93,14 +93,14 @@ test("대표 작업 3개는 펼쳐져 있고 나머지 6개는 접혀 있으며,
     await expect(page.locator(`#${id} dd`).first()).toBeVisible();
   }
   const rest = page.locator(".work:not(:nth-of-type(-n+3)) details");
-  await expect(rest).toHaveCount(6);
+  await expect(rest).toHaveCount(7);
   expect(await rest.evaluateAll((els) => els.every((e) => !(e as HTMLDetailsElement).open))).toBe(true);
   await expect(page.locator("#imageio dd").first()).toBeHidden();
   await page.locator("#imageio summary").click();
   await expect(page.locator("#imageio dd").first()).toBeVisible();
 
   const sentences = await page.locator(".work .bg").evaluateAll((els) => els.map((e) => (e.textContent ?? "").split(/(?<=[.!?])\s+/).filter(Boolean).length));
-  expect(sentences).toHaveLength(9);
+  expect(sentences).toHaveLength(10);
   for (const n of sentences) expect(n).toBeLessThanOrEqual(2);
 });
 
