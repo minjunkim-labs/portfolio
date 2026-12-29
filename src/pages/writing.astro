@@ -61,6 +61,7 @@ const posts = [
   .posts { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--text); }
   .posts li { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 1.5rem; padding: 1.4rem 0; }
   .posts li + li { border-top: 1px solid var(--line); }
+  h2 { font-size: var(--fs-subheading); line-height: 1.5; margin: 0 0 0.3rem; grid-column: 2; }
   time { font-family: var(--font-mono); font-size: var(--fs-caption); color: var(--muted); padding-top: 0.3rem; }
   .posts p { margin: 0; color: var(--muted); grid-column: 2; }
   @media (max-width: 40rem) { .posts li { grid-template-columns: 1fr; } h2, .posts p { grid-column: 1; } }

@@ -26,9 +26,9 @@ test("404는 noindex이고 canonical·공유 카드가 없다", async ({ page })
   await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
 });
 
-test("메뉴 링크의 누르는 영역이 44px 이상이다", async ({ page }) => {
+test("따로 놓인 링크와 버튼의 누르는 영역이 44px 이상이다", async ({ page }) => {
   await page.goto("/");
-  for (const link of await page.locator(".site-nav a").all()) {
+  for (const link of await page.locator(".site-nav a, .chips button, summary, .more a, .links a, #email").all()) {
     const box = await link.boundingBox();
     expect(box!.height + 0.5).toBeGreaterThanOrEqual(44);
   }
@@ -142,17 +142,6 @@ test("휴대폰 너비에서 가로로 넘치지 않는다", async ({ page }) =>
   }
 });
 
-test("공유 이미지와 파비콘이 DESIGN.md의 대표 색을 쓴다", async ({ page, request }) => {
-  const brand = loadDesign().tokens.get("--brand")!.light;
-  expect(await (await request.get("/favicon.svg")).text()).toContain(brand);
-  await page.goto("/");
-  const top = await page.evaluate(async () => {
-    const img = new Image();
-    img.src = "/og.png";
-    await img.decode();
-    const canvas = document.createElement("canvas").getContext("2d")!;
-    canvas.drawImage(img, 0, 0);
-    return "#" + [...canvas.getImageData(100, 10, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("");
-  });
-  expect(top, "npm run og로 공유 이미지를 다시 만든다").toBe(brand);
+test("파비콘이 DESIGN.md의 대표 색을 쓴다", async ({ request }) => {
+  expect(await (await request.get("/favicon.svg")).text()).toContain(loadDesign().tokens.get("--brand")!.light);
 });

@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { loadDesign, parseDesign, toCss } from "../design.mjs";
+import { DESIGN_PATH, loadDesign, parseDesign, toCss } from "../design.mjs";
 import { designErrors, ratio, sourceFiles } from "./design-check.mjs";
+import { ogHtml, ogIsCurrent } from "./og.mjs";
 
 const design = loadDesign();
 const files = sourceFiles();
-const withLine = (css) => designErrors(design, [...files, ["src/x.astro", css]]);
+const withCss = (css) => designErrors(design, [...files, ["src/x.css", css]]);
+const withAstro = (text) => designErrors(design, [...files, ["src/x.astro", text]]);
 
 test("지금 문서와 코드는 통과한다", () => assert.deepEqual(designErrors(design, files), []));
 
@@ -21,20 +24,72 @@ test("읽기 어려운 색으로 바꾸면 어느 화면의 무엇인지 알려 
   assert.ok(!errors.some((e) => e.includes("어두운")));
 });
 
-for (const [name, css] of [
-  ["색 값", "a { color: #ff0000; }"],
-  ["색 함수", "a { color: rgb(1 2 3); }"],
-  ["색 이름", "a { border: 1px solid red; }"],
-  ["글자 크기", "a { font-size: 13px; }"],
-  ["글꼴", "a { font-family: Arial; }"],
-  ["모서리", "a { border-radius: 8px; }"],
-  ["없는 이름", "a { color: var(--accnt); }"],
-  ["코드에서 정한 변수", "  --accent: 1px;"],
+for (const css of [
+  "a { color: #ff0000; }",
+  "a{color:#f00}",
+  "a { color: #f00!important }",
+  "a { color: rgb(1 2 3); }",
+  "a { color: RGB(1 2 3); }",
+  "a { color: hwb(0 0% 0%); }",
+  "a { border: 1px solid red; }",
+  "a { color : RED; }",
+  "a { color: crimson; }",
+  "a { background-image: linear-gradient(red, blue); }",
+  "a { box-shadow: 0 0 4px black; }",
+  "a { font-size: 13px; }",
+  "a { font-size : 13px; }",
+  "a { font: 13px Arial; }",
+  "a { font-family: Arial; }",
+  "a { border-radius: 8px; }",
+  "a { border-top-left-radius: 8px; }",
+  "a { border-radius: var(--radius) 8px; }",
+  "a { color: var(--accnt); }",
+  "a { --accent: red; }",
+  "@media print { a:hover { color: red; } }",
 ]) {
-  test(`코드에 직접 적은 ${name}을 막는다`, () => assert.match(withLine(css).join("\n"), /^src\/x\.astro:1: /m));
+  test(`막는다: ${css}`, () => assert.match(withCss(css).join("\n"), /^src\/x\.css:1: /m));
 }
 
-test("앵커 링크와 변수는 막지 않는다", () => assert.deepEqual(withLine('<a href="#add">x</a> a { color: var(--text); font: inherit; }'), []));
+test("Astro 파일에서는 style 블록, style 속성, SVG 색 속성을 줄 번호와 함께 본다", () => {
+  const errors = withAstro('---\n---\n<p style="color: red">x</p>\n<rect fill="gold" />\n<style>\n  a { color: tan; }\n</style>');
+  assert.deepEqual(errors.map((e) => e.split(":")[1]).sort(), ["3", "4", "6"]);
+});
+
+for (const css of [
+  "#add { margin: 0; }",
+  "a:hover { color: var(--text); font: inherit; }",
+  "a { background: url(/white.png); }",
+  "a { border-radius: 0; font-size: inherit; }",
+  "a { color: transparent; border-color: currentColor; }",
+  "/* red #ff0000 */ a { margin: 0; }",
+  'a::before { content: "red"; }',
+]) {
+  test(`막지 않는다: ${css}`, () => assert.deepEqual(withCss(css), []));
+}
+
+test("스타일이 아닌 글은 보지 않는다", () => assert.deepEqual(withAstro('---\n// issue #123\n---\n<a href="#add">color: red;</a>'), []));
+
+test("색이 아닌 값이나 없는 이름을 대비 줄에 쓰면 실패한다", () => {
+  for (const back of ["--width", "--nope"]) {
+    const errors = designErrors({ ...design, contrast: [{ line: 9, front: "--text", back, min: 4.5 }] }, files);
+    assert.match(errors.join("\n"), /^DESIGN\.md:9: /m);
+  }
+});
+
+test("읽지 못하는 줄과 빈 표는 건너뛰지 않고 멈춘다", () => {
+  const md = readFileSync(DESIGN_PATH, "utf8");
+  assert.throws(() => parseDesign(md.replace("| `--accent` | `--bg` | 3 |", "| --accent | --bg | 3 |")), /첫 칸은/);
+  assert.throws(() => parseDesign(md.replace(/(## 대비[\s\S]*?\| --- \| --- \| --- \|\n)(?:\|.*\n)+/, "$1")), /「대비」 표가 비어 있다/);
+});
+
+test("공유 이미지는 제목이나 쓰는 색이 바뀌면 달라진다", () => {
+  const page = "<h1>제목</h1>";
+  const before = ogHtml(design, page);
+  assert.notEqual(ogHtml(design, "<h1>새 제목</h1>"), before);
+  const tokens = new Map(design.tokens).set("--bg", { light: "#fff3d6", dark: "#000000", line: 1 });
+  assert.notEqual(ogHtml({ ...design, tokens }, page), before);
+  assert.ok(ogIsCurrent());
+});
 
 test("쓰지 않는 값을 알려 준다", () => {
   const tokens = new Map(design.tokens).set("--old", { light: "#000000", dark: "#000000", line: 1 });
@@ -42,8 +97,8 @@ test("쓰지 않는 값을 알려 준다", () => {
 });
 
 test("표의 색 오타는 줄 번호와 함께 멈춘다", () => {
-  const md = "## 색\n| `--bg` | #fff | #000000 | x |\n## 대비\n## 글자\n## 모양\n";
-  assert.throws(() => parseDesign(md), /DESIGN\.md:2: --bg의 색 "#fff"/);
+  const md = "## 색\n| 이름 | 밝은 | 어두운 | 곳 |\n| --- | --- | --- | --- |\n| `--bg` | #fff | #000000 | x |\n";
+  assert.throws(() => parseDesign(md), /DESIGN\.md:4: --bg의 색 "#fff"/);
 });
 
 test("CSS에 두 화면의 값이 모두 들어간다", () => {

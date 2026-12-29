@@ -4,17 +4,22 @@ import { fileURLToPath } from "node:url";
 
 export const DESIGN_PATH = fileURLToPath(new URL("./DESIGN.md", import.meta.url));
 
-/** Table rows (cells without backticks) of the `## title` section, header and rule rows dropped. */
+/** Rows of the table in the `## title` section. A row that is not `| \`--name\` | ...` is an error, never skipped. */
 function rows(md, title) {
   const lines = md.split("\n");
   const start = lines.indexOf(`## ${title}`);
   if (start < 0) throw new Error(`DESIGN.md: 「## ${title}」 절이 없다`);
-  const out = [];
+  const table = [];
   for (let i = start + 1; i < lines.length && !lines[i].startsWith("## "); i += 1) {
-    if (!lines[i].startsWith("| `--")) continue;
-    out.push({ line: i + 1, cells: lines[i].split("|").slice(1, -1).map((c) => c.trim().replaceAll("`", "")) });
+    if (lines[i].trimStart().startsWith("|")) table.push({ line: i + 1, text: lines[i] });
   }
-  return out;
+  const body = table.slice(2); // header and rule
+  if (!body.length) throw new Error(`DESIGN.md:${start + 1}: 「${title}」 표가 비어 있다`);
+  return body.map(({ line, text }) => {
+    const cells = text.split("|").slice(1, -1).map((c) => c.trim());
+    if (!/^`--[a-z][a-z0-9-]*`$/.test(cells[0])) throw new Error(`DESIGN.md:${line}: 첫 칸은 \`--이름\` 꼴이어야 한다`);
+    return { line, cells: cells.map((c) => c.replaceAll("`", "")) };
+  });
 }
 
 export function parseDesign(md) {

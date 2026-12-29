@@ -3,9 +3,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadDesign } from "../design.mjs";
+import { ogIsCurrent } from "./og.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
+const HEX = /^#[0-9a-f]{6}$/;
 const luminance = (hex) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -15,23 +17,41 @@ export const ratio = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const COLOR_WORDS = "white|black|gray|grey|red|orange|yellow|green|teal|cyan|aqua|blue|navy|purple|pink|brown";
-// [pattern whose match is the offending value, what to do instead]
-const RAW = [
-  [/#[0-9a-fA-F]{3,8}\b(?=\s*[;,)"'\s])(?<!href="#[\w-]*)/g, "색은 DESIGN.md 「색」 표의 이름으로 쓴다"],
-  [/\b(?:rgb|hsl|oklch|oklab|lab|lch|color-mix)a?\(/g, "색은 DESIGN.md 「색」 표의 이름으로 쓴다"],
-  [new RegExp(`(?:color|background|border[\\w-]*|outline|fill|stroke):[^;{}]*\\b(?:${COLOR_WORDS})\\b`, "g"), "색은 DESIGN.md 「색」 표의 이름으로 쓴다"],
-  [/font-size:(?!\s*var\(--fs-)[^;}]+/g, "글자 크기는 DESIGN.md 「글자」 표의 --fs-* 로 쓴다"],
-  [/font-family:(?!\s*(?:var\(--font-|inherit))[^;}]+/g, "글꼴은 --font-body나 --font-mono로 쓴다"],
-  [/\bfont:(?!\s*inherit\b)[^;}]+/g, "font 축약형 대신 --fs-*와 --font-*를 쓴다"],
-  [/border-radius:(?!\s*var\(--radius)[^;}]+/g, "모서리는 DESIGN.md 「모양」 표의 --radius* 로 쓴다"],
-];
+// Every CSS named color.
+const COLOR_NAMES =
+  "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen";
+const RAW_COLOR = new RegExp(`#[0-9a-f]{3,8}\\b|\\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|color-mix|light-dark)\\(|(?<![\\w-])(?:${COLOR_NAMES.replaceAll(" ", "|")})(?![\\w(-])`, "i");
+const NOT_COLOR = /^(?:font|content$|grid|animation|transition|view-transition|will-change)/;
+
+const blank = (text) => text.replace(/[^\n]/g, " ");
+
+/** The CSS parts of a file (style blocks, style="" and SVG paint attributes), at their original offsets. */
+function cssParts(path, text) {
+  if (path.endsWith(".css")) return [{ start: 0, css: text }];
+  if (!path.endsWith(".astro")) return [];
+  const parts = [...text.matchAll(/(<style\b[^>]*>)([\s\S]*?)<\/style>/g)].map((m) => ({ start: m.index + m[1].length, css: m[2] }));
+  for (const m of text.matchAll(/(\sstyle=["'])([^"']*)["']/g)) parts.push({ start: m.index + m[1].length, css: m[2] });
+  for (const m of text.matchAll(/\s((?:fill|stroke|stop-color)=["'][^"'{]*)["']/g)) parts.push({ start: m.index + 1, css: m[1].replace(/=["']/, (q) => ":".padEnd(q.length)) });
+  return parts;
+}
+
+/** What to do instead when one declaration writes a value by hand, or undefined when it is fine. */
+function rawValue(prop, value) {
+  if (prop.startsWith("--")) return "변수는 여기서 정하지 않고 DESIGN.md 표에 적는다";
+  const only = (token) => value.split(/[\s/]+/).every((v) => v === "inherit" || v === "0" || token.test(v));
+  if (prop === "font" && value !== "inherit") return "font 축약형 대신 --fs-*와 --font-*를 쓴다";
+  if (prop === "font-size" && !/^(?:inherit|var\(--fs-[\w-]+\))$/.test(value)) return "글자 크기는 DESIGN.md 「글자」 표의 --fs-* 로 쓴다";
+  if (prop === "font-family" && !/^(?:inherit|var\(--font-[\w-]+\))$/.test(value)) return "글꼴은 --font-body나 --font-mono로 쓴다";
+  if (/^border(?:-[a-z]+)*-radius$/.test(prop) && !only(/^var\(--radius[\w-]*\)$/)) return "모서리는 DESIGN.md 「모양」 표의 --radius* 로 쓴다";
+  if (!NOT_COLOR.test(prop) && RAW_COLOR.test(value.replace(/url\([^)]*\)|var\([^)]*\)|"[^"]*"|'[^']*'/g, ""))) return "색은 DESIGN.md 「색」 표의 이름으로 쓴다";
+  return undefined;
+}
 
 export function designErrors({ tokens, contrast }, files) {
   const errors = [];
   for (const { line, front, back, min } of contrast) {
     const [f, b] = [tokens.get(front), tokens.get(back)];
-    if (!f || !b || !(min >= 3)) {
+    if (!f || !b || !(min >= 3) || ![f, b].every((t) => HEX.test(t.light) && HEX.test(t.dark))) {
       errors.push(`DESIGN.md:${line}: 대비 줄의 이름이나 최소값이 잘못됐다(${front}, ${back})`);
       continue;
     }
@@ -43,12 +63,19 @@ export function designErrors({ tokens, contrast }, files) {
   const used = new Set();
   for (const [path, text] of files) {
     const at = (index) => `${path}:${text.slice(0, index).split("\n").length}`;
-    for (const [pattern, help] of RAW) for (const m of text.matchAll(pattern)) errors.push(`${at(m.index)}: "${m[0].trim()}" ${help}`);
+    for (const { start, css } of cssParts(path, text)) {
+      const clean = css.replace(/\/\*[\s\S]*?\*\//g, blank);
+      // A declaration ends at ; or }. Text that runs into { is a selector.
+      for (const m of clean.matchAll(/(?<=^|[;{}])(\s*)(-{0,2}[a-z][\w-]*)\s*:([^;{}]*)(?=[;}]|$)/gi)) {
+        const value = m[3].replace(/!important\s*$/i, "").trim();
+        const help = rawValue(m[2].toLowerCase().startsWith("--") ? m[2] : m[2].toLowerCase(), value);
+        if (help) errors.push(`${at(start + m.index + m[1].length)}: "${m[2]}: ${value}" ${help}`);
+      }
+    }
     for (const m of text.matchAll(/var\((--[\w-]+)/g)) {
       used.add(m[1]);
       if (!tokens.has(m[1])) errors.push(`${at(m.index)}: ${m[1]}은 DESIGN.md에 없다`);
     }
-    for (const m of text.matchAll(/^\s*(--[\w-]+)\s*:/gm)) errors.push(`${at(m.index)}: ${m[1]}은 여기서 정하지 않고 DESIGN.md 표에 적는다`);
   }
   for (const [name, { line }] of tokens) if (!used.has(name)) errors.push(`DESIGN.md:${line}: ${name}을 쓰는 곳이 없다. 지우거나 쓴다`);
   return errors;
@@ -65,6 +92,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let errors;
   try {
     errors = designErrors(loadDesign(), sourceFiles());
+    if (!ogIsCurrent()) errors.push("public/og.png: 공유 이미지가 지금 제목이나 색과 다르다. npm run og로 다시 만든다");
     if (!readFileSync(join(ROOT, "AGENTS.md"), "utf8").includes("](DESIGN.md)")) errors.push("AGENTS.md: DESIGN.md를 먼저 읽으라는 줄이 없다");
   } catch (error) {
     errors = [error.message];
