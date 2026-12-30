@@ -6,8 +6,8 @@ import { heroScenes, mailScene, nameScene, openMailScene, type Scene } from "./s
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
 const TALL: Layout = { cols: 40, rows: 60 };
-/** Where the menu ends, in pixels from the top (Base.astro). */
-const MENU = 54;
+/** The words of the menu end about here, in pixels from the top (Base.astro). */
+const MENU = 58;
 /** A scene starts to come up when its top is this far down the window, and is complete this much further. In window heights. */
 const COMING = 0.74;
 const TAKES = 0.44;

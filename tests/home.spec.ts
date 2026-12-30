@@ -187,17 +187,36 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
 });
 
 test("창이 첫 화면보다 낮으면 끝까지 내려 본 뒤에 보드가 물러난다", async ({ page }) => {
-  for (const [width, height] of [[375, 553], [844, 390], [640, 400]] as const) {
+  for (const [width, height] of [[375, 553], [360, 640], [844, 390], [667, 375], [640, 400]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const nav = (await page.locator("nav").boundingBox())!;
     const title = (await page.locator("h1").boundingBox())!;
     expect(title.y, `${width}x${height}`).toBeGreaterThanOrEqual(nav.y + nav.height);
     expect(title.y + title.height, `${width}x${height}`).toBeLessThanOrEqual(height);
+    const [proof, act] = [(await page.locator("#hero .proof").boundingBox())!, (await page.locator("#hero .act .button").first().boundingBox())!];
+    expect(act.y, `${width}x${height}`).toBeGreaterThanOrEqual(proof.y + proof.height);
     const cue = page.locator("#hero").getByRole("link", { name: /직접 고쳐 보세요/ });
     await page.evaluate(() => scrollTo(0, document.querySelector("#hero .pin")!.clientHeight - innerHeight));
     await expect(cue).toBeInViewport({ ratio: 1 });
     await expect(page.locator("#hero .act")).toHaveCSS("opacity", "1");
+  }
+});
+
+test("결과 글이 길어져도 아래 글이 밀리지 않는다", async ({ page }) => {
+  for (const width of [360, 390, 1000, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const splash = await scene(page, "ios-26-4");
+    await expect(splash.output).not.toBeEmpty();
+    const height = () => splash.output.evaluate((e) => (e as HTMLElement).offsetHeight);
+    const before = await height();
+    await expect(splash.output).toContainText("멈췄습니다");
+    expect(await height(), String(width)).toBe(before);
+    const gate = await scene(page, "tbn-force-update");
+    await gate.root.getByRole("radio", { name: "실패", exact: true }).check();
+    await expect(gate.output).toContainText("15명 중 15명이 들어갔습니다");
+    expect(await gate.output.evaluate((e) => (e as HTMLElement).offsetHeight === Math.round(Number.parseFloat(getComputedStyle(e).minHeight))), String(width)).toBe(true);
   }
 });
 

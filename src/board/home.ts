@@ -261,7 +261,8 @@ const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart
   // Only later deliveries see a new limit. Nothing that was accepted is thrown away.
   choose(root, "limit", (value) => {
     queue.queue.limit = Number(value);
-    refresh(3);
+    if (stage) refresh(3);
+    else redraw(3);
   });
   queue.queue.limit = Number(chosen(root, "limit"));
 }

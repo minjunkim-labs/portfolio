@@ -192,7 +192,8 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   #hero-face .motto { margin-top: 1rem; font-weight: 700; }
   #hero-face .proof { display: grid; gap: 0.15rem; margin-top: 0.9rem; font-size: var(--fs-body); font-weight: 580; line-height: 1.6; }
   .act, .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  #hero .act { position: absolute; inset: auto 0 2.4rem; }
+  #hero .act { position: absolute; inset: auto 0 2.4rem; flex-wrap: nowrap; }
+  #hero .act .button { flex: none; }
   #hero .act .button { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
   #hero .act .quiet { color: var(--on-board); background: var(--board); }
   .cue { display: inline-flex; align-items: center; gap: 0.9rem; min-height: 3rem; margin-left: auto; padding-inline: 1.1rem; font-size: var(--fs-body); font-weight: 680; line-height: 1.4; text-decoration: none; color: var(--on-board); background: var(--board); border-radius: var(--radius); }
@@ -206,7 +207,7 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
     .live #hero .pin { top: min(0px, 100vh - 42.6rem); top: min(0px, 100svh - 42.6rem); }
     #hero-face .hero-fade { padding-bottom: 1.8rem; }
     /* The board may be a little higher than its place. The buttons lie on the page, not on the board. */
-    #hero .act { position: static; padding-top: 1.1rem; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+    #hero .act { position: static; flex-wrap: wrap; padding-block: 1.1rem 0.5rem; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
     .cue { flex-basis: 100%; margin: 0; padding: 0; color: var(--text); background: none; }
     .cue svg { stroke: var(--text); }
     #hero .act .button { color: var(--bg); background: var(--text); border-color: var(--text); }
@@ -218,7 +219,7 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
     .live #hero .pin { top: min(0px, 100vh - max(42.2rem, 60vw + 27.2rem)); top: min(0px, 100svh - max(42.2rem, 60vw + 27.2rem)); }
     #hero-face .hero-fade { padding-bottom: 1.1rem; }
     #hero-face .hero-fade > * { max-width: 38rem; }
-    #hero .act { padding-block: 0.9rem 0.2rem; }
+    #hero .act { padding-block: 0.6rem 0.5rem; }
     .cue { min-height: 2.75rem; }
     #hero-face .proof { font-size: var(--fs-small); }
     #hero-face .wide { display: none; }
@@ -239,8 +240,10 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   .scene output { display: block; min-height: 3.5em; padding-left: 1rem; border-left: 4px solid var(--text); font-weight: 640; font-variant-numeric: tabular-nums; white-space: pre-line; }
   .scene output span { display: inline-block; }
   /* Room for the longest answer, so nothing below moves. */
+  #ios-26-4 output, #tbn-force-update output { min-height: 5.2em; }
   #queue-lab output { min-height: 8.6em; }
   @media (min-width: 80rem) {
+    #ios-26-4 output, #tbn-force-update output { min-height: 3.5em; }
     #queue-lab output { min-height: 6.9em; }
     #sdk-flaky output { min-height: 0; }
   }
