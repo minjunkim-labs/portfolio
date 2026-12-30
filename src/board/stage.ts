@@ -6,6 +6,8 @@ import { heroScenes, mailScene, nameScene, openMailScene, type Scene } from "./s
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
 const TALL: Layout = { cols: 40, rows: 60 };
+/** Where the menu ends, in pixels from the top (Base.astro). */
+const MENU = 54;
 /** A scene starts to come up when its top is this far down the window, and is complete this much further. In window heights. */
 const COMING = 0.74;
 const TAKES = 0.44;
@@ -128,6 +130,8 @@ export function mountStage(parts: StageParts) {
       const t = smooth(recede);
       const face = parts.face.clientHeight;
       const cover = Math.max(width / heroLayout.cols, face / heroLayout.rows) * 1.02;
+      // A board that is higher than its place loses its top. The tall picture begins at row 8 and stays below the menu.
+      const drop = heroLayout === TALL ? Math.max(0, MENU + (TALL.rows / 2 - 8) * cover - face / 2) : 0;
       const sway = heroLayout === TALL ? smooth(t) : 1;
       const pinned = Number.parseFloat(getComputedStyle(slot).top) || 0;
       const end = { x: slotBox.left + slotBox.width / 2, y: Math.max(pinned, 0) + slotBox.height / 2, cell: slotBox.width / (COLS + 1.4) };
@@ -137,7 +141,7 @@ export function mountStage(parts: StageParts) {
         zone: "hero" as const,
         t,
         x: mix(width / 2, end.x, t),
-        y: mix(face / 2 - Math.min(-heroBox.top, over), end.y, t),
+        y: mix(face / 2 + drop - Math.min(-heroBox.top, over), end.y, t),
         cell: cover * (end.cell / cover) ** t,
         morph: heroLayout === GRID ? 1 : smooth(clamp((t - 0.1) / 0.8)),
         tiltX: swing * 0.42 + light.y * 0.05 * sway,

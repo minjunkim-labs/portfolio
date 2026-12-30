@@ -214,8 +214,8 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   }
   /* Words below the picture instead of beside it. src/board/stage.ts looks which picture is here. */
   @media (max-aspect-ratio: 72/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
-    #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: 42.2rem; }
-    .live #hero .pin { top: min(0px, 100vh - 42.2rem); top: min(0px, 100svh - 42.2rem); }
+    #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: max(42.2rem, 60vw + 27.2rem); }
+    .live #hero .pin { top: min(0px, 100vh - max(42.2rem, 60vw + 27.2rem)); top: min(0px, 100svh - max(42.2rem, 60vw + 27.2rem)); }
     #hero-face .hero-fade { padding-bottom: 1.1rem; }
     #hero-face .hero-fade > * { max-width: 38rem; }
     #hero .act { padding-block: 0.9rem 0.2rem; }
