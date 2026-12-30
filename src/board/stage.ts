@@ -3,7 +3,7 @@
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { Renderer, type Layout, type Pose } from "./renderer.ts";
 import { nameScene, type Scene } from "./scenes.ts";
-import { aside, drawYears, FIRST, heroScenes, LETTER_COLS, LETTER_ENDS, letters as letterScenes, mailCentre, PICTURE_ROWS, RIGHT, YEARS_ROWS } from "./story.ts";
+import { aside, drawYears, heroScenes, LETTER_COLS, LETTER_ENDS, letters as letterScenes, mailCentre, PICTURE_ROWS, RIGHT, yearsView } from "./story.ts";
 import { MONTHS } from "../data/career.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
@@ -108,6 +108,8 @@ export function mountStage(parts: StageParts) {
   const sharp = Math.min(devicePixelRatio || 1, 2);
   let [width, height, ratio] = [0, 0, sharp];
   let heroLayout = GRID;
+  /** Whether the months need more width than the window has. The words then stand below them (#years in index.astro). */
+  const narrow = matchMedia("(max-aspect-ratio: 7/5)");
   let wordsEnd = 0;
   /** How far down the window a jump to a case stops, in pixels: below the pinned board, or 0 where the board is beside the words. */
   let jumpTop = 0;
@@ -227,19 +229,16 @@ export function mountStage(parts: StageParts) {
     const flat = { ...base, from: GRID, morph: 1, t: 1 };
     const yearsBox = years.getBoundingClientRect();
     if (yearsBox.top < height && yearsBox.bottom > 0) {
-      // From its place beside the words the board grows until it fills the window. A phone sees a part of it and moves along with the months.
-      const tall = heroLayout === TALL;
+      // From its place beside the words the board grows until it fills the window.
       // It waits until the words of the last case have nearly left, so that it does not lie on them.
       // It fills the window a little before the section does. A jump stops there, sometimes half a pixel short, and the last discs would stay in the air.
       const t = smooth(clamp((height * 0.46 - yearsBox.top) / (height * 0.44)));
-      const cell = tall ? Math.min((height * 0.5) / 23, width / 25) : Math.min(Math.max(width / COLS, height / ROWS) * 1.02, height / YEARS_ROWS);
       // Every text gets the same way to scroll, however many months it stands for. The last month stays for a while.
       const { stops } = parts;
       const share = clamp(-yearsBox.top / (yearsBox.height - height)) * stops.length;
       const text = Math.min(stops.length - 1, Math.floor(share));
       const at = mix(stops[text]!, stops[text + 1] ?? MONTHS - 1, Math.min(1, share - text));
-      const half = width / cell / 2;
-      const middle = tall ? Math.min(COLS - half, Math.max(half, FIRST + at + 1 - half * 0.4)) : COLS / 2;
+      const { cell, middle } = yearsView(width, height, narrow.matches, at);
       const small = slotBox.width / (COLS + 1.4);
       const swing = Math.sin(t * Math.PI);
       return {
@@ -247,7 +246,7 @@ export function mountStage(parts: StageParts) {
         zone: "years" as const,
         t,
         month: at,
-        left: middle - half,
+        left: middle - width / cell / 2,
         x: mix(slotBox.left + slotBox.width / 2, width / 2 - (middle - COLS / 2) * cell, t),
         y: mix(slotBox.top + slotBox.height / 2, (ROWS / 2) * cell + Math.min(0, yearsBox.bottom - height), t),
         cell: small * (cell / small) ** t,
@@ -323,7 +322,7 @@ export function mountStage(parts: StageParts) {
     const inYears = at.zone === "years";
     if (inYears) {
       [index, part] = [blocks.length, at.t];
-      drawYears(yearsFrame.clear(), at.month, { left: at.left, small: heroLayout === TALL });
+      drawYears(yearsFrame.clear(), at.month, { left: at.left, small: narrow.matches });
       const now = Math.floor(at.month);
       if (now !== month) parts.onMonth((month = now));
     }

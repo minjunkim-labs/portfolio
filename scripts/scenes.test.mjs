@@ -9,8 +9,9 @@ import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, 
 import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { LARGEST, PAD, size, wide } from "../src/board/labels.ts";
 import { answers, AnswerScene, AppScene, CHAPTERS, Checks, EXAM, IdScene, LANES, MapScene, proves, QrScene, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
-import { aside, drawYears, FIRST, heroScenes, letters, OfferScene, RIGHT, yearsScene } from "../src/board/story.ts";
+import { aside, drawYears, FIRST, heroScenes, letters, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
+import { MONTHS } from "../src/data/career.ts";
 import { LISTED, MAIN, works } from "../src/data/works.ts";
 
 const run = (queue, seconds) => {
@@ -393,5 +394,16 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
       assert.ok(a.x - a.w >= -1.2 && a.x + a.w <= COLS + 0.2 && a.y - a.h >= -1.2 && a.y + a.h <= 40.7, `${name}: ${a.text}`);
       for (const b of boxes.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= a.w + b.w || Math.abs(a.y - b.y) >= a.h + b.h, `${name}: ${a.text}, ${b.text}`);
     });
+  }
+});
+
+test("경력 구간에서 지금 달은 어떤 창에서도 창 안에 있고, 보드가 창의 너비를 채운다", () => {
+  for (const [width, height] of [[390, 844], [640, 700], [700, 760], [767, 800], [820, 844], [820, 1180], [1024, 768], [1070, 768], [1180, 820], [1440, 900], [1920, 940]]) {
+    for (let at = 0; at < MONTHS; at += 1) {
+      const { cell, middle } = yearsView(width, height, width / height <= 1.4, at);
+      const [left, right] = [middle - width / cell / 2, middle + width / cell / 2];
+      assert.ok(FIRST + at >= left && FIRST + at + 1 <= right, `${width}x${height} ${at}`);
+      assert.ok(left >= -1e-9 && right <= COLS + 1e-9, `${width}x${height} ${at}`);
+    }
   }
 });

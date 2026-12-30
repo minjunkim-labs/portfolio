@@ -1,6 +1,6 @@
 // What the board shows between the cases: the first screen, the offer, the years, and the letter at the end.
 import { END, MONTHS, monthsFrom, products, START } from "../data/career.ts";
-import { COLS, Frame, NAME_THIN, OFF, ON, PAPER } from "./frame.ts";
+import { COLS, ROWS, Frame, NAME_THIN, OFF, ON, PAPER } from "./frame.ts";
 import { MAP_SMALL } from "./korea.ts";
 import type { Scene } from "./scenes.ts";
 
@@ -96,6 +96,16 @@ const spans = products.map((p) => [monthsFrom(p.from), monthsFrom(p.to)] as cons
 
 /** The rows that the years need on a wide board. The words lie in the empty corner under the short lines. */
 export const YEARS_ROWS = 28.5;
+/**
+ * How large a disc of the years is and which column stands in the middle of the window, `at` months in.
+ * A window without room for all the months sees a part of the board, which moves along with them.
+ */
+export function yearsView(width: number, height: number, narrow: boolean, at: number) {
+  if (!narrow) return { cell: Math.min(Math.max(width / COLS, height / ROWS) * 1.02, height / YEARS_ROWS), middle: COLS / 2 };
+  const cell = Math.max(Math.min((height * 0.5) / 23, width / 25), width / COLS);
+  const half = width / cell / 2;
+  return { cell, middle: Math.min(COLS - half, Math.max(half, FIRST + at + 1 - half * 0.4)) };
+}
 /** A column per month, a line per product. `month` 0.. is how far the visitor has come. */
 export function drawYears(f: Frame, month: number, view: { left: number; small: boolean; down?: number }) {
   const { left, small, down = 0 } = view;

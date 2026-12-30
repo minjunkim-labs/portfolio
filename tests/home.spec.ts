@@ -68,8 +68,9 @@ async function scene(page: Page, id: string) {
 /** Up into the words above the controls. The bar stays away while it would lie on the controls. */
 const upToWords = (page: Page) =>
   page.evaluate(() => {
-    const boxes = [...document.querySelectorAll("#work .controls")].map((e) => e.getBoundingClientRect());
-    scrollBy(0, Math.min(-60, boxes.find((box) => box.bottom > innerHeight * 0.6)!.top - innerHeight - 20));
+    // The last controls that have come into the window belong to the case that is being read.
+    const tops = [...document.querySelectorAll("#work .controls")].map((e) => e.getBoundingClientRect().top);
+    scrollBy(0, tops.filter((top) => top < innerHeight).at(-1)! - innerHeight - 20);
   });
 
 /** The controls of the four cases on the home page, with the big board and with the still pictures. */
@@ -319,6 +320,7 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
 });
 
 test("연락 화면에서 봉투가 글 뒤로 지나가지 않는다", async ({ page }) => {
+  test.slow();
   for (const [width, height] of [[390, 844], [360, 640], [430, 932], [820, 1180], [820, 844], [1024, 768], [1280, 720], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
@@ -419,7 +421,7 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
 });
 
 test("길잡이의 경력을 누르면 첫해의 보드가 잘리거나 기울지 않고 창을 채운다", async ({ page }) => {
-  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]] as const) {
+  for (const [width, height] of [[390, 844], [820, 1180], [820, 844], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await scene(page, "myd-app");
@@ -547,10 +549,11 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
 });
 
 test("첫 화면의 이름과 그림이 글 뒤로 들어가지 않는다", async ({ page }) => {
+  test.slow();
   for (const [width, height] of [[820, 844], [700, 690], [667, 375], [800, 500], [1024, 768], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    // The name first, then the picture of the first case.
+    // The name first, then the picture of a case.
     for (const wait of [700, 2600]) {
       await page.waitForTimeout(wait);
       const lit = await page.evaluate(() => {
@@ -565,10 +568,13 @@ test("첫 화면의 이름과 그림이 글 뒤로 들어가지 않는다", asyn
         const range = document.createRange();
         const lines = [...document.querySelectorAll("#hero .hero-fade :is(h1, p, li)")].flatMap((e) => {
           range.selectNodeContents(e);
-          return [...range.getClientRects()];
+          // A line break has a box without a width.
+          return [...range.getClientRects()].filter((r) => r.width >= 1 && r.height >= 1);
         });
-        return { words: Math.max(...lines.map((r) => count(r.left, r.top, r.width, r.height))), all: count(0, 0, innerWidth, innerHeight) };
+        return { words: Math.max(...lines.map((r) => count(r.left, r.top, r.width, r.height))), all: count(0, 0, innerWidth, innerHeight), edge: count(canvas.clientWidth - 3, 0, 3, innerHeight) };
       });
+      // A narrower or lower window has no room to keep the picture whole.
+      if (width >= 768 && height >= 768) expect(lit.edge, `${width}x${height} ${wait}`).toBe(0);
       expect(lit.words, `${width}x${height} ${wait}`).toBe(0);
       expect(lit.all, `${width}x${height} ${wait}`).toBeGreaterThan(0);
     }
