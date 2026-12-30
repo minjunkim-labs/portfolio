@@ -22,7 +22,7 @@ function buildHashes() {
         const files = readdirSync(root, { recursive: true, withFileTypes: true })
           .filter((f) => f.isFile())
           .map((f) => join(f.parentPath, f.name))
-          .filter((path) => !path.slice(root.length).replace(/^\/+/, "").startsWith("_"))
+          .filter((path) => !/^\/*_[^/]*$/.test(path.slice(root.length)))
           .filter((path) => realpathSync(path) === path);
         const hashes = files.map((path) => {
           const url = `/${path.slice(root.length)}`.replace(/\/{2,}/g, "/").replace(/\/index\.html$/, "/");

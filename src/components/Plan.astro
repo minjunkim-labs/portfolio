@@ -25,7 +25,7 @@ const { plan } = Astro.props as { plan: Plan };
     </div>
     <ol>
       {plan.asks.map(({ question, answer }, i) => (
-        <li><b aria-hidden="true">{i + 1}</b><div><strong>{question}</strong><p>{answer}</p></div></li>
+        <li><b><span class="sr">질문 </span>{i + 1}</b><div><strong>{question}</strong><p>{answer}</p></div></li>
       ))}
     </ol>
   </div>

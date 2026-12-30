@@ -403,7 +403,9 @@ export function mountStage(parts: StageParts) {
       state[i * 4 + 2] = to[i]!;
       state[i * 4 + 3] = Math.exp(-near * near) * 5 + Math.sin(turn[i]! * Math.PI) * 0.35;
     }
-    const labels = active >= 0 && at.zone === "stage" && part === 1 && index === active + 1 ? scenes[active]!.labels?.() : undefined;
+    // The months are already in the window while the board still shows the last case.
+    const still = (at.zone === "stage" && part === 1 && index === active + 1) || (inYears && at.t === 0);
+    const labels = still && active >= 0 ? scenes[active]!.labels?.() : undefined;
     words = labels ? Math.min(1, words + dt * 4) : 0;
     if (labels && words < 1) busy = true;
     renderer!.draw({ ...at, words: { labels: labels ?? [], alpha: words } }, width, height);

@@ -164,7 +164,7 @@ function reply(): Panel {
     report() {
       if (scene.part === "exam") {
         const { all, outside } = EXAM;
-        return scene.tested < all ? `시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `샘플 FAQ로 만든 시험 질문 ${all}개에서 모두 기대한 검색 결과가 나왔고, 그중 FAQ에 없는 질문 ${outside}개에는 답하지 않았습니다.`;
+        return scene.tested < all ? `시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `샘플 FAQ로 만든 시험 질문 ${all}개에서 모두 기대한 검색 결과가 나왔고, FAQ에 없는 ${outside}개에는 답하지 않았습니다.`;
       }
       if (!scene.over) return "문의에 맞는 근거를 FAQ에서 찾는 중입니다.";
       const { question, answered } = scene;

@@ -15,5 +15,5 @@ export const PAD = { x: 0.45, y: 0.72 };
 export const LARGEST = 2;
 /** Brings the small text of the page (--fs-small, 15 pixels) to that size in a still picture. */
 export const STILL = LARGEST / 15;
-/** The size in pixels, for discs of this many pixels. */
-export const size = (cell: number) => Math.min(17, Math.max(10.5, cell * LARGEST));
+/** The size in pixels, for discs of this many pixels. 0 on a board so small that nobody could read them, such as that of a phone on its side. */
+export const size = (cell: number) => (cell * LARGEST < 9 ? 0 : Math.min(17, cell * LARGEST));

@@ -620,6 +620,32 @@ test("지나온 달에 맞춰 경력의 글이 바뀐다", async ({ page }) => {
   await at(1);
   await expect(page.locator("#years .now")).toContainText("새로 합류할 팀");
   await expect(page.locator("#years .now")).toHaveCount(1);
+  // Every text has the same way to scroll, also the one that stands for a single month.
+  const texts = page.locator("#years .words > div");
+  const count = await texts.count();
+  for (let i = 0; i < count; i += 1) {
+    for (const part of [0.15, 0.85]) {
+      await at((i + part) / count);
+      await expect(texts.nth(i), `${i} ${part}`).toHaveClass(/now/);
+    }
+  }
+});
+
+test("구조도의 과정과 질문은 같은 번호로 이어지고, 어느 너비에서도 넘치지 않는다", async ({ page }) => {
+  for (const path of ["/work/cs-answer/", "/work/qr-session/"]) {
+    await page.goto(path);
+    const [asked, answered] = [page.locator(".plan .step b"), page.locator(".plan li > b")];
+    expect((await asked.allTextContents()).sort()).toEqual(await answered.allTextContents());
+    for (const width of [320, 390, 820, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} ${width}`).toBe(width);
+      // Each part covers its own steps: beside them on a phone, below them elsewhere.
+      const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+      const [last, part] = [await box(".plan .step[data-from='4']"), await box(".plan .part:last-of-type")];
+      if (width < 640) expect(Math.abs(last.y + last.height - part.y - part.height), `${path} ${width}`).toBeLessThan(2);
+      else expect(part.x + part.width, `${path} ${width}`).toBeGreaterThan(last.x + last.width - 2);
+    }
+  }
 });
 
 test("보는 중에 움직임 줄이기를 켜면 보드가 멈추고 그림으로 바뀐다", async ({ page }) => {

@@ -7,7 +7,7 @@ import { BUILT, SERVED } from "../src/board/hash.ts";
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER } from "../src/board/frame.ts";
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 import { PLACES, REGIONS } from "../src/board/korea.ts";
-import { LARGEST, PAD, wide } from "../src/board/labels.ts";
+import { LARGEST, PAD, size, wide } from "../src/board/labels.ts";
 import { answers, AnswerScene, AppScene, CHAPTERS, Checks, EXAM, IdScene, LANES, MapScene, proves, QrScene, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
 import { drawYears, FIRST, heroScenes, OfferScene, yearsScene } from "../src/board/story.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
@@ -345,6 +345,9 @@ test("작업: 메인 사례에는 장면이 있고, 나머지에는 목록에 �
 });
 
 test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹치지 않는다", () => {
+  // The places below hold for the largest size, and no board shows them larger than that.
+  for (let cell = 2; cell < 24; cell += 0.1) assert.ok(size(cell) <= cell * LARGEST);
+  assert.equal(size(3.4), 0);
   const all = [];
   const add = (name, make) => all.push([name, make()]);
   for (const tuning of ["pick", "here"]) for (const picked of regions) add(`라디오 ${tuning} ${picked}`, () => Object.assign(new MapScene(), { tuning, picked }));

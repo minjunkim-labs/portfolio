@@ -213,10 +213,10 @@ export class Renderer {
     if (fly < 0.02) loose.sort((a, b) => state[a * 4 + 3]! - state[b * 4 + 3]!);
     for (const i of loose) one(i, false);
 
-    if (!pose.words?.alpha) return;
+    const px = size(cell) * ratio;
+    if (!pose.words?.alpha || !px) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = pose.words.alpha;
-    const px = size(cell) * ratio;
     ctx.font = `640 ${px}px ${this.font}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
