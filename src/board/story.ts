@@ -117,6 +117,8 @@ const TICK = ["..........##", ".........###", "........###.", "##.....###..", "#
 /** The letter, closed or with its flap up and a checked page looking out. */
 function drawLetter(f: Frame, x: number, y: number, open: boolean) {
   if (!open) return envelope(f, x, y, LETTER_COLS, 17, 1);
+  // Both end on the same row, so that the open one does not come nearer to the words below.
+  y -= 2;
   envelope(f, x, y + 4, LETTER_COLS, 15, -1);
   f.rect(x + 3, y + 4, 20, 1, OFF);
   f.rect(x + 3, y, 1, 15, PAPER);
