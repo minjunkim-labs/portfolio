@@ -397,7 +397,12 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
       for (let i = 0; i < 2; i += 1) {
         await page.evaluate(() => scrollBy({ top: -33, behavior: "instant" }));
         await page.waitForTimeout(500);
-        await more.click({ trial: true, timeout: 2_000 });
+        // Not a trial click: that would scroll the link out from under the bar first.
+        const free = await more.evaluate((e) => {
+          const box = e.getBoundingClientRect();
+          return e.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+        });
+        expect(free, `${width} ${id} ${i}`).toBe(true);
       }
     }
     // Controls that grow under a bar that is already there send it away as well.
