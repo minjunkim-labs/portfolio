@@ -106,6 +106,8 @@ export class Checks {
   links: Links = "one";
   qr = 1;
   all: Check[] = [];
+  /** A check of this round ended well after the QR had changed. */
+  kept = false;
   private count = 0;
 
   /** Returns false when no connection is free. */
@@ -114,7 +116,7 @@ export class Checks {
     const lane = Array.from({ length: lanes }, (_, n) => n).find((n) => !this.all.some((c) => c.lane === n && c.state === "running"));
     if (lane === undefined) return false;
     // With none under way a new round begins, and the last change of the QR is history.
-    if (!this.running) for (const c of this.all) c.renewed = false;
+    if (!this.running) this.kept = false;
     this.all = this.all.filter((c) => c.lane !== lane);
     this.all.push({ id: (this.count += 1), lane, progress: 0, state: "running", renewed: false });
     return true;
@@ -138,7 +140,9 @@ export class Checks {
     for (const c of this.all) {
       if (c.state !== "running") continue;
       c.progress = Math.min(1, c.progress + seconds / CHECK_TAKES);
-      if (c.progress >= 1) c.state = "done";
+      if (c.progress < 1) continue;
+      c.state = "done";
+      this.kept ||= c.renewed;
     }
     return this.running > 0;
   }

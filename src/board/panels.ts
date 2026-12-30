@@ -110,7 +110,7 @@ function code(): Panel {
       if (last.state === "cut") return "QR이 바뀌면서, 진행 중이던 확인이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다.";
       if (running) return last.renewed ? "QR이 바뀌었지만, 먼저 시작한 확인은 기존 연결에서 계속됩니다." : `신분을 확인하는 중입니다${running > 1 ? `(${running}명)` : ""}. 끝나기 전에 QR을 바꿔 보세요.`;
       // Any of them, not only the last: one that began after the change says nothing about it.
-      return scene.checks.all.some((c) => c.state === "done" && c.renewed) ? "QR이 중간에 바뀌었지만, 신분 확인은 정상으로 끝났습니다. 확인마다 연결이 따로 있기 때문입니다." : "QR이 바뀌기 전에 확인이 끝났습니다.";
+      return scene.checks.kept ? "QR이 중간에 바뀌었지만, 신분 확인은 정상으로 끝났습니다. 확인마다 연결이 따로 있기 때문입니다." : "QR이 바뀌기 전에 확인이 끝났습니다.";
     },
     start: () => scene.restart(),
     // A check takes its time even with reduced motion, or the QR could never change in the middle of it.

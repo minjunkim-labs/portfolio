@@ -2,7 +2,13 @@
 import { COLS, COUNT, Frame, ON, PAPER, ROWS } from "./frame.ts";
 import type { Scene } from "./scenes.ts";
 
-type Dots = { cols: number; rows: number; caption: string; draw(f: Frame): void };
+type Dots = {
+  cols: number;
+  rows: number;
+  /** Only for a work without a scene of its own, whose page shows this picture. */
+  caption?: string;
+  draw(f: Frame): void;
+};
 
 /** Fills cells left to right, top to bottom, inside a block `w` wide. */
 function count(f: Frame, x: number, y: number, w: number, n: number, face: typeof ON | typeof PAPER = ON) {
@@ -22,7 +28,6 @@ export const dots: Record<string, Dots> = {
   startup: {
     cols: 22,
     rows: 13,
-    caption: "세 곳에서 온 요청이 실행 중인 작업 하나를 함께 씁니다.",
     draw(f) {
       for (const y of [0, 5, 10]) f.rect(0, y, 4, 3, PAPER);
       for (let i = 0; i < 6; i += 1) {
@@ -36,7 +41,6 @@ export const dots: Record<string, Dots> = {
   "ios-26-4": {
     cols: 22,
     rows: 13,
-    caption: "멈춘 시작 화면(왼쪽)과 고친 뒤 열린 화면입니다.",
     draw(f) {
       f.box(1, 0, 9, 13, PAPER);
       for (const [x, y] of [[5, 4], [7, 5], [7, 7], [5, 8], [3, 7], [3, 5]] as const) f.set(x, y, PAPER);
@@ -48,7 +52,6 @@ export const dots: Record<string, Dots> = {
   "web-deploy": {
     cols: 22,
     rows: 13,
-    caption: "두 파일의 무늬가 똑같을 때만 배포 성공입니다.",
     draw(f) {
       const pattern = ["##.#..##.", "#..##.#.#", ".#.#..##.", "###..#..#", "..#.###..", "#.##..#.#", ".#..#.##.", "##.#.#..#", ".#.##..#."];
       f.art(0, 2, pattern, ON);
@@ -60,7 +63,6 @@ export const dots: Record<string, Dots> = {
   "tbn-force-update": {
     cols: 22,
     rows: 13,
-    caption: "버전 조회가 실패해도 문은 열려 있습니다.",
     draw(f) {
       for (let i = 0; i < 4; i += 1) f.art(i * 5, 5, [".#.", "###", ".#.", "#.#"], i < 2 ? PAPER : ON);
       f.rect(9, 0, 1, 4, PAPER);
@@ -72,13 +74,11 @@ export const dots: Record<string, Dots> = {
   "queue-lab": {
     cols: 50,
     rows: 20,
-    caption: "디스크 하나가 접수한 작업 하나입니다. 1,000개가 모두 남았습니다.",
     draw: (f) => count(f, 0, 0, 50, 1000),
   },
   "sdk-flaky": {
     cols: COLS,
     rows: ROWS,
-    caption: "디스크 하나가 테스트 한 번입니다. 2,400번 중 빈 곳 15개가 실패입니다(자리는 임의).",
     draw(f) {
       count(f, 0, 0, COLS, COUNT);
       for (let i = 0; i < 15; i += 1) f.data[(i * 1607 + 311) % COUNT] = 0;

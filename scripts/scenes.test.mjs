@@ -236,6 +236,24 @@ test("신분증: 연결이 하나면 QR이 바뀔 때 끊기고, 확인마다 �
   assert.equal(checks.scan(), false);
 });
 
+test("신분증: 중간에 QR이 바뀐 확인이 끝난 사실은 뒤이은 스캔에 지워지지 않는다", () => {
+  const checks = new Checks();
+  checks.links = "each";
+  checks.scan();
+  checks.step(0.5);
+  checks.renew();
+  checks.scan();
+  checks.step(2.2);
+  assert.equal(checks.running, 1);
+  // It takes the place of the first one.
+  checks.scan();
+  while (checks.step(0.1));
+  assert.equal(checks.kept, true);
+  // A new round starts without it.
+  checks.scan();
+  assert.equal(checks.kept, false);
+});
+
 test("답변: 근거 점수가 기준에 닿을 때만 답한다", () => {
   assert.equal(answers(0.6, 0.6), true);
   assert.equal(answers(0.59, 0.6), false);

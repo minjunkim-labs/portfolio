@@ -183,13 +183,57 @@ test("바로 가기로 온 사례의 보드에 앞 사례의 그림이 남지 �
   }
 });
 
-test("앞 사례가 아직 보드에 있을 때 누르면 그 사례가 올라와 끝까지 움직인다", async ({ page }) => {
+test("메뉴의 작업으로 와도 보드에 두 그림이 섞이지 않는다", async ({ page }) => {
+  for (const [width, height] of [[820, 1180], [390, 844], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.evaluate(() => {
+      location.hash = "#work";
+    });
+    const board = async () => {
+      await page.waitForTimeout(1500);
+      return page.locator("#slot").screenshot();
+    };
+    const stopped = await board();
+    // A picture that is still turning changes with every few pixels.
+    await page.mouse.wheel(0, 16);
+    expect(stopped.equals(await board()), `${width}x${height}`).toBe(true);
+  }
+});
+
+test("첫 화면의 앱 이름을 가리키면 보드가 그 앱의 그림으로 바뀌고, 떠나면 돌아온다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/live/);
+  // The opening show ends on the name.
+  await page.waitForTimeout(5600);
+  const lit = () => page.evaluate(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
+    const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i + 1]! > 120) n += 1;
+    return n;
+  });
+  const seen = [await lit()];
+  for (const line of await page.locator("[data-picture]").all()) {
+    await line.hover();
+    await page.waitForTimeout(1200);
+    seen.push(await lit());
+  }
+  expect(new Set(seen).size, seen.join()).toBe(4);
+  await page.locator("#hero .button").first().hover();
+  await page.waitForTimeout(1200);
+  expect(Math.abs((await lit()) - seen[0]!) / seen[0]!).toBeLessThan(0.03);
+});
+
+// Where the case before is still on the board, and where the board has come halfway to the pressed one.
+for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 눌러도 그 사례만 올라와 끝까지 움직인다(${part})`, async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await scene(page, "tbn-app");
   await expect(page.locator("#tbn-app output")).toContainText("충북 방송이 나옵니다");
   const qr = page.locator("#qr-session");
-  await qr.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - innerHeight * 0.6));
+  await qr.evaluate((e, part) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - innerHeight * part), part);
   const at = await page.evaluate(() => scrollY);
   await qr.locator("input[value=each]").dispatchEvent("click");
   await expect(qr.locator("output")).toContainText("신분을 확인하는 중입니다");
@@ -209,6 +253,7 @@ test("앞 사례가 아직 보드에 있을 때 누르면 그 사례가 올라�
     for (let i = 0; i < data.length; i += 4) if (data[i]! > 200 && data[i + 1]! > 200) white += 1;
     return white / (data.length / 4);
   });
+  expect(await middle(), "before the scroll").toBeLessThan(0.02);
   for (let i = 0; i < 6; i += 1) {
     await page.mouse.wheel(0, 50);
     await page.waitForTimeout(500);
