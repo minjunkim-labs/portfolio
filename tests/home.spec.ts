@@ -434,12 +434,21 @@ test("길잡이의 경력을 누르면 첫해의 보드가 잘리거나 기울�
       const { data, width, height } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
       const seen = (x: number, y: number) => data[(y * width + x) * 4 + 3]! > 0;
       // The year is the highest thing that is lit. The green of the discs is far brighter than the board.
-      let top = height;
-      for (let y = 0; y < height && top === height; y += 1) for (let x = 0; x < width; x += 1) if (data[(y * width + x) * 4 + 1]! > 150) top = Math.min(top, y);
-      return { top: top / ratio, corners: [[2, 2], [width - 3, 2], [2, Math.floor(height / 2)], [width - 3, Math.floor(height / 2)]].map(([x, y]) => seen(x!, y!)), at: document.querySelector("#years")!.getBoundingClientRect().top };
+      let [top, bottom, edge] = [height, 0, 0];
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          if (data[(y * width + x) * 4 + 1]! <= 150) continue;
+          [top, bottom] = [Math.min(top, y), y];
+          if (x < 3 * ratio) edge += 1;
+        }
+      }
+      return { top: top / ratio, bottom: bottom / ratio, edge, words: document.querySelector("#years .now")!.getBoundingClientRect().top, corners: [[2, 2], [width - 3, 2], [2, Math.floor(height / 2)], [width - 3, Math.floor(height / 2)]].map(([x, y]) => seen(x!, y!)), at: document.querySelector("#years")!.getBoundingClientRect().top };
     });
     expect(Math.abs(box.at), `${width}x${height}`).toBeLessThan(2);
     expect(box.top, `${width}x${height}`).toBeGreaterThan(6);
+    // The year is whole on the left, and in a window without room beside the lines the words stand below them.
+    expect(box.edge, `${width}x${height}`).toBe(0);
+    if (width < 1440) expect(box.words, `${width}x${height}`).toBeGreaterThan(box.bottom);
     // On a tall window the board begins at its first month, so only a wide one shows whether it is still small or leaning.
     if (width === 1440) expect(box.corners).toEqual([true, true, true, true]);
   }

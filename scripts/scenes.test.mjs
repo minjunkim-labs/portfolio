@@ -45,9 +45,9 @@ test("넓은 보드의 그림과 봉투는 창이 보여 주는 열 안에 있�
 });
 
 test("정사각형에 가까운 창에서만 보드가 비켜서고, 글에는 닿지 않는다", () => {
-  // Width, size of a disc, and where the words end: 820x844, 1440x900, and a phone on its side.
-  assert.ok(805 / 2 + RIGHT * 15.05 > 805, "without the step the picture would be cut");
-  assert.ok(805 / 2 + RIGHT * 15.05 - aside(805, 15.05, 376) <= 805);
+  // Width, size of a disc, and where the words end: 768x800, 1440x900, and a phone on its side.
+  assert.ok(753 / 2 + RIGHT * 13.87 > 753, "without the step the picture would be cut");
+  assert.ok(753 / 2 + RIGHT * 13.87 - aside(753, 13.87, 360) <= 753);
   assert.equal(aside(1425, 24.2, 680), 0);
   assert.equal(aside(652, 16.3, 340), 0);
   for (const words of [300, 340, 380, 500]) {

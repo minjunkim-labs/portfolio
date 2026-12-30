@@ -202,7 +202,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .live .cue path + path { animation-delay: 0.18s; }
   @keyframes cue { 0%, 100% { opacity: 1; } 45% { opacity: 0.1; } }
   @media (max-aspect-ratio: 7/5) {
-    #hero .pin { grid-template-rows: minmax(0, max(72vw, 34rem)) auto; align-content: start; min-height: 44.4rem; }
+    /* 68vw is the height at which the board is still as wide as the window, so its picture stays whole. */
+    #hero .pin { grid-template-rows: minmax(0, max(68vw, 34rem)) auto; align-content: start; min-height: 44.4rem; }
     .live #hero .pin { top: min(0px, 100vh - 44.4rem); top: min(0px, 100svh - 44.4rem); }
     #hero-face .hero-fade { padding-bottom: 1.8rem; }
     /* The board may be a little higher than its place. The buttons lie on the page, not on the board. */

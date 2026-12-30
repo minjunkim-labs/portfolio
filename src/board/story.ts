@@ -111,7 +111,7 @@ export function drawYears(f: Frame, month: number, view: { left: number; small: 
   const { left, small, down = 0 } = view;
   const m = Math.min(MONTHS - 1, Math.max(0, Math.floor(month)));
   // On a phone the board passes under the window. The year and the lines keep the same distance from its edge.
-  const edge = small ? Math.ceil(left) + 1 : 0;
+  const edge = small ? Math.ceil(left - 1e-6) + 1 : 0;
   const year = START[0] + Math.floor((START[1] - 1 + m) / 12);
   if (small) f.text(edge, 2, String(year), ON);
   else f.text(FIRST, 1 + down, String(year), ON, 2);
