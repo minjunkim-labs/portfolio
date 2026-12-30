@@ -27,8 +27,7 @@ const { home, scene } = { home: work.home!, scene: work.scene! };
       </figure>
     )}
     <div>
-      <p class="role"><strong>맡은 일.</strong> {work.role}</p>
-      {home.fact && <p class="role"><strong>시험 결과.</strong> {home.fact}</p>}
+      <p class="role"><strong>한 일.</strong> {home.role}</p>
       <p><a class="more" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
     </div>
   </div>

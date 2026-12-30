@@ -24,6 +24,7 @@ const { scene } = work;
       <p class="where">{work.context}</p>
       <p>{work.background}</p>
       <p><strong>맡은 일.</strong> {work.role}</p>
+      {work.together && <p><strong>함께한 일.</strong> {work.together}</p>}
     </header>
     <div class="band">
       <Bench id={work.id} scene={stills[work.id] ?? dotsScene(work.id)}>

@@ -33,50 +33,75 @@ const MAP_X = 4;
 const MAP_Y = 1;
 const MAP_W = 23;
 const MAP_H = 38;
+/** The opening of the radio: every region lights up once, one after another. */
+const SWEEP = 1.3;
+const PLAYS = 3.1;
+export const regions = Object.keys(REGIONS) as Region[];
+
+/** `pick`: the visitor chooses a region. `here`: the app finds the region of the place where the listener is. */
+export type Tuning = "pick" | "here";
 export class MapScene implements Scene {
+  tuning: Tuning = "pick";
+  picked: Region = regions[0]!;
   rule: Rule = "near";
   me: readonly [number, number] = [6, 14];
   private clock = 0;
 
-  restart() {
-    this.clock = 0;
+  /** From the beginning. A choice of the visitor skips the opening. */
+  restart(opening = true) {
+    this.clock = this.tuning === "pick" && !opening ? SWEEP : 0;
+  }
+  /** Seconds since the chosen station was looked for. */
+  private get tuned() {
+    return this.tuning === "pick" ? this.clock - SWEEP : this.clock;
   }
   get home() {
-    return regionAt(...this.me)!;
+    return this.tuning === "pick" ? this.picked : regionAt(...this.me)!;
   }
   get station() {
-    return stationFor(...this.me, this.rule)!;
+    return this.tuning === "pick" ? this.picked : stationFor(...this.me, this.rule)!;
+  }
+  get opening() {
+    return this.tuned < 0;
   }
   get arrived() {
-    return this.clock > 0.9;
+    return this.tuned > 0.9;
   }
-  /** Moves the listener to the disc of the board that was pressed. Returns false for the sea. */
+  /** Moves the listener, or the choice, to the disc of the board that was pressed. Returns false for the sea. */
   go(x: number, y: number) {
     const at = [x - MAP_X, y - MAP_Y] as const;
-    if (!regionAt(...at)) return false;
-    this.me = at;
-    this.restart();
+    const region = regionAt(...at);
+    if (!region) return false;
+    if (this.tuning === "pick") this.picked = region;
+    else this.me = at;
+    this.restart(false);
     return true;
   }
   step(seconds: number) {
-    this.clock = Math.min(3.6, this.clock + seconds);
-    return this.clock < 3.6;
+    const end = this.tuning === "pick" ? SWEEP + PLAYS : PLAYS;
+    this.clock = Math.min(end, this.clock + seconds);
+    return this.clock < end;
   }
   draw(f: Frame) {
-    const [mx, my] = this.me;
-    const wave = this.clock * 34;
+    const picking = this.tuning === "pick";
+    const [mx, my] = picking ? REGIONS[this.picked].at : this.me;
+    const wave = this.tuned * 34;
+    const turn = Math.floor((this.clock / SWEEP) * regions.length);
     for (let y = 0; y < MAP_H; y += 1) {
       for (let x = 0; x < MAP_W; x += 1) {
         const real = regionAt(x, y);
         if (!real) continue;
-        const heard = stationFor(x, y, this.rule) === this.station && Math.hypot(x - mx, y - my) < wave;
-        f.set(MAP_X + x, MAP_Y + y, heard ? (real === this.station ? ON : ALERT) : PAPER);
+        const heard = this.opening ? regions.indexOf(real) === turn : (picking ? real : stationFor(x, y, this.rule)) === this.station && Math.hypot(x - mx, y - my) < wave;
+        f.set(MAP_X + x, MAP_Y + y, heard ? (real === this.station || this.opening ? ON : ALERT) : PAPER);
       }
     }
-    // The listener: a clear ring around one disc.
-    f.rect(MAP_X + mx - 1, MAP_Y + my - 1, 3, 3, OFF);
-    f.set(MAP_X + mx, MAP_Y + my, PAPER);
-    // The phone plays what the map found. The bars stop after a while.
+    // A small hole for each of the 13 stations. The listener is a clear ring around one disc.
+    if (picking) for (const key of regions) f.set(MAP_X + REGIONS[key].at[0], MAP_Y + REGIONS[key].at[1], OFF);
+    else {
+      f.rect(MAP_X + mx - 1, MAP_Y + my - 1, 3, 3, OFF);
+      f.set(MAP_X + mx, MAP_Y + my, PAPER);
+    }
+    // The phone plays what was chosen or found. The bars stop after a while.
     const wrong = this.home !== this.station;
     const [px, py] = [36, 5];
     f.box(px, py, 19, 30, PAPER);
@@ -84,17 +109,17 @@ export class MapScene implements Scene {
     const face = !this.arrived ? PAPER : wrong ? ALERT : ON;
     for (let i = 0; i < 5; i += 1) {
       const still = [4, 8, 11, 7, 5][i]!;
-      const height = !this.arrived ? 1 : this.clock >= 3.6 ? still : 3 + Math.round(Math.abs(Math.sin(this.clock * (4 + i * 0.7) + i)) * 9);
+      const height = !this.arrived ? 1 : this.tuned >= PLAYS ? still : 3 + Math.round(Math.abs(Math.sin(this.tuned * (4 + i * 0.7) + i)) * 9);
       f.rect(px + 3 + i * 3, py + 18 - height, 2, height, face);
     }
     f.rect(px + 3, py + 21, 14, 1, PAPER);
-    f.rect(px + 3, py + 21, Math.round((this.clock / 3.6) * 14), 1, face);
+    f.rect(px + 3, py + 21, Math.round((Math.max(0, this.tuned) / PLAYS) * 14), 1, face);
     f.rect(px + 7, py + 24, 2, 4, face);
     f.rect(px + 11, py + 24, 2, 4, face);
   }
 }
 
-// ---------------------------------------------------------------- 장병e음: a QR that changes while someone checks it
+// ---------------------------------------------------------------- 장병e음: issued in six steps, checked offline, and a QR that changes while someone checks it
 
 export type Links = "one" | "each";
 type Check = { id: number; lane: number; progress: number; state: "running" | "done" | "cut"; renewed: boolean };
@@ -216,6 +241,109 @@ export class QrScene implements Scene {
   }
 }
 
+/** How many steps the card takes to be issued. */
+export const STEPS = 6;
+const STEP_TAKES = 0.55;
+const ISSUED = STEPS * STEP_TAKES + 0.9;
+const CHECKED = 3.6;
+export type IdPart = "issue" | "offline" | "renew";
+/** A proof holds only as it was made: one changed value and the check fails. */
+export const proves = (changed: boolean) => !changed;
+
+export class IdScene implements Scene {
+  part: IdPart = "issue";
+  /** Someone changed one value of the proof. */
+  changed = false;
+  readonly live = new QrScene();
+  private clock = 0;
+
+  restart() {
+    this.clock = 0;
+    if (this.part === "renew") this.live.restart();
+  }
+  /** Steps of the issue that are behind. */
+  get steps() {
+    return Math.min(STEPS, Math.floor(this.clock / STEP_TAKES));
+  }
+  /** The offline check has ended. */
+  get checked() {
+    return this.clock >= 2.8;
+  }
+  step(seconds: number) {
+    if (this.part === "renew") return this.live.step(seconds);
+    const end = this.part === "issue" ? ISSUED : CHECKED;
+    this.clock = Math.min(end, this.clock + seconds);
+    return this.clock < end;
+  }
+  draw(f: Frame) {
+    if (this.part === "renew") return this.live.draw(f);
+    if (this.part === "issue") return this.drawIssue(f);
+    this.drawOffline(f);
+  }
+  /** The card grows with every step. */
+  private drawIssue(f: Frame) {
+    const [x, y, w, h] = [12, 2, 36, 25];
+    const { steps } = this;
+    const ready = steps >= STEPS;
+    f.box(x, y, w, h, ready ? ON : PAPER);
+    if (ready) f.box(x + 1, y + 1, w - 2, h - 2, ON);
+    const parts: (() => void)[] = [
+      () => {
+        f.rect(x + 7, y + 5, 5, 5, ON);
+        f.rect(x + 6, y + 6, 7, 3, ON);
+        f.rect(x + 5, y + 12, 9, 6, ON);
+        f.rect(x + 4, y + 13, 11, 5, ON);
+      },
+      () => f.rect(x + 19, y + 5, 13, 2, ON),
+      () => f.rect(x + 19, y + 9, 9, 2, PAPER),
+      () => f.rect(x + 19, y + 13, 11, 2, PAPER),
+      () => f.rect(x + 4, y + 21, 11, 1, PAPER),
+      () => f.art(x + 21, y + 16, CHECK, ON),
+    ];
+    for (const part of parts.slice(0, steps)) part();
+    // A band of light passes over the finished card.
+    const shine = (this.clock - STEPS * STEP_TAKES) * 70;
+    if (ready && this.clock < ISSUED) for (let r = 0; r < h; r += 1) for (let c = 0; c < 3; c += 1) {
+      const at = Math.round(shine - r / 2) + c;
+      if (at >= 0 && at < w) f.set(x + at, y + r, PAPER);
+    }
+    for (let i = 0; i < STEPS; i += 1) {
+      const left = 3 + i * 10;
+      f.box(left, 31, 6, 6, i < steps ? ON : PAPER);
+      if (i < steps) f.rect(left + 1, 32, 4, 4, ON);
+      if (i < STEPS - 1) f.rect(left + 6, 33, 4, 2, i < steps - 1 ? ON : OFF);
+      if (i < STEPS - 1 && i >= steps - 1) for (const c of [7, 9]) f.set(left + c, 34, PAPER);
+    }
+  }
+  /** The card turns into a proof, the proof into a QR, and the other phone checks it by itself. */
+  private drawOffline(f: Frame) {
+    const { clock } = this;
+    f.box(1, 1, 22, 11, PAPER);
+    f.rect(4, 4, 3, 2, ON);
+    f.rect(3, 7, 5, 2, ON);
+    f.rect(11, 4, 8, 1, PAPER);
+    f.rect(11, 7, 6, 1, PAPER);
+    // The proof falls into the code row by row.
+    const rows = Math.round(Math.min(1, Math.max(0, (clock - 0.3) / 1.2)) * 22);
+    const code = new Frame();
+    qr(code, 1, 16, 22, 5, ON);
+    for (let r = 0; r < rows; r += 1) for (let c = 0; c < 22; c += 1) f.set(1 + c, 16 + r, code.get(1 + c, 16 + r));
+    if (clock < 1.5) for (const c of [6, 11, 16]) f.rect(c, 12 + (Math.floor(clock * 14 + c) % 4), 1, 1, ON);
+    if (this.changed && rows >= 22) {
+      f.rect(12, 26, 5, 5, OFF);
+      f.rect(13, 27, 3, 3, ALERT);
+    }
+    // The other phone reads it.
+    const face = !this.checked ? PAPER : proves(this.changed) ? ON : ALERT;
+    f.box(38, 3, 20, 34, face);
+    f.rect(45, 5, 6, 1, face);
+    const reach = Math.round(Math.min(1, Math.max(0, (clock - 1.6) / 0.6)) * 13);
+    for (const y of [20, 27, 34]) for (let i = 0; i < reach; i += 2) f.set(25 + i, Math.round(y + ((20 - y) * i) / 13), face);
+    if (this.checked) f.art(proves(this.changed) ? 43 : 45, 16, proves(this.changed) ? CHECK : CROSS, face);
+    else if (clock > 1.8) f.rect(42, 10 + Math.round((clock - 1.8) * 18), 12, 1, ON);
+  }
+}
+
 // ---------------------------------------------------------------- answers from the FAQ, or a person
 
 /** How well the best FAQ entry fits each question of the picture, 0..1. Made up for the picture. */
@@ -224,8 +352,17 @@ export type Question = keyof typeof QUESTIONS;
 /** Below the line nothing is answered: the question goes to a person. */
 export const answers = (score: number, line: number) => score >= line;
 
+/** The record of the test: questions made from a sample FAQ. For the last three the FAQ had nothing. */
+export const EXAM = { all: 30, outside: 3 } as const;
+/** Their places among the 30 are made up for the picture. */
+const OUTSIDE = [8, 17, 25];
+const EXAM_STEP = 0.095;
+const EXAM_ENDS = EXAM.all * EXAM_STEP + 1;
+
 const PAGE_COLS = 3;
+export type AnswerPart = "line" | "exam";
 export class AnswerScene implements Scene {
+  part: AnswerPart = "line";
   question: Question = "known";
   /** 1..9, the line in tenths. */
   line = 6;
@@ -247,11 +384,39 @@ export class AnswerScene implements Scene {
   get over() {
     return this.clock > 2.2;
   }
+  /** Questions of the test that have reached their place. */
+  get tested() {
+    return Math.min(EXAM.all, Math.max(0, Math.floor((this.clock - 0.5) / EXAM_STEP)));
+  }
   step(seconds: number) {
-    this.clock = Math.min(3.4, this.clock + seconds);
-    return this.clock < 3.4;
+    const end = this.part === "exam" ? EXAM_ENDS : 3.4;
+    this.clock = Math.min(end, this.clock + seconds);
+    return this.clock < end;
+  }
+  /** Thirty questions go through the line. Those with their source go up, the others to a person. */
+  private drawExam(f: Frame) {
+    f.box(34, 1, 26, 23, PAPER);
+    f.rect(40, 29, 5, 4, PAPER);
+    f.rect(39, 30, 7, 2, PAPER);
+    f.rect(38, 34, 9, 5, PAPER);
+    f.rect(29, 3, 1, 34, PAPER);
+    let [found, passed] = [0, 0];
+    for (let i = 0; i < EXAM.all; i += 1) {
+      const outside = OUTSIDE.includes(i);
+      const from = [2 + (i % 5) * 4, 4 + Math.floor(i / 5) * 6] as const;
+      const to = outside ? ([48 + passed * 4, 34] as const) : ([36 + (found % 6) * 4, 3 + Math.floor(found / 6) * 4] as const);
+      if (outside) passed += 1;
+      else found += 1;
+      const t = Math.min(1, Math.max(0, (this.clock - i * EXAM_STEP) / 0.5));
+      const ease = t * t * (3 - 2 * t);
+      // Up to the line first, then to its place.
+      const [x, y] = t < 0.5 ? [from[0] + (28 - from[0]) * ease * 2, from[1] + (20 - from[1]) * ease * 2] : [28 + (to[0] - 28) * (ease * 2 - 1), 20 + (to[1] - 20) * (ease * 2 - 1)];
+      f.rect(Math.round(x), Math.round(y), 3, 3, t === 0 || outside ? PAPER : ON);
+      if (outside && t > 0) f.set(Math.round(x) + 1, Math.round(y) + 1, OFF);
+    }
   }
   draw(f: Frame) {
+    if (this.part === "exam") return this.drawExam(f);
     const { best } = QUESTIONS[this.question];
     // The FAQ on the left, read page by page.
     const reading = Math.floor(this.clock / 0.12);
@@ -289,14 +454,25 @@ export class AnswerScene implements Scene {
 
 // ---------------------------------------------------------------- MyD: one app, four things in it
 
-export const VERSIONS = 87;
-export const CHAPTERS = ["versions", "mix", "update", "image"] as const;
+/** The kinds of data that I connected, in the order of the pictures. */
+export const DATA = ["쇼핑", "건강검진", "진료기록", "금융"] as const;
+const ICONS = [
+  ["..####..", ".#....#.", "########", "########", "########", "########", "########", "########"],
+  [".##..##.", "########", "########", "########", ".######.", "..####..", "...##...", "........"],
+  [".######.", ".#....#.", ".#.##.#.", ".#....#.", ".#.##.#.", ".#....#.", ".#.##.#.", ".######."],
+  ["..####..", ".#....#.", "#..##..#", "#.#....#", "#....#.#", "#..##..#", ".#....#.", "..####.."],
+];
+/** The screens of the trade of data that I built. */
+export const SCREENS = 6;
+export const CHAPTERS = ["screens", "update", "image", "mix"] as const;
 export type Chapter = (typeof CHAPTERS)[number];
 /** The notice picture in discs of 3 MB, before and after. */
 export const PICTURE = Math.round(653 / 3);
 
 export class AppScene implements Scene {
-  chapter: Chapter = "versions";
+  chapter: Chapter = "screens";
+  /** One kind of data, or all four. */
+  source: number | null = null;
   clock = 0;
   private splash = Object.assign(new SplashScene(), { fixed: true });
 
@@ -309,17 +485,44 @@ export class AppScene implements Scene {
     if (this.chapter === "update") return this.splash.step(seconds);
     return this.clock < 3.6;
   }
-  get shipped() {
-    // From the first one on: the board and the text begin with the same number.
-    return Math.min(VERSIONS, Math.max(1, Math.round((this.clock / 2.6) * VERSIONS)));
+  /** Screens that are lit. They come one by one, after the data. */
+  get screens() {
+    return Math.min(SCREENS, Math.max(0, Math.floor((this.clock - 1.3) / 0.3)));
+  }
+  private drawScreens(f: Frame) {
+    ICONS.forEach((icon, i) => {
+      const on = this.source === null || this.source === i;
+      const y = 1 + i * 10;
+      f.art(1, y, icon, on ? ON : PAPER);
+      if (!on) return;
+      // It runs to the app, and the way stays.
+      const reach = Math.min(1, Math.max(0, (this.clock - (this.source === null ? i * 0.15 : 0)) / 0.8));
+      for (let c = 0; c < 10; c += 1) if (c / 10 < reach && (c % 2 === 0 || this.clock < 1.3)) f.set(10 + c, Math.round(y + 4 + ((19.5 - y - 4) * c) / 12), ON);
+    });
+    f.box(21, 2, 15, 36, PAPER);
+    f.rect(26, 4, 5, 1, PAPER);
+    ICONS.forEach((_, i) => {
+      const on = (this.source === null || this.source === i) && this.clock > 0.8 + (this.source === null ? i * 0.12 : 0);
+      f.rect(23, 7 + i * 7, 11, 5, on ? ON : OFF);
+      if (!on) f.box(23, 7 + i * 7, 11, 5, PAPER);
+    });
+    for (let i = 0; i < SCREENS; i += 1) {
+      const [x, y] = [40 + (i % 2) * 10, 1 + Math.floor(i / 2) * 13];
+      const on = i < this.screens;
+      f.box(x, y, 9, 12, on ? ON : PAPER);
+      if (!on) continue;
+      // Six different faces, so that they read as six screens.
+      if (i === 0) f.rect(x + 2, y + 2, 5, 4, ON);
+      if (i === 1) for (const r of [2, 4, 6, 8]) f.rect(x + 2, y + r, 5, 1, ON);
+      if (i === 2) f.rect(x + 2, y + 7, 5, 3, ON);
+      if (i === 3) f.art(x + 2, y + 4, ["....#", "#..##", "####.", ".##.."], ON);
+      if (i === 4) f.art(x + 2, y + 3, ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"], ON);
+      if (i === 5) for (const [c, r] of [[2, 2], [5, 2], [2, 6], [5, 6]] as const) f.rect(x + c, y + r, 2, 3, ON);
+    }
   }
   draw(f: Frame) {
     if (this.chapter === "update") return this.splash.draw(f);
-    if (this.chapter === "versions") {
-      f.text(19, 3, String(this.shipped).padStart(2, "0"), ON, 2);
-      for (let i = 0; i < this.shipped; i += 1) f.rect(2 + (i % 19) * 3, 22 + Math.floor(i / 19) * 3, 2, 2, i === VERSIONS - 1 ? PAPER : ON);
-      return;
-    }
+    if (this.chapter === "screens") return this.drawScreens(f);
     if (this.chapter === "image") {
       // Grows to its full size, then only the size of the screen is kept. An outline still tells how large it was.
       const full = Math.min(1, this.clock / 1.7);

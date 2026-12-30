@@ -2,6 +2,9 @@
 // One disc per month, so the overlaps between products are visible at a glance.
 import "./dots.css";
 import { MONTHS, monthsFrom, period, products } from "../data/career";
+
+/** `full` also tells what others did. */
+const { full } = Astro.props as { full?: boolean };
 ---
 
 <ol class="career">
@@ -19,6 +22,7 @@ import { MONTHS, monthsFrom, period, products } from "../data/career";
         </svg>
         <div class="text">
           <p>{p.body}</p>
+          {full && p.together && <p><strong>함께한 일.</strong> {p.together}</p>}
           {p.link && <p><a class="out" href={p.link.href}>{p.link.label}</a></p>}
         </div>
       </li>

@@ -1,6 +1,6 @@
 // The controls and the result text of every scene, by the id of its case. The home page and the page of a case share them.
-import { LANES, AnswerScene, AppScene, MapScene, QrScene, VERSIONS, type Chapter, type Links, type Question, type Rule } from "./live.ts";
-import { PLACES, REGIONS } from "./korea.ts";
+import { AnswerScene, AppScene, DATA, EXAM, IdScene, LANES, MapScene, regions, SCREENS, STEPS, type AnswerPart, type Chapter, type IdPart, type Links, type Question, type Rule, type Tuning } from "./live.ts";
+import { PLACES, REGIONS, type Region } from "./korea.ts";
 import { GateScene, HashScene, QueueScene, SessionsScene, SplashScene, TASK_AT, launch, type Scene } from "./scenes.ts";
 import { sha256, wireSiteCheck } from "./site.ts";
 import { OfferScene } from "./story.ts";
@@ -13,7 +13,7 @@ export type Host = {
 };
 export type Panel = {
   scene: Scene;
-  /** What the board shows, in words. Made from the state of the scene. Only the four records of MyD are fixed sentences. */
+  /** What the board shows, in words. Made from the state of the scene. Only the records of MyD are fixed sentences. */
   report?(): string;
   /** From the beginning, when it comes up for the first time. */
   start?(): void;
@@ -34,6 +34,12 @@ const choose = (root: HTMLElement, name: string, pick: (value: string) => void) 
 };
 // The browser may restore form values on reload, so scenes start from what the controls say.
 const chosen = (root: HTMLElement, name: string) => $<HTMLInputElement>(`input[name="${name}"]:checked`, root).value;
+/** The part of the case that is chosen. Only its own controls are there. */
+const part = (root: HTMLElement, name: string) => {
+  const value = chosen(root, name);
+  for (const group of root.querySelectorAll<HTMLElement>("[data-when]")) group.hidden = group.dataset.when !== value;
+  return value;
+};
 
 function offer(): Panel {
   const scene = new OfferScene();
@@ -68,6 +74,8 @@ function region(): Panel {
     scene,
     report() {
       const [real, heard] = [REGIONS[scene.home].name, REGIONS[scene.station].name];
+      if (scene.opening) return `${regions.length}개 지역을 차례로 켜는 중입니다.`;
+      if (scene.tuning === "pick") return scene.arrived ? `${heard} 방송이 나옵니다. 앱에서는 이렇게 ${regions.length}개 지역의 방송을 골라 듣습니다.` : `${heard} 방송을 켜는 중입니다.`;
       const where = spot();
       if (!scene.arrived) return "지금 있는 곳의 방송국을 찾는 중입니다.";
       if (scene.home === scene.station) return `${where ? `${where}에서` : `고른 곳은 ${real} 지역입니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. 맞게 골랐습니다.`;
@@ -76,58 +84,73 @@ function region(): Panel {
     start: () => scene.restart(),
     press(x, y) {
       if (!scene.go(x, y)) return false;
-      for (const input of root.querySelectorAll<HTMLInputElement>("input[name=place]")) input.checked = input.value === spot();
+      const [name, value] = scene.tuning === "pick" ? ["region", scene.picked] : ["place", spot()];
+      for (const input of root.querySelectorAll<HTMLInputElement>(`input[name=${name}]`)) input.checked = input.value === value;
       return true;
     },
     wire(element, host) {
       root = element;
       const read = () => {
+        scene.tuning = part(root, "radio-part") as Tuning;
+        scene.picked = chosen(root, "region") as Region;
         scene.rule = chosen(root, "rule") as Rule;
         const place = root.querySelector<HTMLInputElement>("input[name=place]:checked")?.value;
         if (place) scene.me = PLACES[place as keyof typeof PLACES];
       };
-      const start = () => {
+      for (const name of ["radio-part", "region", "rule", "place"]) choose(root, name, () => {
         read();
-        scene.restart();
+        // Only the first look and a return to the choice of regions show all of them once.
+        scene.restart(name === "radio-part");
         host.play();
-      };
-      choose(root, "rule", start);
-      choose(root, "place", start);
+      });
       read();
     },
   };
 }
 
-function code(): Panel {
-  const scene = new QrScene();
+function card(): Panel {
+  const scene = new IdScene();
+  const { live } = scene;
   let full = false;
   return {
     scene,
     report() {
-      const { last, running, links } = scene.checks;
+      if (scene.part === "issue") {
+        return scene.steps < STEPS ? `신분증을 발급하는 중입니다. ${STEPS}단계 중 ${scene.steps}단계를 마쳤습니다.` : `${STEPS}단계를 모두 마쳐 신분증이 발급됐습니다. 이제 이 신분증으로 신분을 확인할 수 있습니다.`;
+      }
+      if (scene.part === "offline") {
+        if (!scene.checked) return "신분증으로 증명을 만들어 QR에 담고, 상대 기기가 읽는 중입니다.";
+        return scene.changed ? "확인에 실패했습니다. 증명에서 값 하나만 달라져도 맞지 않습니다." : "맞는 신분증으로 확인했습니다. 상대 기기는 서버에 묻지 않고 QR에 담긴 증명만 봤습니다.";
+      }
+      const { last, running, links } = live.checks;
       if (full && running) return links === "one" ? "연결이 하나뿐이라, 지금 확인이 끝나야 다시 스캔할 수 있습니다." : `이 그림에서는 한 번에 ${LANES}명까지 확인합니다.`;
       if (!last) return "";
       if (last.state === "cut") return "QR이 바뀌면서, 진행 중이던 확인이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다.";
       if (running) return last.renewed ? "QR이 바뀌었지만, 먼저 시작한 확인은 기존 연결에서 계속됩니다." : `신분을 확인하는 중입니다${running > 1 ? `(${running}명)` : ""}. 끝나기 전에 QR을 바꿔 보세요.`;
       // Any of them, not only the last: one that began after the change says nothing about it.
-      return scene.checks.kept ? "QR이 중간에 바뀌었지만, 신분 확인은 정상으로 끝났습니다. 확인마다 연결이 따로 있기 때문입니다." : "QR이 바뀌기 전에 확인이 끝났습니다.";
+      return live.checks.kept ? "QR이 중간에 바뀌었지만, 신분 확인은 정상으로 끝났습니다. 확인마다 연결이 따로 있기 때문입니다." : "QR이 바뀌기 전에 확인이 끝났습니다.";
     },
     start: () => scene.restart(),
     // A check takes its time even with reduced motion, or the QR could never change in the middle of it.
-    chapter: () => (scene.checks.running ? `${scene.checks.qr}/${scene.checks.running}` : ""),
+    chapter: () => (scene.part === "renew" && live.checks.running ? `${live.checks.qr}/${live.checks.running}` : ""),
     wire(root, host) {
       const act = (run: () => void) => () => {
         full = false;
         run();
         host.play();
       };
-      const read = () => (scene.checks.links = chosen(root, "links") as Links);
-      choose(root, "links", act(() => {
+      const read = () => {
+        scene.part = part(root, "id-part") as IdPart;
+        scene.changed = chosen(root, "proof") === "changed";
+        live.checks.links = chosen(root, "links") as Links;
+      };
+      for (const name of ["id-part", "proof", "links"]) choose(root, name, act(() => {
         read();
         scene.restart();
       }));
-      $("[data-act=scan]", root).addEventListener("click", act(() => (full = !scene.scan())));
-      $("[data-act=renew]", root).addEventListener("click", act(() => scene.renew()));
+      $("[data-act=issue]", root).addEventListener("click", act(() => scene.restart()));
+      $("[data-act=scan]", root).addEventListener("click", act(() => (full = !live.scan())));
+      $("[data-act=renew]", root).addEventListener("click", act(() => live.renew()));
       read();
     },
   };
@@ -137,7 +160,12 @@ function reply(): Panel {
   const scene = new AnswerScene();
   return {
     scene,
+    counts: true,
     report() {
+      if (scene.part === "exam") {
+        const { all, outside } = EXAM;
+        return scene.tested < all ? `시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `시험 질문 ${all}개에서 모두 기대한 검색 결과가 나왔고, 그중 FAQ에 없는 질문 ${outside}개에는 답하지 않았습니다.`;
+      }
       if (!scene.over) return "문의에 맞는 근거를 FAQ에서 찾는 중입니다.";
       const { question, answered } = scene;
       if (answered && question === "unknown") return "FAQ에 거의 없는 내용인데도 답이 나갑니다. 기준이 너무 낮습니다.";
@@ -149,15 +177,19 @@ function reply(): Panel {
     wire(root, host) {
       const range = $<HTMLInputElement>("input[type=range]", root);
       const read = () => {
+        scene.part = part(root, "ai-part") as AnswerPart;
         scene.question = chosen(root, "question") as Question;
         scene.line = Number(range.value);
         range.setAttribute("aria-valuetext", `9단계 중 ${range.value}단계`);
       };
-      choose(root, "question", () => {
+      const start = () => {
         read();
         scene.restart();
         host.play();
-      });
+      };
+      choose(root, "ai-part", start);
+      choose(root, "question", start);
+      $("[data-act=exam]", root).addEventListener("click", start);
       range.addEventListener("input", () => {
         read();
         scene.finish();
@@ -172,7 +204,11 @@ function app(): Panel {
   const scene = new AppScene();
   const texts: Record<Chapter, () => string> = {
     mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 함께 있습니다. 홈에서 뒤로 가기를 밀면 화면이 멈추던 문제는, 돌아갈 화면이 있을 때만 허용하게 고쳤습니다.",
-    versions: () => (scene.shipped < VERSIONS ? `${scene.shipped}번째 버전을 출시했습니다.` : `2022년 6월부터 팀에서 iOS ${VERSIONS}개 버전을 출시했습니다. 심사 제출은 대부분 제가 했습니다.`),
+    screens: () => {
+      const data = scene.source === null ? DATA.join(", ") : DATA[scene.source]!;
+      if (scene.screens < SCREENS) return `${data} 데이터를 앱에 연결하는 중입니다.`;
+      return `${data} 데이터를 앱에 연결했습니다. 데이터 거래 개편에서는 핵심 화면 ${SCREENS}개를 만들어 서버 API와 연결했습니다.`;
+    },
     update: () => "새 iOS가 나온 뒤 실기기로 점검하다가 앱이 시작 화면에서 멈추는 것을 발견했습니다. 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다.",
     image: () => "테스트 중에 공지 이미지 한 장이 계산상 653MB로 풀려, 앱이 종료되는 것을 발견했습니다. 화면 크기에 맞춰 줄여서 풀게 고쳤고, 계산상 약 3MB가 됐습니다.",
   };
@@ -181,8 +217,12 @@ function app(): Panel {
     report: () => texts[scene.chapter](),
     start: () => scene.restart(),
     wire(root, host) {
-      const read = () => (scene.chapter = chosen(root, "chapter") as Chapter);
-      choose(root, "chapter", () => {
+      const read = () => {
+        scene.chapter = part(root, "chapter") as Chapter;
+        const data = Number(chosen(root, "data"));
+        scene.source = data < 0 ? null : data;
+      };
+      for (const name of ["chapter", "data"]) choose(root, name, () => {
         read();
         scene.restart();
         host.play();
@@ -374,7 +414,7 @@ function sessions(): Panel {
 export const panels: Record<string, () => Panel> = {
   offer,
   "tbn-app": region,
-  "qr-session": code,
+  "qr-session": card,
   "cs-answer": reply,
   "myd-app": app,
   "ios-26-4": splash,

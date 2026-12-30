@@ -1,6 +1,8 @@
 /* The controls of the scenes and what they answer. */
 .controls { display: grid; gap: 1.1rem; margin-top: 0.4rem; }
-.controls[hidden] { display: none; }
+.controls [data-when] { display: grid; gap: 1.1rem; }
+.controls .buttons[data-when] { display: flex; }
+.controls[hidden], .controls [data-when][hidden] { display: none; }
 .act, .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .controls output { display: block; min-height: 5.2em; padding-left: 1rem; border-left: 4px solid var(--text); font-weight: 640; font-variant-numeric: tabular-nums; white-space: pre-line; }
 .controls output span { display: inline-block; white-space: nowrap; }

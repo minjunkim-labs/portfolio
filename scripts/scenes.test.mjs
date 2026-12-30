@@ -7,7 +7,7 @@ import { BUILT, SERVED } from "../src/board/hash.ts";
 import { ALERT, COLS, COUNT, Frame, OFF, ON } from "../src/board/frame.ts";
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 import { PLACES, REGIONS } from "../src/board/korea.ts";
-import { answers, AnswerScene, AppScene, Checks, LANES, MapScene, QrScene, stationFor } from "../src/board/live.ts";
+import { answers, AnswerScene, AppScene, Checks, EXAM, IdScene, LANES, MapScene, proves, QrScene, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
 import { drawYears, FIRST, heroScenes, OfferScene, yearsScene } from "../src/board/story.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
 import { LISTED, MAIN, works } from "../src/data/works.ts";
@@ -178,7 +178,7 @@ test("테스트 2,400번: 고치기 전은 15번, 고친 뒤는 0번 실패한�
 });
 
 test("저절로 움직이는 장면은 5초 안에 멈춘다", () => {
-  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), new MapScene(), new QrScene(), new AnswerScene(), new AppScene()]) {
+  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), new MapScene(), Object.assign(new MapScene(), { tuning: "here" }), new QrScene(), new IdScene(), Object.assign(new IdScene(), { part: "offline" }), new AnswerScene(), Object.assign(new AnswerScene(), { part: "exam" }), new AppScene()]) {
     let seconds = 0;
     // On the page of a work the scene starts while the picture is still turning up.
     const wait = (TURN_UP * STARTS) / 1000;
@@ -217,6 +217,64 @@ test("라디오: 천안에서는 가까운 방송국과 사는 지역이 다르�
   assert.notEqual(name("천안", "border"), "충북");
   for (const place of Object.keys(PLACES)) assert.ok(stationFor(...PLACES[place], "border"));
   assert.equal(Object.keys(REGIONS).length, 13);
+});
+
+test("라디오: 13개 지역을 어느 것을 골라도 그 지역의 방송만 켜진다", () => {
+  assert.equal(regions.length, 13);
+  const scene = new MapScene();
+  const lit = regions.map((region) => {
+    scene.picked = region;
+    scene.restart(false);
+    settle(scene);
+    assert.equal(scene.station, region);
+    const frame = new Frame();
+    scene.draw(frame);
+    assert.equal(count(frame, ALERT), 0);
+    return count(frame, ON);
+  });
+  assert.ok(Math.min(...lit) > 60);
+});
+
+test("신분증: 6단계를 거쳐 발급되고, 값이 바뀐 증명은 통과하지 못한다", () => {
+  const scene = new IdScene();
+  assert.equal(scene.steps, 0);
+  settle(scene);
+  assert.equal(scene.steps, STEPS);
+  assert.equal(proves(false), true);
+  assert.equal(proves(true), false);
+  scene.part = "offline";
+  for (const changed of [false, true]) {
+    scene.changed = changed;
+    scene.restart();
+    settle(scene);
+    const frame = new Frame();
+    scene.draw(frame);
+    assert.equal(count(frame, ALERT) > 0, changed);
+  }
+});
+
+test("답변: 시험 질문의 그림에서 27개는 근거를 찾은 쪽에, 3개는 사람 쪽에 있다", () => {
+  const scene = Object.assign(new AnswerScene(), { part: "exam" });
+  settle(scene);
+  assert.equal(scene.tested, EXAM.all);
+  const frame = new Frame();
+  scene.draw(frame);
+  assert.equal(count(frame, ON), (EXAM.all - EXAM.outside) * 9);
+});
+
+test("MyD: 화면 6개가 모두 켜지고, 데이터를 하나만 고르면 그것만 켜진다", () => {
+  const scene = new AppScene();
+  const icons = (source) => {
+    scene.source = source;
+    scene.restart();
+    settle(scene);
+    assert.equal(scene.screens, SCREENS);
+    const frame = new Frame();
+    scene.draw(frame);
+    return [0, 1, 2, 3].filter((i) => Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => frame.get(1 + c, 1 + i * 10 + r))).flat().includes(ON));
+  };
+  assert.deepEqual(icons(null), [0, 1, 2, 3]);
+  assert.deepEqual(icons(2), [2]);
 });
 
 test("신분증: 연결이 하나면 QR이 바뀔 때 끊기고, 확인마다 따로면 끝까지 간다", () => {
