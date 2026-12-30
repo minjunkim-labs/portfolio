@@ -119,6 +119,19 @@ test("보드에서 장면 다섯 개의 조작이 결과 글로 이어진다", a
   expect(errors).toEqual([]);
 });
 
+test("보드가 넘어오기 전에 누른 것도 그대로 이어진다", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/live/);
+  // Pressed without scrolling there first: the scenes are not on the board yet.
+  await page.locator("#queue-lab").getByRole("button", { name: "작업 하나를 3번 끊어 보기" }).dispatchEvent("click");
+  await page.locator("#sdk-flaky").getByRole("button", { name: "고친 뒤 2,400번" }).dispatchEvent("click");
+  const sessions = await scene(page, "sdk-flaky");
+  await expect(sessions.output).toContainText("2,400번 실행, 실패 0번");
+  const queue = await scene(page, "queue-lab");
+  await expect(queue.output).toContainText("전달 3번을 다 써서 실패 큐로 갔습니다", { timeout: 25_000 });
+});
+});
+
 test("움직임 줄이기에서는 보드 대신 멈춘 그림이 나오고 조작은 그대로 된다", async ({ page }) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: "reduce" });

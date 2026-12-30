@@ -103,6 +103,8 @@ const refresh = (i: number) => say(i, report[i]!());
 
 /** Scenes the visitor changed and that are still running. A screen reader hears only how they end. */
 const touched = new Set<number>();
+/** The scenes that have begun, by coming up on the board or by a press before that. */
+const begun = new Set<number>();
 const settled = (i: number) => {
   if (touched.delete(i)) $("[data-done]", panel(i)).textContent = report[i]!();
 };
@@ -122,6 +124,7 @@ function redraw(i: number) {
 /** Runs scene `i` from its current state, on the big board or in its own picture. */
 function play(i: number) {
   touched.add(i);
+  begun.add(i);
   if (stage) {
     stage.play();
     refresh(i);
@@ -276,7 +279,6 @@ const root = document.documentElement;
 const canvas = $<HTMLCanvasElement>("#board");
 if (!calm) {
   root.classList.add("live");
-  const seen = new Set<number>();
   stage = mountStage({
     canvas,
     hero: $("#hero"),
@@ -287,9 +289,9 @@ if (!calm) {
     mail: $("#mail"),
     scenes,
     onScene(i) {
-      // A scene starts over the first time it comes up; later visits keep what the visitor left.
-      if (!seen.has(i)) {
-        seen.add(i);
+      // A scene starts over the first time it comes up. Later visits keep what the visitor left, and so does a press that came first.
+      if (!begun.has(i)) {
+        begun.add(i);
         if (i === 0) splash.restart();
         if (i === 1) gate.restart();
         if (i === 3) queue.restart();
