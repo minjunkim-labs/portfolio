@@ -108,7 +108,12 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
     rail.classList.toggle("tucked", down);
     // Nobody is scrolling any more: what can be pressed comes first.
     clearTimeout(resting);
-    if (!down) resting = window.setTimeout(() => covers() && rail.classList.add("tucked"), REST);
+    if (!down) resting = window.setTimeout(() => {
+      if (!covers()) return;
+      // As if the page went down: only a look upwards brings it back.
+      [turned, down] = [scrollY, true];
+      rail.classList.add("tucked");
+    }, REST);
     const between = hero.getBoundingClientRect().bottom < innerHeight * 0.6 && contact.getBoundingClientRect().top > innerHeight * 0.7;
     rail.classList.toggle("on", between);
     rail.inert = !between;

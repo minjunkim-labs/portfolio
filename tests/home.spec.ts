@@ -327,16 +327,21 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
     await page.goto("/");
     await scene(page, "qr-session");
     const rail = page.locator("#rail");
+    await expect(rail).toHaveClass(/tucked/);
     for (const id of ["cs-answer", "tbn-app", "myd-app"]) {
       await page.mouse.wheel(0, -160);
       await expect(rail).toBeInViewport({ ratio: 1 });
       await rail.locator(`a[href="#${id}"]`).click();
       await expect(rail).not.toBeInViewport();
-      const hidden = await page.locator(`#${id} .choice label`).evaluateAll((labels) => labels.filter((label) => {
-        const box = label.getBoundingClientRect();
-        const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-        return y < innerHeight && !label.contains(document.elementFromPoint(x, y));
-      }).map((label) => label.textContent));
+      const { seen, hidden } = await page.locator(`#${id} .choice label`).evaluateAll((labels) => {
+        const middle = (label: Element) => {
+          const box = label.getBoundingClientRect();
+          return [box.left + box.width / 2, box.top + box.height / 2] as const;
+        };
+        const seen = labels.filter((label) => middle(label)[1] < innerHeight);
+        return { seen: seen.length, hidden: seen.filter((label) => !label.contains(document.elementFromPoint(...middle(label)))).map((label) => label.textContent) };
+      });
+      expect(seen, `${width}x${height} ${id}`).toBeGreaterThan(0);
       expect(hidden, `${width}x${height} ${id}`).toEqual([]);
     }
     // Back in view after a look upwards, it does not stay on a control.
@@ -346,6 +351,9 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
     await over(10);
     await expect(rail).toBeInViewport({ ratio: 1 });
     await expect(rail).not.toBeInViewport({ timeout: 6000 });
+    await page.mouse.wheel(0, 6);
+    await page.waitForTimeout(500);
+    await expect(rail).not.toBeInViewport();
   }
 });
 
