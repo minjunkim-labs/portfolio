@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DESIGN_PATH, loadDesign, parseDesign, toCss } from "../design.mjs";
 import { designErrors, ratio, sourceFiles } from "./design-check.mjs";
+import { fontErrors, readFont } from "./font.mjs";
 import { ogHtml, ogIsCurrent } from "./og.mjs";
 
 const design = loadDesign();
@@ -18,9 +19,9 @@ test("명암비 계산이 WCAG 기준값과 같다", () => {
 });
 
 test("읽기 어려운 색으로 바꾸면 어느 화면의 무엇인지 알려 준다", () => {
-  const tokens = new Map(design.tokens).set("--accent", { ...design.tokens.get("--accent"), light: "#85ced1" });
+  const tokens = new Map(design.tokens).set("--muted", { ...design.tokens.get("--muted"), light: "#4f9599" });
   const errors = designErrors({ ...design, tokens }, files);
-  assert.ok(errors.some((e) => e.includes("밝은 화면에서 --bg와 --accent")), errors.join("\n"));
+  assert.ok(errors.some((e) => e.includes("밝은 화면에서 --muted와 --bg")), errors.join("\n"));
   assert.ok(!errors.some((e) => e.includes("어두운")));
 });
 
@@ -44,7 +45,7 @@ for (const css of [
   "a { border-top-left-radius: 8px; }",
   "a { border-radius: var(--radius) 8px; }",
   "a { color: var(--accnt); }",
-  "a { --accent: red; }",
+  "a { --brand: red; }",
   "a { color: var(--text, red); }",
   "@media print { a:hover { color: red; } }",
 ]) {
@@ -83,8 +84,8 @@ test("색이 아닌 값이나 없는 이름을 대비 줄에 쓰면 실패한다
 
 test("읽지 못하는 줄과 빈 표는 건너뛰지 않고 멈춘다", () => {
   const md = readFileSync(DESIGN_PATH, "utf8");
-  assert.throws(() => parseDesign(md.replace("| `--accent` | `--bg` | 3 |", "| --accent | --bg | 3 |")), /첫 칸은/);
-  const row = "| `--accent` | `--bg` | 3 |";
+  assert.throws(() => parseDesign(md.replace("| `--disc-alert` | `--disc-off` | 3 |", "| --disc-alert | --disc-off | 3 |")), /첫 칸은/);
+  const row = "| `--disc-alert` | `--disc-off` | 3 |";
   assert.throws(() => parseDesign(md.replace(row, row.slice(2))), /표의 줄은/);
   assert.throws(() => parseDesign(md.replace(row, `\n${row}`)), /표의 줄은/);
   assert.throws(() => parseDesign(md.replace(/(## 대비[\s\S]*?)\|.*\|\n(\| ---)/, "$1$2")), /둘째 줄은/);
@@ -92,17 +93,29 @@ test("읽지 못하는 줄과 빈 표는 건너뛰지 않고 멈춘다", () => {
 });
 
 test("공유 이미지는 제목이나 쓰는 색이 바뀌면 달라진다", () => {
-  const page = "<h1>제목</h1>";
+  const page = '<p class="motto">제목</p>';
   const before = ogHtml(design, page);
-  assert.notEqual(ogHtml(design, "<h1>새 제목</h1>"), before);
-  const tokens = new Map(design.tokens).set("--bg", { light: "#fff3d6", dark: "#000000", line: 1 });
+  assert.notEqual(ogHtml(design, '<p class="motto">새 제목</p>'), before);
+  const tokens = new Map(design.tokens).set("--board", { light: "#fff3d6", dark: "#000000", line: 1 });
   assert.notEqual(ogHtml({ ...design, tokens }, page), before);
   assert.ok(ogIsCurrent());
+});
+
+test("글꼴 파일에 없는 글자와 원래 이름을 알려 준다", () => {
+  const font = readFont();
+  assert.ok(font.names.some((n) => n.text === "Minjun Sans"));
+  assert.deepEqual(fontErrors(font, "김민준"), []);
+  assert.match(fontErrors(font, "김鷹").join("\n"), /없는 글자가 있다\(鷹\)/);
+  assert.match(fontErrors({ ...font, names: [{ id: 1, text: "Pretendard Variable" }] }, "김").join("\n"), /Pretendard가 남아/);
 });
 
 test("쓰지 않는 값을 알려 준다", () => {
   const tokens = new Map(design.tokens).set("--old", { light: "#000000", dark: "#000000", line: 1 });
   assert.match(designErrors({ ...design, tokens }, files).join("\n"), /--old을 쓰는 곳이 없다/);
+});
+
+test("작업이 쓰는 바탕이 표에 없으면 알려 준다", () => {
+  assert.match(designErrors(design, [...files, ["src/data/x.ts", 'tone: "gold"']]).join("\n"), /--tone-gold은 DESIGN\.md에 없다/);
 });
 
 test("표의 색 오타는 줄 번호와 함께 멈춘다", () => {
@@ -112,6 +125,8 @@ test("표의 색 오타는 줄 번호와 함께 멈춘다", () => {
 
 test("CSS에 두 화면의 값이 모두 들어간다", () => {
   const css = toCss(design);
-  assert.match(css, /--accent: #0b6b70;/);
-  assert.match(css, /prefers-color-scheme: dark[\s\S]*--accent: #85ced1;/);
+  assert.match(css, /--bg: #85ced1;/);
+  assert.match(css, /prefers-color-scheme: dark[\s\S]*--bg: #12292c;/);
+  assert.match(css, /\[data-tone="tbn"\] \{ --bg: var\(--tone-tbn\); --bg-hover: var\(--tone-tbn-hover\); \}/);
+  assert.doesNotMatch(css, /data-tone="tbn-hover"/);
 });

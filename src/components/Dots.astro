@@ -1,0 +1,25 @@
+---
+// A small still picture made of discs. When it scrolls into view its columns turn over from left to right.
+import "./dots.css";
+import { dots } from "../board/dots";
+import { Frame, OFF, ON } from "../board/frame";
+
+const { id } = Astro.props as { id: string };
+const { cols, rows, draw } = dots[id]!;
+const frame = new Frame(cols, rows);
+draw(frame);
+const all = Array.from({ length: rows }, (_, y) => `M0 ${y}h${cols - 1 + 0.01}`).join("");
+const columns = Array.from({ length: cols }, (_, x) => {
+  const d = { on: "", soft: "" };
+  for (let y = 0; y < rows; y += 1) {
+    const face = frame.get(x, y);
+    if (face !== OFF) d[face === ON ? "on" : "soft"] += `M${x} ${y}h.01`;
+  }
+  return d;
+});
+---
+
+<svg class="dots" data-dots viewBox={`-0.5 -0.5 ${cols} ${rows}`} aria-hidden="true">
+  <path class="rest" d={all}></path>
+  {columns.map((c) => <>{c.soft && <path class="soft turn" d={c.soft}></path>}{c.on && <path class="turn" d={c.on}></path>}</>)}
+</svg>

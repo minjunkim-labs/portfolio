@@ -1,0 +1,54 @@
+/* The controls of the scenes and what they answer. */
+.controls { display: grid; gap: 1.1rem; margin-top: 0.4rem; }
+.controls [data-when] { display: grid; gap: 1.1rem; }
+.controls .buttons[data-when] { display: flex; }
+.controls[hidden], .controls [data-when][hidden] { display: none; }
+.act, .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.controls output { display: block; min-height: 5.2em; padding-left: 1rem; border-left: 4px solid var(--text); font-weight: 640; font-variant-numeric: tabular-nums; white-space: pre-line; }
+.controls output span { display: inline-block; white-space: nowrap; }
+/* Room for the longest answer, so nothing below moves. */
+.controls[data-for="myd-app"] output { min-height: 6.9em; }
+.controls[data-for="web-deploy"] output, .controls[data-for="sdk-flaky"] output { min-height: 3.5em; }
+.controls[data-for="queue-lab"] output { min-height: 8.6em; }
+@media (max-width: 29.99rem) {
+  .controls[data-for="myd-app"] output { min-height: 8.6em; }
+  .controls[data-for="queue-lab"] output { min-height: 10.3em; }
+}
+
+.choice, .group { border: 0; min-width: 0; }
+.choice legend, .group legend, .range > span:first-child, .file > span { display: block; margin-bottom: 0.45rem; padding: 0; font-size: var(--fs-small); font-weight: 640; }
+.choice div { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 2px solid var(--text); border-radius: var(--radius); }
+.choice.pairs div { display: inline-grid; grid-template-columns: repeat(2, auto); }
+.choice.cells div { display: inline-grid; grid-template-columns: repeat(7, minmax(0, 4.2rem)); }
+.choice.cells span { padding-inline: 0.2rem; }
+.choice label { position: relative; flex: 1 1 auto; cursor: pointer; }
+.choice input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.choice span { transition: color 0.2s, background-color 0.2s; display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.4rem 1rem; font-size: var(--fs-small); font-weight: 580; }
+.choice label:hover input:not(:checked) + span { background: var(--bg-hover); }
+.choice input:checked + span { color: var(--bg); background: var(--text); }
+.choice input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 4px; }
+.range { display: block; max-width: 30rem; }
+.range input { appearance: none; display: block; width: 100%; height: 2.75rem; margin: 0; background: transparent; cursor: pointer; }
+.range input::-webkit-slider-runnable-track { height: 4px; background: var(--text); border-radius: var(--radius-disc); }
+.range input::-moz-range-track { height: 4px; background: var(--text); border-radius: var(--radius-disc); }
+.range input::-webkit-slider-thumb { appearance: none; width: 1.9rem; height: 1.9rem; margin-top: calc(2px - 0.95rem); background: var(--text); border: 5px solid var(--bg); box-shadow: 0 0 0 3px var(--text); border-radius: var(--radius-disc); }
+.range input::-moz-range-thumb { width: 1.3rem; height: 1.3rem; background: var(--text); border: 5px solid var(--bg); box-shadow: 0 0 0 3px var(--text); border-radius: var(--radius-disc); }
+.ends { display: flex; justify-content: space-between; font-size: var(--fs-small); color: var(--muted); }
+.file { display: block; max-width: 30rem; }
+.file code, .file input { display: block; width: 100%; min-height: 2.9rem; padding: 0.55rem 0.8rem; font-family: var(--font-mono); font-size: var(--fs-body); line-height: 1.5; border-radius: var(--radius); }
+.file code { border: 2px solid var(--text); }
+.file input { color: var(--on-board); background: var(--board); border: 2px solid var(--board); }
+.site { font-size: var(--fs-small); }
+.site:empty { display: none; }
+
+/* The chosen mark slides to its new place. Browsers without anchors just fill the chosen part. */
+@supports (anchor-scope: --chosen) {
+  .choice div { position: relative; anchor-scope: --chosen; isolation: isolate; }
+  .choice label:has(:checked) { anchor-name: --chosen; }
+  .choice div::before {
+    content: ""; position: absolute; z-index: -1; position-anchor: --chosen; background: var(--text);
+    top: anchor(top); left: anchor(left); right: anchor(right); bottom: anchor(bottom);
+    transition: top 0.26s cubic-bezier(0.2, 0.7, 0.2, 1), left 0.26s cubic-bezier(0.2, 0.7, 0.2, 1), right 0.26s cubic-bezier(0.2, 0.7, 0.2, 1), bottom 0.26s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .choice input:checked + span { background: none; }
+}

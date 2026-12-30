@@ -1,0 +1,34 @@
+---
+// One case beside the board. Its controls need scripts and stay hidden without them.
+import Controls from "./Controls.astro";
+import Still from "./Still.astro";
+import { stills } from "../board/still";
+import { works } from "../data/works";
+
+interface Props {
+  id: string;
+}
+const work = works.find((w) => w.id === Astro.props.id)!;
+const { home, scene } = { home: work.home!, scene: work.scene! };
+---
+
+<article class="scene" id={work.id} data-block data-tone={work.tone} aria-labelledby={`${work.id}-title`}>
+  <h2 id={`${work.id}-title`}>{home.title}</h2>
+  <p class="where">{work.context}</p>
+  <p class="lead">{home.lead}</p>
+  <Still scene={stills[work.id]!} />
+  <Controls id={work.id} />
+  <p class="note">{scene.key && <><strong>보드 보는 법.</strong> {scene.key} </>}{scene.note}</p>
+  <div class:list={["mine", { product: work.shot }]}>
+    {work.shot && (
+      <figure>
+        <img src={work.shot.src} width={work.shot.width} height={work.shot.height} alt={work.shot.alt} loading="lazy" decoding="async" />
+        <figcaption>App Store <br />공개 화면</figcaption>
+      </figure>
+    )}
+    <div>
+      <p class="role"><strong>한 일.</strong> {home.role}</p>
+      <p><a class="more" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
+    </div>
+  </div>
+</article>

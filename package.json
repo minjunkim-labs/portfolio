@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "astro dev",
     "check": "node scripts/design-check.mjs && astro check",
-    "test": "node --test scripts/design-check.test.mjs && playwright test",
+    "test": "node --test scripts/design-check.test.mjs scripts/scenes.test.mjs && playwright test",
     "build": "astro build",
     "preview": "astro build && wrangler dev",
     "deploy:dry-run": "astro build && wrangler deploy --dry-run",

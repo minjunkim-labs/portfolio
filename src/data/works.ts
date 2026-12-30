@@ -1,200 +1,334 @@
 // Every fact below comes from the private career canon (canon/00_경력정본.md).
 // Keep each claim's condition (period, "계산상", status) when editing.
-/** One box of a flow: a short label and at most about two lines. */
-export type Step = { label: string; text: string };
-/** `steps` run in order. `branches` are the possible endings when the result depends on the case. */
-export type Flow = { steps: Step[]; branches?: Step[] };
 export type Shot = { src: string; width: number; height: number; alt: string; caption: string };
+
+/** How the parts work together: the steps in a row, the part that does each of them below, and the questions of the design with my answers. */
+export type Plan = {
+  note: string;
+  /** `ask`: the numbers of the questions that belong here. */
+  steps: { name: string; detail: string; ask?: number[] }[];
+  /** From which step on, and over how many. There are four steps (Plan.astro). */
+  parts: { name: string; detail: string; from: number; over: number }[];
+  asks: { question: string; answer: string }[];
+};
 
 export type Work = {
   id: string;
-  tags: string[];
+  /** The background of its product (--tone-* in DESIGN.md). Without one it stays aqua. */
+  tone?: string;
   title: string;
   context: string;
   background: string;
-  featured?: { role: string; summary: string; flow: Flow; shot?: Shot };
+  /** One line for the list on the home page. */
+  summary: string;
+  /** What I did, and how: with an AI coding agent or by hand. */
+  role: string;
+  /** What others did, so that the words above are not read as all of it. On the page of the work only. */
+  together?: string;
+  /** The words beside the board on the home page, for the main cases. */
+  home?: {
+    title: string;
+    /** Two or three sentences and what to try. The controls come right after them. The rest of the story is on the page of the work. */
+    lead: string;
+    /** What I made, decided and solved, shorter than on the page of the work. */
+    role: string;
+  };
+  /** Set for the works that have a scene on the board. */
+  scene?: { /** What the marks on the board mean. */ key?: string; note: string };
+  shot?: Shot;
   problem: string;
   turn: string;
   result: string;
+  /** What else I did there, apart from the one problem above. */
+  more?: { title: string; body: string };
   note?: string;
   link?: { href: string; label: string };
+  plan?: Plan;
 };
+
+/** The cases on the home page, the widest responsibility first. */
+export const MAIN = ["tbn-app", "qr-session", "cs-answer", "myd-app"];
+/** The works in the list below them: each one a different kind of work. The first is shown large.
+    All others are folded: the two repairs that the case of MyD already shows, the SDK that was never delivered, and personal projects. */
+export const LISTED = ["web-deploy", "sdk-flaky", "tbn-force-update", "ci-disk", "repo-office"];
 
 export const works: Work[] = [
   {
-    id: "ios-26-4",
-    tags: ["모바일"],
-    title: "iOS 26.4 업데이트 직후 멈춘 스플래시",
-    context: "MyD · iOS · 2026",
+    id: "tbn-app",
+    tone: "tbn",
+    title: "13개 지역의 방송을 듣는 tbn교통방송 앱",
+    context: "tbn교통방송, React Native, 2025.09 – 2026.10",
     background:
-      "MyD는 데이터를 기업에 제공하고 포인트를 받는 iOS 앱입니다(Swift 앱에 Flutter·React Native 모듈이 섞인 구조). 저는 2022년 6월부터 이 앱에서 iOS 기능 개발, 심사·배포, 운영을 했습니다.",
-    featured: {
-      role: "iOS 기능 개발, 심사·배포, 운영",
-      summary: "OS 업데이트로 멈춘 앱을 실기기 점검에서 발견했고, 제출 8시간 만에 패치를 배포했습니다.",
-      flow: {
-        steps: [
-          { label: "문제", text: "iOS 26.4에서 앱이 스플래시에 멈춤" },
-          { label: "원인", text: "첫 네트워크 확인이 화면 시작보다 늦게 와서 초기화를 건너뜀" },
-          { label: "조치", text: "확인이 온 뒤 초기화를 다시 실행" },
-          { label: "결과", text: "긴급 심사 제출 8시간 만에 배포" },
-        ],
-      },
-      shot: {
-        src: "/shots/myd-finance.webp",
-        width: 432,
-        height: 705,
-        alt: "MyD 앱의 금융 마이데이터 화면. 은행·카드, 증권, 보험 항목이 카드로 나뉘어 있다.",
-        caption: "MyD · App Store 공개 화면",
-      },
+      "tbn교통방송은 13개 지역의 FM 라이브 방송을 듣는 앱입니다. 도로교통공단이 발주해 React Native로 다시 만들었고, 저는 공동 개발 중 주력 개발자였습니다.",
+    summary: "공동 개발 중 주력 개발자로 만들고, 서명과 심사를 맡아 iOS·Android에 정식 출시했습니다.",
+    role: "공동 개발 중 주력 개발자로 방송 재생, 편성표, 교통 제보, 푸시를 함께 개발하고 앱 쪽 본인인증·로그인을 만들었습니다. 앱 서명과 스토어 심사도 맡았습니다.",
+    together: "방송, 편성, 교통 제보, 푸시의 일부는 동료가 먼저 만든 기능을 이어받았습니다. 서버는 다른 개발자가 맡았습니다.",
+    home: {
+      title: "13개 지역의 교통방송 앱을 다시 만들어 출시했습니다",
+      lead: "공동 개발 중 주력 개발자로 방송 재생, 편성표, 교통 제보, 푸시를 함께 개발했고, 앱 쪽 로그인을 만들었습니다. 앱 서명과 스토어 심사까지 맡아 2026년 5월 iOS와 Android에 정식 출시했습니다. 지역을 골라 방송을 켜 보세요.",
+      role: "현재 위치로 지역을 찾는 코드를 직접 작성해 기본 방송국, 지역 알림, 제보 전화에 연결했습니다. 강제 업데이트는 버전 조회가 실패해도 앱이 열리게 설계했고, 코드는 AI 코딩 에이전트로 작성했습니다. 발주처와의 요구사항·일정 조율은 PM을 돕다가, PM이 빠진 뒤 전담했습니다.",
     },
-    problem:
-      "iOS 26.4가 나오자 앱이 스플래시에서 멈췄습니다. OS 업데이트 뒤에는 실기기로 앱을 점검하는 습관이 있었고, 그 점검에서 발견했습니다.",
+    scene: {
+      note: "고르는 규칙을 옮긴 시뮬레이션입니다. 주황색은 방송이 잘못 나오는 지역이고, 지도와 방송국 위치는 어림잡아 그렸습니다.",
+    },
+    problem: "앱은 현재 위치에서 직선거리로 가장 가까운 방송국을 골랐습니다. 그래서 경계에 있는 지역을 잘못 판정했습니다. 천안에서 앱을 켜면 충북 방송이 나왔습니다.",
     turn:
-      "원인은 네트워크 상태를 확인하는 타이밍이었습니다. iOS 26.4에서는 첫 NWPathMonitor callback이 스플래시의 SwiftUI .task보다 늦게 와서, 연결 확인 전에 초기화를 건너뛰고 다시 실행하지 않았습니다.",
+      "좌표를 시도 행정구역 경계로 판정하는 코드를 직접 작성했습니다. 판정 결과는 기본 방송국, 지역 알림, 제보 전화 지역에 연결했습니다. 로그인 상태를 유지하는 코드도 고쳤습니다. 동시에 나간 요청마다 토큰을 따로 갱신하던 것을 공유 갱신 큐 하나로 묶고, 갱신이 실패하면 기다리던 요청을 한꺼번에 실패 처리했습니다.",
     result:
-      "첫 callback 뒤에 다시 실행되도록 .task(id:)로 바꾸고, 긴급 심사로 제출 8시간 만에 패치를 배포했습니다. 뒤따른 회귀(iOS 18의 검정 화면, 로컬 서버 포트 충돌)는 3.3.18·3.3.19 버전에서 고쳤고, 네트워크 경우 6가지를 기준으로 확인했습니다.",
+      "2026년 5월 28일 iOS·Android에 정식 출시했습니다. 지역 판정은 Jest 회귀 테스트로 고정했습니다. 홈 이모티콘은 SVG에서 PNG로 바꿔, 화면이 만드는 네이티브 뷰를 1,500여 개에서 16개로 줄였습니다. 출시 뒤에는 강제 업데이트를 더했습니다(처리 방식은 제가 설계했고, 코드는 AI 코딩 에이전트로 작성했습니다).",
+    more: {
+      title: "이 앱에서 맡은 다른 일",
+      body: "발주처와의 요구사항·일정 조율은 PM을 돕다가, PM이 빠진 뒤 전담했습니다. 앱 쪽 KMC 본인인증을 가입, 아이디 찾기, 비밀번호 찾기, 세션 만료의 네 흐름에 적용했고, Apple 로그인을 네이티브 모듈로 바꿨습니다.",
+    },
+    note: "네이티브 뷰 수는 실측이 아니라, SVG가 도형마다 뷰를 1개 만드는 구조로 계산한 값입니다.",
+    shot: {
+      src: "/shots/tbn-traffic.webp",
+      width: 456,
+      height: 998,
+      alt: "tbn 앱의 실시간 교통정보 화면. 지도 위에 제보가 표시되고 아래에 방송 재생 막대가 있다.",
+      caption: "tbn · App Store 공개 화면",
+    },
+    link: { href: "https://apps.apple.com/kr/app/id969867489", label: "App Store에서 보기" },
   },
   {
-    id: "tbn-force-update",
-    tags: ["모바일"],
-    title: "버전 조회가 실패해도 앱이 열리게 설계한 강제 업데이트",
-    context: "tbn교통방송 · React Native · 2026",
-    background:
-      "tbn교통방송은 13개 지역의 FM 라이브 방송을 듣는 앱으로, 도로교통공단이 발주해 React Native로 다시 만들었습니다. 저는 공동 개발 중 주력 개발자였고 앱 서명과 스토어 심사를 직접 해 2026년 5월 28일 iOS·Android에 정식 출시했습니다.",
-    featured: {
-      role: "공동 개발의 주력 개발자. 조회 실패 처리 방식과 권한 요청 순서를 설계, 코드는 AI 코딩 에이전트로 작성",
-      summary: "최소 버전보다 낮다고 확인될 때만 막고, 조회가 실패하면 앱을 엽니다.",
-      flow: {
-        steps: [{ label: "앱 시작", text: "최소 버전을 조회해 현재 버전과 비교" }],
-        branches: [
-          { label: "조회 실패", text: "앱을 열고 다음 실행에서 다시 확인" },
-          { label: "버전 충분", text: "앱을 엶" },
-          { label: "버전 낮음", text: "진입을 막고 스토어로 보냄" },
-        ],
-      },
-      shot: {
-        src: "/shots/tbn-traffic.webp",
-        width: 456,
-        height: 998,
-        alt: "tbn 앱의 실시간 교통정보 화면. 지도 위에 제보가 표시되고 아래에 방송 재생 막대가 있다.",
-        caption: "tbn · App Store 공개 화면",
-      },
+    id: "qr-session",
+    tone: "id",
+    title: "장병e음 앱의 모바일 신분증",
+    context: "장병e음 모바일 신분증, iOS·Android, 2024.11 – 2025.11",
+    background: "국방부 장병체감형 원스톱 서비스 플랫폼 구축사업으로 만든 장병e음 앱에는 모바일 신분증이 들어 있습니다. 저는 회사 신분증 솔루션의 iOS 코드를 직접 만들어 이 앱에 통합했습니다.",
+    summary: "신분증의 iOS 코드를 직접 만들어 통합하고, QR이 바뀌어도 신분 확인이 끊기지 않게 했습니다.",
+    role:
+      "신분증 발급, 온라인·오프라인 확인, 앱 잠금, 화면 캡처 방지를 iOS로 개발했습니다. QR 문제는 Android에서 발견해 원인을 찾고 고쳤으며, 같은 구조를 iOS에 반영할 때는 AI 코딩 에이전트를 썼습니다.",
+    together: "Android의 핵심 흐름은 다른 개발자가 만들었고, 저는 기능 단위로 보완했습니다.",
+    home: {
+      title: "국방부 앱의 모바일 신분증을 iOS로 만들었습니다",
+      lead: "신분증을 발급하는 6단계와, 오프라인에서도 QR로 신분을 확인하는 기능을 iOS로 직접 만들었습니다. 회사 신분증 솔루션에 들어간 이 코드를 장병e음 앱에 통합했습니다. 발급부터 확인까지 차례로 해 보세요.",
+      role: "온라인 확인, 앱 잠금, 화면 캡처 방지, 무효화와 재발급도 개발했습니다. QR이 30초마다 바뀔 때 신분 확인이 끊기던 문제는 Android에서 찾아 고쳤고, 같은 구조를 AI 코딩 에이전트로 iOS에도 반영했습니다.",
     },
-    problem:
-      "출시 뒤 강제 업데이트를 추가했습니다. 앱이 시작할 때 최소 버전을 조회해 현재 버전과 비교하는데, 조회가 실패할 때도 앱을 막으면 조회 장애 하나로 모든 사용자가 앱을 열 수 없게 됩니다.",
-    turn:
-      "'조회 실패'와 '업데이트 필요'를 나눴습니다. 조회(시간 제한 3초)가 실패하면 들어가게 하고(fail-open) 다음 실행에서 다시 확인합니다. 실패 때도 막는 방식은 조회 장애가 전체 차단이 되므로 쓰지 않았습니다. 마지막 정책을 캐시하는 방식은 캐시 수명과 풀린 차단까지 다뤄야 해 1차 범위에서 뺐습니다. 권한 요청은 판정 뒤로 옮겼습니다. iOS에서 한 번만 띄울 수 있는 권한 요청을 스토어로 떠날 사용자에게 쓰지 않으려는 순서입니다.",
+    scene: {
+      note: "순서와 규칙을 옮긴 시뮬레이션이고, 시간은 줄였습니다. 신분증과 QR은 모양만 흉내 냈습니다.",
+    },
+    plan: {
+      note: "온라인으로 신분을 확인하는 과정만 그렸습니다.",
+      steps: [
+        { name: "QR 보여 주기", detail: "30초마다 갱신", ask: [1] },
+        { name: "QR 대기", detail: "제한 시간 45초", ask: [2] },
+        { name: "증명 제출", detail: "제한 시간 30초" },
+        { name: "검증", detail: "제한 시간 15초", ask: [3] },
+      ],
+      parts: [
+        { name: "신분증 앱", detail: "신분을 확인받을 QR을 보여 줍니다", from: 1, over: 1 },
+        { name: "WebSocket 세션", detail: "거래마다 세션을 하나씩 둡니다", from: 2, over: 3 },
+      ],
+      asks: [
+        { question: "QR이 바뀌면 진행 중이던 확인은 어떻게 되나?", answer: "거래 ID마다 세션을 나눠, 먼저 시작한 확인이 자기 세션에서 이어지게 했습니다." },
+        { question: "거래 ID를 받기 전에는 무엇으로 구분하나?", answer: "임시 ID로 시작하고, 실제 거래 ID를 받으면 교체합니다." },
+        { question: "끝나지 않은 연결은 언제 정리하나?", answer: "만료된 연결은 45초가 지나면 정리합니다. QR이 유효한 30초에 검증하는 15초를 더한 시간입니다." },
+      ],
+    },
+    problem: "신분증을 보여 주는 QR은 30초마다 갱신됩니다. 이때 진행 중이던 검증이 끊겼습니다.",
+    turn: "WebSocket 세션이 하나뿐인 구조가 원인이었습니다. 그래서 거래 ID별로 세션을 나눴습니다. 단계마다 제한 시간도 정했습니다.",
     result:
-      "2026년 6월에 서버를 고치지 않고 앱과 Firebase Remote Config로 추가해 iOS 2.1.1·Android 4.1.1부터 적용했습니다. 최소 버전보다 낮다고 확인될 때만 진입을 막고 스토어로 보내며, 판정 로직은 단위 테스트로 고정했습니다. fail-open 방식과 판정 뒤 권한 요청 순서는 제가 설계했고, 코드는 AI 코딩 에이전트로 작성했습니다.",
-    note: "조회가 실패해도 앱이 막히지 않는 것은 설계 의도이고, 실제 조회 실패 횟수는 재지 않았습니다. 5월 28일 출시본에는 이 기능이 없어 업데이트를 강제할 수 없습니다.",
-    link: { href: "https://minjunkim-dev.github.io/writing/react-native-force-update-fail-open/", label: "글 보기" },
+      "QR이 바뀌어도 앞서 시작한 검증은 자기 세션에서 이어집니다. 같은 구조를 iOS에도 반영했습니다.",
+    more: {
+      title: "모바일 신분증에서 맡은 다른 일",
+      body: "직접 만든 모바일 신분증 모듈(DID·VC 발급 6단계)을 Swift·SwiftUI 앱에 통합하고, 온라인 검증과 QR 기반 오프라인 검증(영지식 증명 Groth16)을 구현했습니다. 앱 잠금, 화면 캡처 방지, 무효화·재발급 기능도 개발했습니다. 보안 SDK 2종을 통합하고 보안 취약점(CWE) 점검에 대응했습니다.",
+    },
+    link: { href: "https://apps.apple.com/kr/app/id6744992032", label: "App Store에서 보기" },
+  },
+  {
+    id: "cs-answer",
+    tone: "ai",
+    title: "FAQ에서 근거를 찾아 답하는 고객 문의 서버",
+    context: "MyD 고객 문의 자동 답변, 개발 2026.06 – 2026.07, 운영 2026.10까지",
+    background: "MyD 앱의 고객 문의에 FAQ를 근거로 답하는 사내 서버(RAG)입니다. 이 서버를 맡아 실제 운영에 연결했습니다.",
+    summary: "FAQ를 근거로 답하고, 근거가 기준보다 약하면 사람에게 넘기는 AI 답변 서버를 운영에 연결했습니다.",
+    role: "근거가 약하면 답하지 않고 운영자에게 넘긴다는 조건을 제가 정하고, 구현 결과를 검증했습니다. 구현은 AI 코딩 에이전트 위주로 했습니다.",
+    home: {
+      title: "FAQ에 근거가 있을 때만 AI가 답하게 했습니다",
+      lead: "MyD 앱의 고객 문의에 AI가 답하는 사내 서버를 맡아 실제 운영에 연결했습니다. AI는 FAQ에서 찾은 근거가 기준보다 약하면 답하지 않고 사람에게 넘깁니다. 그 기준을 정해 보고, 시험 질문 30개의 결과도 확인해 보세요.",
+      role: "저는 에이전트가 지킬 조건을 정하고 결과를 검증했고, 구현은 AI 코딩 에이전트 위주로 했습니다. 답할 수 있는 문의에는 Jira 댓글로 답하고, 나머지는 Slack으로 운영자에게 넘깁니다.",
+    },
+    scene: {
+      note: "판단 규칙을 옮긴 시뮬레이션이고, 문의와 점수, 기준은 예시입니다. 시험 결과의 수는 실제 기록이고, 놓인 순서는 임의입니다.",
+    },
+    plan: {
+      note: "문의 하나가 처리되는 과정입니다.",
+      steps: [
+        { name: "문의 접수", detail: "MyD 고객 문의" },
+        { name: "근거 찾기", detail: "FAQ에서 검색", ask: [1] },
+        { name: "기준과 비교", detail: "근거가 충분한지 판단", ask: [2] },
+        { name: "답변 또는 전달", detail: "둘 중 하나만", ask: [3] },
+      ],
+      parts: [
+        { name: "답변 서버", detail: "문의를 받아 AI가 답할지 정하는 사내 서버입니다", from: 1, over: 3 },
+        { name: "Jira 또는 Slack", detail: "답은 Jira 댓글로 달고, 넘기는 문의는 Slack으로 보냅니다", from: 4, over: 1 },
+      ],
+      asks: [
+        { question: "AI는 무엇을 근거로 답하나?", answer: "FAQ에서 문의에 맞는 내용을 찾고, 그 내용을 근거로 답을 씁니다." },
+        { question: "답할지 넘길지는 어떻게 정하나?", answer: "근거 점수가 기준 이상이면 답하고, 기준보다 낮으면 넘깁니다. 기준을 낮추면 틀린 답이 나갈 수 있고, 높이면 답할 수 있는 문의까지 사람이 맡게 됩니다." },
+        { question: "답하지 않은 문의는 누가 맡나?", answer: "AI는 답하지 않고, 운영자가 이어받습니다." },
+      ],
+    },
+    problem: "근거가 약한데도 AI가 답하면 틀린 답이 고객에게 갑니다. 그래서 모르는 문의에는 답하지 않게 만들어야 했습니다.",
+    turn: "FAQ에서 찾은 근거가 기준보다 약하면 답하지 않고 운영자에게 넘기게 했습니다.",
+    result: "샘플 FAQ로 만든 시험 질문 30개에서 모두 기대한 검색 결과가 나왔고, 그중 FAQ에 없는 질문 3개에는 답하지 않았습니다. 2026년 6~7월에 개발해 실제 운영에 연결했고, 2026년 10월까지 운영했습니다.",
+  },
+  {
+    id: "myd-app",
+    tone: "myd",
+    title: "4년 4개월 동안 개발하고 운영한 MyD 앱",
+    context: "MyD, iOS, 2022.06 – 2026.10",
+    background: "MyD는 데이터를 기업에 제공하고 포인트를 받는 앱이고, Swift 앱에 Flutter와 React Native 모듈이 섞여 있습니다. 2022년 6월부터 iOS 기능 개발, 데이터·인증 연동, 심사·배포, 운영을 맡았습니다.",
+    summary: "4년 4개월 동안 iOS 기능 개발, 데이터·인증 연동, 심사·배포, 운영을 맡았습니다.",
+    role:
+      "데이터 거래 개편의 핵심 화면 6개와 서버 API 연동, 쇼핑·건강검진·진료기록·금융 데이터 연동을 개발했습니다. iOS 26.4에서 앱이 시작 화면에 멈춘 문제와 큰 공지 이미지가 앱을 종료시킨 문제는 제가 발견해 수정 코드를 직접 작성했습니다. 공지 이미지 문제의 원인은 AI 코딩 에이전트가 찾았습니다.",
+    home: {
+      title: "데이터 지갑 앱의 iOS 기능을 4년 넘게 만들었습니다",
+      lead: "MyD는 데이터를 기업에 제공하고 포인트를 받는 앱입니다. 저는 쇼핑, 건강검진, 진료기록, 금융 데이터를 연동하고, 데이터 거래 개편의 핵심 화면 6개를 개발했습니다. 데이터를 하나씩 연결해 보세요.",
+      role: "iOS 26.4에서 앱이 멈춘 문제는 실기기 점검에서 발견했고, 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다. 4년 4개월 동안 iOS 기능 개발, 심사, 배포, 운영을 맡았습니다. 팀에서 출시한 87개 버전의 심사 제출은 대부분 제가 했습니다.",
+    },
+    scene: {
+      note: "있었던 일을 옮긴 그림이고, 실제 화면이 아닙니다. 이미지의 메모리는 모두 계산값입니다.",
+    },
+    problem: "한 앱 안에 Swift, Flutter, React Native 화면이 함께 있으면 화면을 오갈 때 문제가 생기기 쉽습니다. 이 앱에서는 홈에서 뒤로 가기 스와이프를 하면 화면과 터치가 멈췄습니다.",
+    turn:
+      "제스처 설정이 항상 허용을 반환하는 것이 원인이었습니다. 돌아갈 화면이 있을 때만 허용하고, Flutter 화면에서 돌아오면 설정을 복원하게 했습니다.",
+    result:
+      "돌아갈 화면이 없으면 스와이프를 받지 않습니다. 같은 문제가 다시 생기지 않도록 허용 조건을 회귀 테스트 3개로 고정했습니다.",
+    more: {
+      title: "4년 4개월의 출시와 운영",
+      body: "2022년 6월 이후 팀에서 iOS 87개 버전을 출시했고, 심사 제출은 대부분 제가 했습니다. 2026년 7~9월 iOS 앱 전체의 crash-free 세션 비율은 99.8%였습니다(Crashlytics 기준). iOS 26.4가 나온 뒤 앱이 시작 화면에서 멈춘 문제는 실기기 점검에서 발견했고, 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다. 같은 이름의 배포 인증서 2개 때문에 서명이 실패하던 것은 인증서 지문을 고정해 해결했고, 내부 테스트용 TestFlight 업로드는 Fastlane과 GitLab CI로 구성했습니다.",
+    },
+    shot: {
+      src: "/shots/myd-finance.webp",
+      width: 432,
+      height: 705,
+      alt: "MyD 앱의 금융 마이데이터 화면. 은행·카드, 증권, 보험 항목이 카드로 나뉘어 있다.",
+      caption: "MyD · App Store 공개 화면",
+    },
+    link: { href: "https://apps.apple.com/kr/app/id1576612543", label: "App Store에서 보기" },
+  },
+  {
+    id: "ios-26-4",
+    tone: "myd",
+    title: "iOS 26.4 업데이트 뒤 시작 화면에서 멈춘 앱",
+    context: "MyD, iOS, 2026",
+    background: "MyD는 데이터를 기업에 제공하고 포인트를 받는 iOS 앱입니다(Swift 앱에 Flutter·React Native 모듈이 섞인 구조). 2022년 6월부터 이 앱의 iOS 기능 개발, 심사·배포, 운영을 맡았습니다.",
+    summary: "OS 업데이트로 멈춘 앱을 실기기 점검에서 발견하고, 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다.",
+    role: "발견, 수정 코드 작성, 긴급 심사 제출과 배포를 제가 했습니다.",
+    scene: {
+      note: "앱을 켜는 순서만 옮긴 시뮬레이션입니다. 시간 눈금은 실제 측정값이 아닙니다.",
+    },
+    shot: {
+      src: "/shots/myd-finance.webp",
+      width: 432,
+      height: 705,
+      alt: "MyD 앱의 금융 마이데이터 화면. 은행·카드, 증권, 보험 항목이 카드로 나뉘어 있다.",
+      caption: "MyD · App Store 공개 화면",
+    },
+    problem: "iOS 26.4가 나온 뒤 앱이 스플래시에서 멈췄습니다. OS가 업데이트되면 실기기로 앱을 점검하는데, 그 점검에서 발견했습니다.",
+    turn:
+      "원인은 네트워크 상태를 확인하는 시점이었습니다. iOS 26.4에서는 첫 NWPathMonitor callback이 스플래시의 SwiftUI .task보다 늦게 왔습니다. 그래서 앱은 연결을 확인하기 전에 초기화를 건너뛰었고, 신호가 온 뒤에도 다시 실행하지 않았습니다.",
+    result:
+      "첫 callback이 온 뒤에 다시 실행되도록 .task(id:)로 바꾸고, 긴급 심사에 제출한 지 8시간 만에 고친 버전을 배포했습니다. 뒤따른 회귀(iOS 18의 검정 화면, 로컬 서버 포트 충돌)는 3.3.18·3.3.19 버전에서 고쳤고, 네트워크 상황 6가지를 기준으로 확인했습니다.",
   },
   {
     id: "imageio",
-    tags: ["모바일"],
-    title: "공지 이미지 한 장이 앱을 종료시킬 때",
-    context: "MyD · iOS · 2026",
-    background:
-      "MyD iOS 앱의 공지 팝업 화면에서 있었던 일입니다. 이 앱에서 제가 한 일은 iOS 기능 개발, 심사·배포, 운영입니다.",
-    problem:
-      "공지 팝업의 9432×17328px 이미지를 원본 크기로 디코딩하면 계산상 약 653MB가 되어, 앱이 강제 종료(SIGKILL)됐습니다. 테스트 중에 제가 발견했습니다.",
-    turn:
-      "원인은 AI 코딩 에이전트가 찾았습니다. 이미지를 화면에 맞게 줄여서 디코딩하면 됩니다. ImageIO 썸네일 다운샘플러로 긴 변을 화면 너비×배율 픽셀로 제한하고, 원본 캐시를 껐습니다.",
+    tone: "myd",
+    title: "앱을 종료시킨 공지 이미지 한 장",
+    context: "MyD, iOS, 2026",
+    background: "MyD iOS 앱의 공지 팝업에서 있었던 일입니다. 저는 이 앱에서 iOS 기능 개발, 심사·배포, 운영을 맡았습니다.",
+    summary: "계산상 653MB로 풀리던 공지 이미지를 화면에 맞게 줄여 약 3MB로 디코딩하게 고쳤습니다(모두 계산값).",
+    role: "문제는 제가 발견했습니다. 원인은 AI 코딩 에이전트가 찾았고, 수정 코드는 제가 직접 작성했습니다.",
+    problem: "공지 팝업의 9432×17328px 이미지를 원본 크기로 디코딩하면 계산상 약 653MB가 되어, 앱이 강제 종료(SIGKILL)됐습니다. 테스트 중에 발견했습니다.",
+    turn: "이미지를 화면에 맞게 줄여서 디코딩하게 고쳤습니다. ImageIO 썸네일 다운샘플러로 긴 변을 화면 너비×배율 픽셀로 제한하고, 원본 캐시를 껐습니다.",
     result:
       "393pt·3배율 기기에서 계산상 642×1179, 약 3MB로 디코딩합니다. 정상·nil·손상 데이터 등 테스트 6개를 붙이고, 로딩 상태 갱신을 메인 액터로 고정했습니다.",
     note: "수정 뒤 메모리 사용량은 다시 재지 않았습니다. 위 숫자는 모두 계산값입니다.",
   },
   {
-    id: "qr-session",
-    tags: ["모바일"],
-    title: "30초마다 바뀌는 QR, 끊기는 검증",
-    context: "장병e음 모바일 신분증 · Android·iOS · 2025",
+    id: "web-deploy",
+    tone: "myd",
+    title: "공개된 파일의 해시로 웹 배포 확인하기",
+    context: "MyD 웹, 배포, 2026",
     background:
-      "국방부 장병체감형 원스톱 서비스 플랫폼 구축사업의 앱 안 모바일 신분증 솔루션입니다. QR로 신분을 확인하는 검증 흐름을 Android·iOS에서 다뤘습니다.",
-    problem: "QR이 30초마다 갱신될 때, 진행 중이던 검증이 끊겼습니다.",
+      "MyD 웹 프론트 3종(앱 WebView, 관리자 웹, 기업 고객용 웹)의 배포를 Jenkins에서 GitLab CI로 옮기던 때입니다. 앱 업무와 병행했습니다.",
+    summary: "사용자가 받는 파일이 빌드한 파일과 같을 때만 배포를 성공으로 판정하게 바꿨습니다.",
+    role: "분석과 구현은 대부분 AI 코딩 에이전트가 했습니다. 저는 에이전트가 지킬 조건을 정하고, 운영 배포를 실행하고, 실제 배포 결과를 대조해 확인했습니다.",
+    scene: {
+      note: "두 파일과 200 응답은 예시입니다. SHA-256은 지금 이 브라우저가 실제로 계산합니다.",
+    },
+    problem: "웹 프론트 3종의 배포는 파일을 서버로 보낸 Job이 끝나면 성공으로 처리했습니다. 사용자가 실제로 받는 파일은 확인하지 않았습니다.",
     turn:
-      "Android에서 이 문제를 발견해 원인을 찾았습니다. WebSocket 세션이 하나뿐인 구조였습니다.",
+      "HTTP 200은 CDN 캐시나 SPA 대체 응답에서도 나오기 때문에 성공 기준으로 쓸 수 없었습니다. 그래서 공개 URL의 HTML·JS·CSS SHA-256이 빌드 산출물과 같을 때만 성공으로 판정하게 바꿨습니다. 운영 배포는 검증한 커밋에 고정하고 수동 실행만 허용합니다.",
     result:
-      "거래 ID별로 세션을 나누고(임시 ID를 실제 거래 ID로 교체), 단계별 timeout을 명시했습니다(QR 대기 45초, proof 30초, 검증 15초). 만료된 연결은 45초(QR 유효 30초 + 검증 15초)에 정리합니다. 같은 구조를 iOS에도 반영했고, iOS 구현에는 에이전트를 썼습니다.",
+      "개발 배포 Job 3개에서 수동 배포가 성공했고, 서버 파일 해시와 공개 HTML·진입 JS/CSS를 산출물 목록(manifest)과 대조했습니다. 운영은 검증 전용 실행 3회가 성공한 뒤 GitLab으로 옮기면서 적용했습니다.",
+    link: { href: "https://minjunkim-dev.github.io/writing/web-deploy-verify-public-sha256/", label: "글 보기" },
+  },
+  {
+    id: "tbn-force-update",
+    tone: "tbn",
+    title: "버전 조회가 실패해도 앱이 열리게 설계한 강제 업데이트",
+    context: "tbn교통방송, React Native, 2026",
+    background: "tbn교통방송 앱을 2026년 5월 28일 정식 출시한 뒤에 더한 기능입니다. 저는 이 앱의 공동 개발 중 주력 개발자였습니다.",
+    summary: "최소 버전보다 낮다고 확인될 때만 막고, 조회가 실패하면 앱을 여는 강제 업데이트를 설계했습니다.",
+    role: "실패했을 때의 처리 방식과 권한 요청 순서는 제가 설계했고, 코드는 AI 코딩 에이전트로 작성했습니다.",
+    scene: {
+      key: "주황색 사람은 최소 버전보다 낮은 앱을 쓰는 사람입니다. 위쪽 표시는 조회의 성공과 실패이고, 오른쪽 방이 앱입니다.",
+      note: "판정 규칙을 옮긴 시뮬레이션입니다. 사람 수는 예시입니다.",
+    },
+    shot: {
+      src: "/shots/tbn-traffic.webp",
+      width: 456,
+      height: 998,
+      alt: "tbn 앱의 실시간 교통정보 화면. 지도 위에 제보가 표시되고 아래에 방송 재생 막대가 있다.",
+      caption: "tbn · App Store 공개 화면",
+    },
+    problem: "앱이 시작할 때 Firebase Remote Config에서 최소 버전을 조회해 현재 버전과 비교합니다. 이 조회가 실패할 때도 앱을 막으면, 조회 장애 하나로 이 기능이 들어간 버전의 앱이 모두 막힙니다.",
+    turn:
+      "'조회 실패'와 '업데이트 필요'를 서로 다른 상태로 나눴습니다. 조회(시간 제한 3초)가 실패하면 앱에 들어가게 하고(fail-open) 다음 실행에서 다시 확인합니다. 마지막 정책을 캐시하는 방식은 캐시 수명과 풀린 차단까지 다뤄야 해서 1차 범위에서 뺐습니다. 권한 요청은 판정 뒤로 옮겼습니다. iOS에서는 권한 요청을 한 번만 띄울 수 있어서, 스토어로 떠날 사용자에게 먼저 띄우지 않으려고 정한 순서입니다.",
+    result:
+      "2026년 6월에 서버를 고치지 않고 앱과 Remote Config만으로 추가해 iOS 2.1.1·Android 4.1.1부터 적용했습니다. 최소 버전보다 낮다고 확인될 때만 진입을 막고 스토어로 보내며, 판정 로직은 단위 테스트로 고정했습니다.",
+    note: "조회가 실패해도 앱이 막히지 않는 것은 설계 의도이고, 실제 조회 실패 횟수는 재지 않았습니다. 5월 28일 출시본에는 이 기능이 없어 업데이트를 강제할 수 없습니다.",
+    link: { href: "https://minjunkim-dev.github.io/writing/react-native-force-update-fail-open/", label: "글 보기" },
   },
   {
     id: "ios-sdk",
-    tags: ["모바일", "서버·SDK"],
     title: "고객사 앱에 넣는 iOS SDK 배포 형태",
-    context: "B2B 데이터 수집 SDK · iOS · 2026",
+    context: "B2B 데이터 수집 SDK, iOS, 2026",
     background:
-      "공공기관 데이터를 고객사 앱으로 연결하는 B2B SDK입니다. 저는 설계와 검증을 맡았고, 구현은 AI 코딩 에이전트가 주로 했습니다.",
+      "공공기관 데이터를 고객사 앱으로 연결하는 B2B SDK입니다.",
+    summary: "Swift SDK 앞에 Objective-C facade를 두고, Swift Package와 XCFramework로 배포하는 형태로 정했습니다.",
+    role: "설계와 검증을 맡아, 배포 형태를 정하고 결과물을 확인했습니다. 구현은 AI 코딩 에이전트가 주로 했습니다.",
     problem:
       "고객사 앱에 넣을 iOS SDK를 어떤 형태로 배포할지 정해야 했습니다.",
     turn:
       "Swift SDK 앞에 Objective-C facade를 두고, Swift Package와 XCFramework(기기·시뮬레이터)로 배포하는 형태로 정했습니다. 결과물에는 checksum과 privacy manifest가 들어갑니다.",
-    result:
-      "구현은 에이전트 위주로 했습니다. 저는 sample host 3개가 같은 RC 결과물을 받아 동작하는지 검증했습니다. SDK는 Android 1.0.0과 iOS RC 단계에서 공급 계약 무산으로 고객사 전달 전 중단됐습니다.",
-  },
-  {
-    id: "web-deploy",
-    tags: ["인프라·배포"],
-    title: "HTTP 200은 배포 성공이 아니다",
-    context: "MyD 웹 · 배포 · 2026",
-    background:
-      "MyD 웹 프론트 3종(앱 WebView, 관리자 웹, 기업 고객용 웹)의 배포를 Jenkins에서 GitLab CI로 옮기던 때입니다. 앱 업무와 병행했고, 에이전트가 지킬 조건을 정하고 운영 배포를 실행·검증한 것이 제 몫입니다.",
-    featured: {
-      role: "작업 조건 결정, 운영 배포 실행·검증. 분석과 구현은 대부분 AI 코딩 에이전트",
-      summary: "사용자가 받는 파일이 빌드한 파일과 같을 때만 배포 성공으로 봅니다.",
-      flow: {
-        steps: [
-          { label: "빌드", text: "HTML·JS·CSS의 SHA-256을 기록" },
-          { label: "배포", text: "공개 URL에서 같은 파일을 받아 SHA-256을 비교" },
-        ],
-        branches: [
-          { label: "같음", text: "배포 성공" },
-          { label: "다름", text: "HTTP 200이어도 배포 실패" },
-        ],
-      },
-    },
-    problem:
-      "웹 프론트 3종의 배포 성공 기준이 '업로드 작업이 끝났다'였습니다. 파일을 서버로 보낸 Job이 끝나면 성공으로 보았고, 사용자가 받는 파일은 확인하지 않았습니다.",
-    turn:
-      "HTTP 200은 CDN 캐시나 SPA 대체 응답에도 오기 때문에 기준으로 쓰지 않았습니다. 대신 공개 URL의 HTML·JS·CSS SHA-256이 빌드 산출물과 같을 때만 성공으로 판정하게 바꿨습니다. 운영 배포는 검증한 커밋에 고정하고 수동 실행만 허용합니다.",
-    result:
-      "개발 배포 Job 3개에서 수동 배포가 성공했고, 서버 파일 해시와 공개 HTML·진입 JS/CSS를 산출물 목록(manifest)과 대조했습니다. 운영은 검증 전용 실행 3회가 성공한 뒤 GitLab으로 옮기면서 적용했습니다. 분석과 구현은 대부분 AI 코딩 에이전트가 했고, 저는 작업 조건을 정하고 실제 배포 결과를 대조해 확인했습니다.",
-    link: { href: "https://minjunkim-dev.github.io/writing/web-deploy-verify-public-sha256/", label: "글 보기" },
+    result: "샘플 앱 3개가 같은 RC 결과물을 받아 동작하는지 검증했습니다. SDK는 Android 1.0.0과 iOS RC 단계에서 공급 계약이 무산되어, 고객사에 전달하기 전에 중단됐습니다.",
   },
   {
     id: "ci-disk",
-    tags: ["인프라·배포"],
-    title: "CI 서버 디스크 100%, 멈춘 빌드",
-    context: "사내 CI · 인프라 · 2026",
+    title: "디스크가 가득 차 빌드가 멈춘 CI 서버",
+    context: "사내 CI, 인프라, 2026",
     background:
       "사내 GitLab 프로젝트 30여 개가 쓰는 CI 서버에서 있었던 일입니다. 앱 업무와 병행해 사내 인프라·CI/CD를 맡았습니다.",
-    problem: "CI 서버 디스크가 100%가 되어 빌드가 멈췄습니다.",
+    summary: "참조되지 않는 볼륨과 이미지만 지워 디스크 사용률을 100%에서 43%로 낮추고, 5분마다 도는 정리기를 추가했습니다.",
+    role: "지우지 않을 조건을 정하고 실제 서버에 적용해 사용률로 확인했습니다. 분석과 구현은 대부분 AI 코딩 에이전트가 했습니다.",
+    problem: "CI 서버의 디스크 사용률이 100%가 되어 빌드가 멈췄습니다.",
     turn:
       "원인은 어떤 작업도 참조하지 않는 CI 볼륨과 태그 없는 이미지가 쌓인 것이었습니다. 지우지 않을 것(공유 캐시, Runner 설정, 컨테이너가 참조하는 볼륨, 태그·참조 이미지)을 정하고, 참조되지 않는 것만 정리했습니다.",
     result:
-      "디스크 사용률이 100%에서 43%가 됐습니다. 재발을 막으려고 5분마다 도는 자동 정리기를 붙였습니다. 사용률이 높아질수록 볼륨 보존 시간을 줄이고(평상시 72시간, 75%에서 24시간, 90%에서 6시간 이상 쓰지 않은 볼륨), 한 번에 지우는 볼륨 수에 상한을 뒀습니다. 분석과 구현은 대부분 AI 코딩 에이전트가 했고, 저는 지우지 않을 조건을 정하고 실제 서버에 적용한 뒤 사용률로 확인했습니다.",
-  },
-  {
-    id: "sdk-flaky",
-    tags: ["서버·SDK"],
-    title: "2,400번 중 15번만 실패하는 테스트",
-    context: "B2B 데이터 수집 SDK · Android · 2026",
-    background:
-      "B2B 데이터 수집 SDK의 Android 테스트에서 있었던 일입니다(출시 전). 원인은 AI 코딩 에이전트가 찾았고, 저는 결과를 검증했습니다.",
-    problem:
-      "세션 종료 기록(telemetry) 테스트가 2,400세션 중 15건(0.63%)에서 간헐적으로 실패했습니다.",
-    turn:
-      "원인은 제품 코드의 실행 순서 경합이었습니다. 잠금 안에서 종료 이벤트를 먼저 내보내고, 잠금이 풀린 뒤에 audit 기록을 남기고 있었습니다. 세션마다 audit 기록이 끝날 때까지 종료 이벤트 발행을 붙잡도록 고쳤습니다. 원인을 찾고 고친 것은 AI 코딩 에이전트입니다.",
-    result:
-      "2,400건에서 실패가 0건이 됐고, Android 테스트 묶음이 25회 연속 통과했습니다. 수정을 되돌리면 새 검사가 매번 실패하는 것도 확인했습니다. 저는 이 결과를 검증했습니다.",
-    note: "수정은 Android(Kotlin)만이고 출시 전 테스트 기준입니다. SDK는 고객사 전달 전에 중단됐습니다.",
+      "디스크 사용률이 100%에서 43%가 됐습니다. 재발을 막으려고 5분마다 도는 자동 정리기를 붙였습니다. 사용률이 높아질수록 볼륨 보존 시간을 줄이고(평상시 72시간, 75%에서 24시간, 90%에서 6시간 이상 쓰지 않은 볼륨), 한 번에 지우는 볼륨 수에 상한을 뒀습니다.",
   },
   {
     id: "smallnext",
-    tags: ["AI", "서버·SDK"],
-    title: "LLM 생성·검사 시간을 50.7초에서 42.1초로",
-    context: "smallnext · 개인 프로젝트 · 2026",
+    title: "플래너의 LLM 생성·검사 시간 줄이기",
+    context: "smallnext, 개인 프로젝트, 2026",
     background:
-      "큰 목표를 지금 할 수 있는 작은 다음 행동으로 바꾸는 플래너입니다(SwiftUI + Rust API, 개발 중·미출시). 설계는 제가 했고 구현은 AI 코딩 에이전트가 했습니다.",
+      "큰 목표를 지금 할 수 있는 작은 다음 행동으로 바꾸는 플래너입니다(SwiftUI + Rust API, 개발 중·미출시).",
+    summary: "생성·검사 전체 시간의 중앙값을 50.7초에서 42.1초로 줄였습니다(로컬에서 순서를 바꿔 4쌍 측정).",
+    role: "설계는 제가 했고, 구현은 AI 코딩 에이전트가 했습니다.",
     problem:
       "LLM이 다음 행동을 만들고, 다른 LLM 호출이 그 결과를 검사합니다. 이 두 단계를 합친 시간의 중앙값이 50.7초였습니다.",
     turn:
@@ -206,11 +340,12 @@ export const works: Work[] = [
   },
   {
     id: "runstir",
-    tags: ["모바일"],
-    title: "다른 프로젝트의 서버에 붙고도 성공이라던 실행 도구",
-    context: "Runstir · 개인 오픈소스 · 2026",
+    title: "다른 프로젝트의 서버에 붙고도 성공으로 끝나던 실행 도구",
+    context: "Runstir, 개인 오픈소스, 2026",
     background:
       "앱 개발 환경 준비와 실행을 줄여 주는 Swift 오픈소스 도구입니다. React Native 표본 앱만 검증한 alpha 단계입니다.",
+    summary: "켜져 있는 서버가 이 프로젝트의 서버인지까지 확인해 실행 결과를 판정하게 했습니다.",
+    role: "제가 만드는 개인 오픈소스이고, 구현에는 AI 코딩 에이전트를 함께 썼습니다.",
     problem:
       "앱이 다른 프로젝트의 개발 서버(Metro)에 붙어 오류 화면이 떴는데도, 도구는 성공(exit 0)으로 끝났습니다.",
     turn:
@@ -220,34 +355,56 @@ export const works: Work[] = [
     link: { href: "https://github.com/minjunkim-labs/mobile-runtime", label: "저장소 보기" },
   },
   {
+    id: "repo-office",
+    title: "이슈를 리뷰까지 마친 PR로 만드는 에이전트 작업",
+    context: "repo-office, 개인 프로젝트, 2026",
+    background: "AI 코딩 에이전트에게 맡기는 작업을 단계로 나눠 돌리는 개인 실험입니다. 저장소는 공개입니다.",
+    summary: "에이전트 작업을 설계, 사람 승인, 구현, 검사, 리뷰로 나눴고, 3일 동안 연 PR 23개 중 20개를 사람이 병합했습니다.",
+    role: "설계와 기준은 제가 정했고, 구현은 AI 코딩 에이전트가 했습니다.",
+    problem: "에이전트에게 일을 맡기면 설계 승인, 리뷰, 병합을 누가 언제 하는지가 흐려지기 쉽습니다.",
+    turn:
+      "엔진이 설계, 사람 승인, 구현, 검사, PR, 리뷰 단계마다 Claude Code 작업자를 띄웠다가 닫습니다. 승인은 설계 문서의 sha256에 묶어, 승인 뒤 설계가 바뀌면 다시 승인을 받습니다. 리뷰는 구현과 다른 세션이 하고, 병합은 사람이 합니다.",
+    result:
+      "실제 저장소 3곳에 연결해 2026년 11월 14~16일에 PR 23개를 열었고, 20개를 사람이 병합했습니다. 단위 테스트 84개가 통과합니다(1개 건너뜀, 2026-11-16).",
+    note: "PR 품질, 재작업 비율, 과제당 시간은 아직 재지 않았습니다.",
+    link: { href: "https://github.com/minjunkim-labs/repo-office", label: "저장소 보기" },
+  },
+  {
     id: "queue-lab",
-    tags: ["서버·SDK", "인프라·배포"],
-    title: "LLM 호출 작업 큐, 일부러 깨뜨려 본 기록",
-    context: "queue-lab · 개인 프로젝트 · 2026",
-    background:
-      "LLM 호출 같은 느린 작업을 큐로 처리하는 개인 프로젝트로, 단계마다 만들고 깨뜨려 재는 방식입니다. 범위·목표와 주요 선택은 제가 정하고 검토·병합했고, 설계안 작성·구현·측정은 AI 코딩 에이전트가 했습니다.",
+    title: "LLM 호출 작업 큐를 일부러 깨뜨려 본 기록",
+    context: "queue-lab, 개인 프로젝트, 2026",
+    background: "LLM 호출처럼 느린 작업을 큐로 처리하는 개인 프로젝트입니다. 단계마다 만들고 일부러 깨뜨려 결과를 재는 방식으로 진행합니다. 저장소는 비공개입니다.",
+    summary: "워커를 다섯 번 강제로 끄고도 접수한 작업 1,000개의 유실이 0인 것을 확인했습니다(모의 LLM, 한 머신).",
+    role: "범위·목표와 주요 선택은 제가 정하고 검토·병합했습니다. 설계안 작성·구현·측정은 AI 코딩 에이전트가 했습니다.",
+    scene: {
+      key: "맨 위가 대기열, 가운데가 워커, 그 아래가 완료, 오른쪽 맨 아래가 실패 큐입니다. 두 색인 작업은 한 번이라도 끊겼던 작업입니다. 큰 보드에서는 워커 상자를 눌러도 꺼집니다.",
+      note: "화면은 시뮬레이션입니다. 글의 수치는 모의 LLM으로 한 머신에서 쟀습니다(초당 작업 5개).",
+    },
     problem:
       "LLM 호출처럼 오래 걸리는 작업(mock 기준 중앙값 8초, p95 30초)을 요청 안에서 기다리면, 접수 응답이 그 지연과 같아집니다. 5 jobs/s에서 동기 처리의 접수 응답 p95는 26.9~31.9초였습니다.",
     turn:
       "접수 API는 Redis Streams에 넣고 바로 응답하고, 워커가 따로 처리하게 나눴습니다. 그다음 단계마다 일부러 깨뜨렸습니다. 같은 Idempotency-Key 동시 요청 50개를 보내자, 확인과 저장을 따로 하던 코드에서 41~48개 키가 중복 작업이 됐습니다. 둘을 Lua 한 번으로 묶어 0이 됐습니다. 워커를 kill -9로 죽이면 처음 설정(전달 횟수 제한 3)은 정상 작업의 2.6~4.1%를 실패 큐로 보냈고, 제한을 10으로 올렸습니다.",
     result:
       "접수 응답 p95는 0.97~1.16ms입니다(5분 5회). 워커 kill 5회(작업 1,000개)에서 접수한 작업 유실은 0이었고, Redis를 kill -9한 뒤 100만 개 데이터에서 처리를 다시 시작하기까지 최대 3.25초였습니다. Redis Streams·RabbitMQ·Postgres를 같은 시나리오로 비교했더니 이 부하에서는 셋 모두 목표를 넘어, Redis 유지를 제안했습니다(시나리오당 1~3회).",
-    note: "LLM은 mock이고 모두 한 머신에서 쟀습니다(5 jobs/s). 전원 손실은 재지 않았습니다. 범위·목표와 주요 선택은 제가 정하고 검토·병합했고, 설계안 작성·구현·측정은 AI 코딩 에이전트(Claude Code)가 했습니다. 저장소는 비공개입니다.",
+    note: "LLM은 mock이고 모두 한 머신에서 쟀습니다(5 jobs/s). 전원 손실은 재지 않았습니다.",
   },
   {
-    id: "repo-office",
-    tags: ["AI"],
-    title: "이슈 하나를, 리뷰까지 끝난 PR로",
-    context: "repo-office · 개인 프로젝트 · 2026",
+    id: "sdk-flaky",
+    title: "2,400번 중 15번만 실패하던 테스트",
+    context: "B2B 데이터 수집 SDK, Android, 2026",
     background:
-      "에이전트에게 맡기는 작업을 단계로 나눠 돌리는 개인 실험이고 저장소는 공개입니다. 설계와 기준은 제가 정했고 구현은 AI 코딩 에이전트가 했습니다.",
+      "B2B 데이터 수집 SDK의 Android 테스트에서 있었던 일입니다(출시 전).",
+    summary: "고치기 전에는 2,400번 중 15번 실패했고, 고친 뒤에는 같은 2,400번에서 한 번도 실패하지 않았습니다.",
+    role: "원인을 찾고 고친 것은 AI 코딩 에이전트입니다. 저는 결과를 검증했습니다. 같은 2,400번에서 실패는 0이었고, 테스트 묶음은 25회 연속 통과했고, 수정을 되돌리면 새 검사가 매번 실패했습니다.",
+    scene: {
+      note: "테스트를 여기서 돌리지는 않습니다. 출시 전 Android 테스트에서 잰 횟수를 다시 보여 주고, 실패한 자리는 임의로 뽑습니다. SDK는 고객사 전달 전에 중단됐습니다.",
+    },
     problem:
-      "에이전트에게 일을 맡기면 설계 승인, 리뷰, 병합의 경계가 흐려지기 쉽습니다.",
+      "세션 종료 기록(telemetry) 테스트가 2,400세션 중 15건(0.63%)에서 간헐적으로 실패했습니다.",
     turn:
-      "엔진이 단계(설계 → 사람 승인 → 구현 → 검사 → PR → 리뷰)마다 Claude Code 작업자를 띄웠다가 닫습니다. 승인은 설계 문서의 sha256에 묶어, 승인 뒤 설계가 바뀌면 다시 승인을 받습니다. 리뷰는 구현과 다른 세션이 하고, 병합은 사람이 합니다. 설계와 기준은 제가 정했습니다. 코드는 에이전트가 썼습니다.",
+      "원인은 제품 코드의 실행 순서 경합이었습니다. 잠금 안에서 종료 이벤트를 먼저 내보내고, 잠금이 풀린 뒤에 audit 기록을 남기고 있었습니다. 세션마다 audit 기록이 끝날 때까지 종료 이벤트 발행을 붙잡도록 고쳤습니다.",
     result:
-      "실제 저장소 3곳에 연결해 2026년 11월 14~16일에 PR 23개를 열었고, 20개를 사람이 병합했습니다. 단위 테스트 84개가 통과합니다(1개 건너뜀, 2026-11-16).",
-    note: "PR 품질, 재작업 비율, 과제당 시간은 아직 재지 않았습니다.",
-    link: { href: "https://github.com/minjunkim-labs/repo-office", label: "저장소 보기" },
+      "2,400건에서 실패가 0건이 됐고, Android 테스트 묶음이 25회 연속 통과했습니다. 수정을 되돌리면 새 검사가 매번 실패합니다.",
+    note: "수정은 Android(Kotlin)만이고 출시 전 테스트 기준입니다. SDK는 고객사 전달 전에 중단됐습니다.",
   },
 ];

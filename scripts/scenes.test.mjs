@@ -1,0 +1,410 @@
+// The rules behind the scenes on the home page. The page's texts are built from these results, so they must hold.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import test from "node:test";
+import { dots } from "../src/board/dots.ts";
+import { BUILT, SERVED } from "../src/board/hash.ts";
+import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS } from "../src/board/frame.ts";
+import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
+import { PLACES, REGIONS } from "../src/board/korea.ts";
+import { LARGEST, PAD, size, wide } from "../src/board/labels.ts";
+import { answers, AnswerScene, AppScene, CHAPTERS, Checks, EXAM, IdScene, LANES, MapScene, proves, QrScene, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
+import { drawYears, FIRST, heroScenes, heroView, letters, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
+import { STARTS, TURN_UP } from "../src/board/solo.ts";
+import { MONTHS } from "../src/data/career.ts";
+import { LISTED, MAIN, works } from "../src/data/works.ts";
+
+const run = (queue, seconds) => {
+  for (let t = 0; t < seconds; t += 0.05) queue.step(0.05);
+};
+const count = (frame, face) => frame.data.filter((d) => d === face).length;
+
+test("첫 화면의 그림은 글과 겹치지 않는 쪽에 있다", () => {
+  for (const scene of heroScenes) {
+    for (const [cols, rows, clear] of [[60, 40, (x) => x < 31], [40, 60, (_, y) => y < 6 || y > 30]]) {
+      const frame = new Frame(cols, rows);
+      scene.draw(frame);
+      assert.ok(count(frame, ON) + count(frame, ALERT) > 20);
+      for (let i = 0; i < frame.data.length; i += 1) if (clear(i % cols, Math.floor(i / cols))) assert.equal(frame.data[i], OFF);
+    }
+  }
+});
+
+test("넓은 보드의 그림과 봉투는 창이 보여 주는 열 안에 있다", () => {
+  const right = (scene, limit) => {
+    const frame = new Frame();
+    scene(frame);
+    for (let i = 0; i < frame.data.length; i += 1) if (i % COLS >= COLS / 2 + limit) assert.equal(frame.data[i], OFF);
+  };
+  for (const scene of heroScenes) right((f) => scene.draw(f), RIGHT);
+  for (const open of [false, true]) {
+    right((f) => letters.wide(f, open), RIGHT);
+    // The narrowest window with the wide board shows 16 columns right of the middle (83/100).
+    right((f) => letters.aside(f, open), 16);
+  }
+});
+
+test("첫 화면의 넓은 보드는 창의 폭에 맞고, 모자란 높이는 빈 줄이 채운다", () => {
+  // Window width, and height of the place of the board: 640x640, 700x700, 768x800, 1440x900, phones on their side, and 600x560.
+  for (const [width, height] of [[640, 544], [700, 544], [753, 544], [1425, 900], [667, 640], [640, 640], [600, 544], [568, 640]]) {
+    const { cell, y, rows } = heroView(width, height);
+    assert.ok(width / 2 + RIGHT * cell <= width, `${width}: the picture is whole`);
+    // Column 31 is the first one with a picture. In windows from 35rem the words end at half of the window at the latest (index.astro).
+    assert.ok(width / 2 + (31 - COLS / 2) * cell > width / 2 + 8);
+    assert.ok(y - (ROWS / 2) * cell <= 1e-6, `${width}: no gap above`);
+    assert.ok(y + (ROWS / 2 + rows) * cell >= height - 1e-6, `${width}: no gap below`);
+    assert.ok(rows * COLS <= COUNT);
+  }
+});
+
+test("보드의 디스크는 2,400개다", () => assert.equal(COUNT, 2400));
+
+test("스플래시: 확인이 늦으면 고치기 전 코드만 멈춘다", () => {
+  assert.equal(launch(TASK_AT - 1, false).homeAt, TASK_AT);
+  assert.equal(launch(TASK_AT + 3, false).homeAt, null);
+  assert.equal(launch(TASK_AT + 3, true).homeAt, TASK_AT + 3);
+});
+
+test("강제 업데이트: 최소 버전보다 낮다고 확인될 때만 막는다", () => {
+  assert.equal(admit("ok", false, true), true);
+  assert.equal(admit("ok", true, true), false);
+  assert.equal(admit("failed", true, true), true);
+  assert.equal(admit("failed", false, false), false);
+  const gate = new GateScene();
+  const result = (lookup, failOpen) => {
+    Object.assign(gate, { lookup, failOpen });
+    gate.restart();
+    settle(gate);
+    return [gate.entered, gate.toStore, gate.held];
+  };
+  assert.deepEqual(result("ok", true), [12, 3, 0]);
+  assert.deepEqual(result("failed", true), [15, 0, 0]);
+  assert.deepEqual(result("failed", false), [0, 0, 15]);
+});
+
+test("해시: 같은 글이면 0비트, 처음 보이는 두 글은 다르다", () => {
+  const digest = (text) => new Uint8Array(createHash("sha256").update(text).digest());
+  const scene = new HashScene();
+  scene.built = scene.served = digest(BUILT);
+  assert.equal(scene.same, true);
+  assert.equal(scene.distance, 0);
+  scene.served = digest(SERVED);
+  assert.equal(scene.same, false);
+  assert.ok(scene.distance > 0);
+});
+
+test("큐: 워커를 계속 꺼도 접수한 작업은 모두 어딘가에 있다", () => {
+  const queue = new Queue();
+  queue.add(30);
+  for (let i = 0; i < 200; i += 1) {
+    queue.step(0.05);
+    if (i % 9 === 0) queue.kill(i % 3);
+    assert.equal(queue.lost, 0);
+  }
+  run(queue, 60);
+  assert.equal(queue.done.length + queue.failed.length, 30);
+  assert.equal(new Set([...queue.done, ...queue.failed].map((j) => j.id)).size, 30);
+});
+
+test("큐: 전달을 다 쓴 작업만 실패 큐로 간다", () => {
+  const killWhenever = (limit) => {
+    const queue = new Queue();
+    queue.limit = limit;
+    queue.add(1);
+    for (let kills = 0; kills < 3; ) {
+      queue.step(0.05);
+      const busy = queue.workers.findIndex((w) => w.job);
+      if (busy >= 0) kills += Number(queue.kill(busy));
+    }
+    run(queue, 20);
+    return [queue.done.length, queue.failed.length];
+  };
+  assert.deepEqual(killWhenever(3), [0, 1]);
+  assert.deepEqual(killWhenever(10), [1, 0]);
+});
+
+test("큐: 끊긴 작업은 대기열로 돌아와 다른 워커가 끝내고, 끝난 뒤에도 흔적이 보드에 남는다", () => {
+  const scene = new QueueScene();
+  scene.queue.step(0);
+  assert.equal(scene.kill(0), true);
+  const { cut } = scene.queue;
+  const seen = [];
+  const note = () => seen.at(-1) !== scene.queue.where(cut.job) && seen.push(scene.queue.where(cut.job));
+  note();
+  while (scene.step(0.02)) note();
+  note();
+  assert.deepEqual(seen.filter((s) => s !== "waiting"), ["returning", "running", "done"]);
+  assert.deepEqual([cut.worker, cut.job.id, cut.job.deliveries], [0, 1, 2]);
+  assert.notEqual(cut.job.worker, 0);
+  const frame = new Frame();
+  scene.draw(frame);
+  // Four discs on the finished job, two on the worker that was killed.
+  assert.equal(count(frame, ALERT), 6);
+});
+
+test("큐: 일이 끝난 뒤에 워커를 꺼도 끌 작업이 있다", () => {
+  const scene = new QueueScene();
+  settle(scene);
+  assert.equal(scene.queue.waiting.length, 0);
+  for (let i = 0; i < 12; i += 1) {
+    const before = scene.queue.accepted;
+    assert.equal(scene.kill(0), true);
+    assert.equal(scene.queue.orphans.length, 1);
+    // The added work is on the record, and nothing accepted before is dropped.
+    assert.equal(scene.queue.accepted, before + scene.added);
+    settle(scene);
+    assert.equal(scene.queue.done.length, scene.queue.accepted);
+  }
+});
+
+test("큐: 바쁜 워커를 끌 때는 작업을 넣지 않는다", () => {
+  const scene = new QueueScene();
+  scene.step(0.05);
+  assert.equal(scene.kill(1), true);
+  assert.deepEqual([scene.added, scene.queue.accepted], [0, 12]);
+});
+
+test("큐: 같은 작업을 세 번 끊으면 제한 3에서는 실패 큐로, 10에서는 완료로 간다", () => {
+  const scene = new QueueScene();
+  const result = (limit) => {
+    scene.queue.limit = limit;
+    scene.cutThrice();
+    settle(scene);
+    const { job } = scene.queue.cut;
+    return [scene.queue.where(job), job.cuts, job.deliveries, scene.queue.lost];
+  };
+  assert.deepEqual(result(3), ["failed", 3, 3, 0]);
+  assert.deepEqual(result(10), ["done", 3, 4, 0]);
+});
+
+test("큐: 끝난 작업이 많아져도 완료와 실패 큐의 디스크가 겹치지 않는다", () => {
+  const scene = new QueueScene();
+  scene.queue.limit = 3;
+  for (let i = 0; i < 6; i += 1) {
+    scene.more();
+    scene.cutThrice();
+    settle(scene);
+  }
+  assert.ok(scene.queue.done.length > 38);
+  assert.equal(scene.queue.failed.length, 6);
+  const frame = new Frame();
+  scene.draw(frame);
+  for (let y = 36; y < 40; y += 1) for (let x = 0; x < 60; x += 1) assert.notEqual(frame.get(x, y), ON);
+});
+
+test("테스트 2,400번: 고치기 전은 15번, 고친 뒤는 0번 실패한다", () => {
+  const scene = new SessionsScene();
+  for (const [fixed, failures] of [[false, 15], [true, 0]]) {
+    scene.run(fixed);
+    settle(scene);
+    const frame = new Frame();
+    scene.draw(frame);
+    assert.equal(scene.finished, 2400);
+    assert.equal(scene.failures, failures);
+    assert.equal(count(frame, ALERT), failures);
+    assert.equal(count(frame, OFF), 0);
+  }
+});
+
+test("저절로 움직이는 장면은 5초 안에 멈춘다", () => {
+  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), new MapScene(), Object.assign(new MapScene(), { tuning: "here" }), new QrScene(), new IdScene(), Object.assign(new IdScene(), { part: "offline" }), new AnswerScene(), Object.assign(new AnswerScene(), { part: "exam" }), new AppScene()]) {
+    let seconds = 0;
+    // On the page of a work the scene starts while the picture is still turning up.
+    const wait = (TURN_UP * STARTS) / 1000;
+    while (scene.step(0.02)) assert.ok((seconds += 0.02) + wait < 5, scene.constructor.name);
+  }
+});
+
+test("작은 디스크 그림의 개수가 글의 숫자와 같다", () => {
+  const picture = (id) => {
+    const frame = new Frame(dots[id].cols, dots[id].rows);
+    dots[id].draw(frame);
+    return frame;
+  };
+  assert.equal(count(picture("imageio"), OFF), 44 * 5 - Math.round(653 / 3));
+  assert.equal(count(picture("imageio"), ON), 1);
+  assert.equal(count(picture("ci-disk"), ON), 100 + 43);
+  assert.equal(count(picture("smallnext"), ON), Math.round(42.1));
+  assert.equal(count(picture("smallnext"), OFF), 22 * 13 - Math.round(50.7) - Math.round(42.1));
+  assert.equal(count(picture("repo-office"), ON), 20 * 4);
+});
+
+test("끊긴 적 없는 작업이 없으면, 3번 끊어 보기가 새 작업을 넣고 시작한다", () => {
+  const scene = new QueueScene();
+  while (scene.queue.done.length < 11) scene.step(0.05);
+  while (!scene.kill(scene.queue.workers.findIndex((w) => w.job))) scene.step(0.05);
+  while (!scene.queue.running) scene.step(0.05);
+  scene.cutThrice();
+  assert.equal(scene.added, 9);
+  for (let i = 0; i < 1200; i += 1) scene.step(0.05);
+  assert.equal(Math.max(...[...scene.queue.done, ...scene.queue.failed].map((job) => job.cuts)), 3);
+});
+
+test("라디오: 천안에서는 가까운 방송국과 사는 지역이 다르고, 경계로 고르면 어디서나 자기 지역이 나온다", () => {
+  const name = (place, rule) => REGIONS[stationFor(...PLACES[place], rule)].name;
+  assert.equal(name("천안", "near"), "충북");
+  assert.notEqual(name("천안", "border"), "충북");
+  for (const place of Object.keys(PLACES)) assert.ok(stationFor(...PLACES[place], "border"));
+  assert.equal(Object.keys(REGIONS).length, 13);
+});
+
+test("라디오: 13개 지역을 어느 것을 골라도 그 지역의 방송만 켜진다", () => {
+  assert.equal(regions.length, 13);
+  const scene = new MapScene();
+  const lit = regions.map((region) => {
+    scene.picked = region;
+    scene.restart(false);
+    settle(scene);
+    assert.equal(scene.station, region);
+    const frame = new Frame();
+    scene.draw(frame);
+    assert.equal(count(frame, ALERT), 0);
+    return count(frame, ON);
+  });
+  assert.ok(Math.min(...lit) > 60);
+});
+
+test("신분증: 6단계를 거쳐 발급되고, 값이 바뀐 증명은 통과하지 못한다", () => {
+  const scene = new IdScene();
+  assert.equal(scene.steps, 0);
+  settle(scene);
+  assert.equal(scene.steps, STEPS);
+  assert.equal(proves(false), true);
+  assert.equal(proves(true), false);
+  scene.part = "offline";
+  for (const changed of [false, true]) {
+    scene.changed = changed;
+    scene.restart();
+    settle(scene);
+    const frame = new Frame();
+    scene.draw(frame);
+    assert.equal(count(frame, ALERT) > 0, changed);
+  }
+});
+
+test("답변: 시험 질문의 그림에서 27개는 근거를 찾은 쪽에, 3개는 사람 쪽에 있다", () => {
+  const scene = Object.assign(new AnswerScene(), { part: "exam" });
+  settle(scene);
+  assert.equal(scene.tested, EXAM.all);
+  const frame = new Frame();
+  scene.draw(frame);
+  // Inside the box at the upper right, and nowhere else. The others are rings beside the person below it.
+  const lit = (x0, x1, y0, y1, face) => Array.from({ length: (x1 - x0) * (y1 - y0) }, (_, i) => frame.get(x0 + (i % (x1 - x0)), y0 + Math.floor(i / (x1 - x0)))).filter((f) => f === face).length;
+  assert.equal(lit(35, 59, 2, 23, ON), (EXAM.all - EXAM.outside) * 9);
+  assert.equal(count(frame, ON), (EXAM.all - EXAM.outside) * 9);
+  assert.equal(lit(47, 60, 24, 40, PAPER), EXAM.outside * 8);
+});
+
+test("MyD: 화면 6개가 모두 켜지고, 데이터를 하나만 고르면 그것만 켜진다", () => {
+  const scene = new AppScene();
+  const icons = (source) => {
+    scene.source = source;
+    scene.restart();
+    settle(scene);
+    assert.equal(scene.screens, SCREENS);
+    const frame = new Frame();
+    scene.draw(frame);
+    return [0, 1, 2, 3].filter((i) => Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => frame.get(1 + c, 1 + i * 10 + r))).flat().includes(ON));
+  };
+  assert.deepEqual(icons(null), [0, 1, 2, 3]);
+  assert.deepEqual(icons(2), [2]);
+});
+
+test("신분증: 연결이 하나면 QR이 바뀔 때 끊기고, 확인마다 따로면 끝까지 간다", () => {
+  for (const [links, state] of [["one", "cut"], ["each", "done"]]) {
+    const checks = new Checks();
+    checks.links = links;
+    assert.equal(checks.scan(), true);
+    checks.step(0.2);
+    checks.renew();
+    while (checks.step(0.1));
+    assert.equal(checks.last.state, state);
+    assert.equal(checks.last.renewed, true);
+  }
+  const checks = new Checks();
+  checks.links = "each";
+  for (let i = 0; i < LANES; i += 1) assert.equal(checks.scan(), true);
+  assert.equal(checks.scan(), false);
+});
+
+test("신분증: 중간에 QR이 바뀐 확인이 끝난 사실은 뒤이은 스캔에 지워지지 않는다", () => {
+  const checks = new Checks();
+  checks.links = "each";
+  checks.scan();
+  checks.step(0.5);
+  checks.renew();
+  checks.scan();
+  checks.step(2.2);
+  assert.equal(checks.running, 1);
+  // It takes the place of the first one.
+  checks.scan();
+  while (checks.step(0.1));
+  assert.equal(checks.kept, true);
+  // A new round starts without it.
+  checks.scan();
+  assert.equal(checks.kept, false);
+});
+
+test("답변: 근거 점수가 기준에 닿을 때만 답한다", () => {
+  assert.equal(answers(0.6, 0.6), true);
+  assert.equal(answers(0.59, 0.6), false);
+});
+
+test("경력: 마지막 달에는 제품마다 한 줄이 있고, 첫 줄은 전체 기간이다", () => {
+  const frame = new Frame();
+  yearsScene.draw(frame);
+  for (const y of [23, 26, 29, 32]) assert.ok(Array.from({ length: 53 }, (_, i) => frame.get(FIRST + i, y)).some((face) => face !== OFF), String(y));
+  for (let i = 0; i < 53; i += 1) assert.notEqual(frame.get(FIRST + i, 23), OFF);
+});
+
+test("경력: 휴대폰에서는 창 왼쪽 끝에 걸친 칸에 아무것도 켜지 않는다", () => {
+  for (const [month, left] of [[0, 0], [20, 13.4], [52, 34.9]]) {
+    const frame = new Frame();
+    drawYears(frame, month, { left, small: true });
+    const lit = Array.from(frame.data, (face, i) => (face === OFF ? COLS : i % COLS));
+    assert.ok(Math.min(...lit) >= left + 1, `${month}`);
+  }
+});
+
+test("작업: 메인 사례에는 장면이 있고, 나머지에는 목록에 쓸 그림이 있다", () => {
+  for (const id of MAIN) assert.ok(works.find((w) => w.id === id && w.home)?.scene, id);
+  for (const work of works) if (!MAIN.includes(work.id)) assert.ok(dots[work.id], work.id);
+  for (const id of LISTED) assert.ok(works.some((w) => w.id === id) && !MAIN.includes(id), id);
+});
+
+test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹치지 않는다", () => {
+  // The places below hold for the largest size, and no board shows them larger than that.
+  for (let cell = 2; cell < 24; cell += 0.1) assert.ok(size(cell) <= cell * LARGEST);
+  assert.equal(size(3.4), 0);
+  const all = [];
+  const add = (name, make) => all.push([name, make()]);
+  for (const tuning of ["pick", "here"]) for (const picked of regions) add(`라디오 ${tuning} ${picked}`, () => Object.assign(new MapScene(), { tuning, picked }));
+  for (const part of ["issue", "offline", "renew"]) for (const changed of [false, true]) add(`신분증 ${part} ${changed}`, () => Object.assign(new IdScene(), { part, changed }));
+  const each = Object.assign(new IdScene(), { part: "renew" });
+  each.live.checks.links = "each";
+  all.push(["신분증 따로", each]);
+  for (let line = 1; line <= 9; line += 1) add(`답변 ${line}`, () => Object.assign(new AnswerScene(), { line }));
+  add("시험", () => Object.assign(new AnswerScene(), { part: "exam" }));
+  for (const chapter of CHAPTERS) for (const source of [null, 0, 1, 2, 3]) add(`MyD ${chapter} ${source}`, () => Object.assign(new AppScene(), { chapter, source }));
+  for (let callbackAt = 1; callbackAt <= 9; callbackAt += 1) add(`시작 화면 ${callbackAt}`, () => Object.assign(new SplashScene(), { callbackAt }));
+  for (const [name, scene] of all) {
+    settle(scene);
+    const boxes = scene.labels().map(({ x, y, text }) => ({ text, x, y, w: (wide(text) / 2 + PAD.x) * LARGEST, h: PAD.y * LARGEST }));
+    assert.ok(boxes.length > 0, name);
+    boxes.forEach((a, i) => {
+      assert.ok(a.x - a.w >= -1.2 && a.x + a.w <= COLS + 0.2 && a.y - a.h >= -1.2 && a.y + a.h <= 40.7, `${name}: ${a.text}`);
+      for (const b of boxes.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= a.w + b.w || Math.abs(a.y - b.y) >= a.h + b.h, `${name}: ${a.text}, ${b.text}`);
+    });
+  }
+});
+
+test("경력 구간에서 지금 달은 어떤 창에서도 창 안에 있고, 보드가 창의 너비를 채운다", () => {
+  for (const [width, height] of [[390, 844], [640, 700], [700, 760], [767, 800], [820, 844], [820, 1180], [1024, 768], [1070, 768], [1180, 820], [1440, 900], [1920, 940]]) {
+    for (let at = 0; at < MONTHS; at += 1) {
+      const { cell, middle } = yearsView(width, height, width / height <= 1.4, at);
+      const [left, right] = [middle - width / cell / 2, middle + width / cell / 2];
+      assert.ok(FIRST + at >= left && FIRST + at + 1 <= right, `${width}x${height} ${at}`);
+      assert.ok(left >= -1e-9 && right <= COLS + 1e-9, `${width}x${height} ${at}`);
+    }
+  }
+});

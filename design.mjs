@@ -54,7 +54,13 @@ export function toCss({ tokens }) {
   const list = [...tokens];
   const light = list.map(([name, t]) => `  ${name}: ${t.light};`);
   const dark = list.filter(([, t]) => t.dark !== t.light).map(([name, t]) => `    ${name}: ${t.dark};`);
-  return `:root {\n${light.join("\n")}\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n${dark.join("\n")}\n  }\n}\n`;
+  const tones = list.map(([name]) => /^--tone-(.+?)(?<!-hover)$/.exec(name)?.[1]).filter(Boolean).map((tone) => {
+    if (!tokens.has(`--tone-${tone}-hover`)) throw new Error(`DESIGN.md: --tone-${tone}-hover가 없다`);
+    return `[data-tone="${tone}"] { --bg: var(--tone-${tone}); --bg-hover: var(--tone-${tone}-hover); }\n`;
+  });
+  // The font face lives here so that src/ never names a font or a file.
+  return `@font-face { font-family: "Minjun Sans"; src: url("/fonts/minjun-sans.woff2") format("woff2"); font-weight: 45 920; font-display: swap; }
+:root {\n${light.join("\n")}\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n${dark.join("\n")}\n  }\n}\n${tones.join("")}`;
 }
 
 /** Vite plugin: `import "virtual:design.css"` gives the tokens, and saving DESIGN.md reloads the dev page. */

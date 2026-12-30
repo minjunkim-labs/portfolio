@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { loadDesign } from "../design.mjs";
+import { fontErrors } from "./font.mjs";
 import { ogIsCurrent } from "./og.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -80,6 +81,12 @@ export function designErrors({ tokens, contrast }, files) {
       if (!tokens.has(m[1])) errors.push(`${at(m.index)}: ${m[1]}은 DESIGN.md에 없다`);
     }
   }
+  for (const [path, text] of files) {
+    for (const m of text.matchAll(/\btone: "([\w-]+)"/g)) {
+      if (!tokens.has(`--tone-${m[1]}`)) errors.push(`${path}: --tone-${m[1]}은 DESIGN.md에 없다`);
+      for (const end of ["", "-hover"]) used.add(`--tone-${m[1]}${end}`);
+    }
+  }
   for (const [name, { line }] of tokens) if (!used.has(name)) errors.push(`DESIGN.md:${line}: ${name}을 쓰는 곳이 없다. 지우거나 쓴다`);
   return errors;
 }
@@ -95,6 +102,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   let errors;
   try {
     errors = designErrors(loadDesign(), sourceFiles());
+    errors.push(...fontErrors());
     if (!ogIsCurrent()) errors.push("public/og.png: 공유 이미지가 지금 제목이나 색과 다르다. npm run og로 다시 만든다");
     if (!readFileSync(join(ROOT, "AGENTS.md"), "utf8").includes("](DESIGN.md)")) errors.push("AGENTS.md: DESIGN.md를 먼저 읽으라는 줄이 없다");
   } catch (error) {

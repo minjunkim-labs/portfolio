@@ -1,0 +1,177 @@
+// Runs panels: writes their results, keeps their clocks, and draws their still pictures when there is no moving board.
+import { Frame, toPaths } from "./frame.ts";
+import { LARGEST, PAD, STILL, wide } from "./labels.ts";
+import { panels, type Panel } from "./panels.ts";
+import { settle, type Scene } from "./scenes.ts";
+
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+/** Turned on while the page is open it takes hold at once. Turned off again it waits for the next visit. */
+export let calm = reduced.matches;
+export const move = (el: Element, frames: Keyframe[], duration: number) => {
+  if (!calm) el.animate(frames, { duration, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+};
+/** Whole words with a number in them, so that no line breaks between a number and its unit. */
+const NUMBERED = /(\S*\d\S*)/;
+const NUMBER = /\d(?:[\d,.]*\d)?/g;
+
+/** The words of a still picture, as Still.astro draws them at build time. */
+function relabel(group: Element, scene: Scene) {
+  const make = (name: string, values: Record<string, number | string>, text = "") => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(values)) el.setAttribute(key, String(value));
+    el.textContent = text;
+    return el;
+  };
+  group.replaceChildren(...(scene.labels?.() ?? []).flatMap(({ x, y, text, to }) => {
+    const half = (wide(text) / 2 + PAD.x) * LARGEST;
+    return [
+      ...(to ? [make("line", { x1: x, y1: y, x2: to[0], y2: to[1] })] : []),
+      make("rect", { x: x - half, y: y - PAD.y * LARGEST, width: half * 2, height: PAD.y * 2 * LARGEST, rx: 0.6 }),
+      make("text", { transform: `translate(${x} ${y}) scale(${STILL})` }, text),
+    ];
+  }));
+}
+
+/** The moving board: it runs the scene on show from its current state. */
+export type Board = {
+  play(): void;
+  /** Brings a scene up on the board in full. False when it cannot. */
+  show?(index: number): boolean;
+};
+
+export function makeDesk(roots: HTMLElement[]) {
+  let board: Board | null = null;
+  /** The scene on the moving board. */
+  let active = -1;
+  const items: { panel: Panel; root: HTMLElement; words?: string; timer?: number; touched?: boolean; begun?: boolean }[] = roots.map((root) => ({
+    root,
+    panel: panels[root.dataset.scene ?? root.id]!(),
+  }));
+
+  /** A new sentence lights up together with the board; when only its numbers move, only they do. */
+  const say = (i: number) => {
+    const { panel, root, words } = items[i]!;
+    const out = root.querySelector("output");
+    const text = panel.report?.();
+    if (!out || text === undefined || out.textContent === text) return;
+    const parts = text.split(NUMBERED);
+    const sentence = text.replace(NUMBER, "#");
+    if (words !== sentence) {
+      items[i]!.words = sentence;
+      out.replaceChildren(...parts.map((part, n) => (n % 2 ? Object.assign(document.createElement("span"), { textContent: part }) : part)));
+      if (words !== undefined) move(out, [{ boxShadow: "inset 100vw 0 0 var(--flash)" }, { boxShadow: "inset 0 0 0 var(--flash)" }], 650);
+      return;
+    }
+    out.querySelectorAll("span").forEach((span, n) => {
+      const value = parts[n * 2 + 1]!;
+      if (span.textContent === value) return;
+      span.textContent = value;
+      if (panel.counts) move(span, [{ transform: "translateY(-0.35em)", opacity: 0.3 }, { transform: "none", opacity: 1 }], 220);
+    });
+  };
+
+  const redraw = (i: number) => {
+    const { panel, root } = items[i]!;
+    const svg = root.querySelector<SVGSVGElement>("svg.still");
+    if (svg) {
+      const frame = new Frame();
+      panel.scene.draw(frame);
+      const paths = toPaths(frame);
+      for (const [face, d] of Object.entries({ ...paths, hole: paths.alert })) svg.querySelector(`.${face}`)!.setAttribute("d", d);
+      relabel(svg.querySelector(".words")!, panel.scene);
+    }
+    say(i);
+  };
+  const refresh = (i: number) => (board ? say(i) : redraw(i));
+  /** A screen reader hears only how a change that the visitor made ends. */
+  const settled = (i: number) => {
+    const item = items[i]!;
+    const live = item.root.querySelector("[data-done]");
+    if (item.touched && live) live.textContent = item.panel.report?.() ?? "";
+    item.touched = false;
+  };
+
+  const finish = (i: number) => {
+    settle(items[i]!.panel.scene);
+    say(i);
+    settled(i);
+  };
+
+  const play = (i: number) => {
+    const item = items[i]!;
+    const { scene, chapter } = item.panel;
+    item.touched = true;
+    if (board && i === active) {
+      item.begun = true;
+      // Only for the controls of a case. The list of cases also changes its picture while the page scrolls past it.
+      if (item.panel.report) board.show?.(i);
+      board.play();
+      refresh(i);
+      return;
+    }
+    // Another scene is on the board. A press in the window brings this one up and runs it there.
+    if (board && item.panel.report && board.show?.(i)) {
+      item.begun = true;
+      return say(i);
+    }
+    // Out of sight it only goes to its end, so that its words are right. It still starts over when the visitor comes to it.
+    if (board) return finish(i);
+    clearInterval(item.timer);
+    // With reduced motion only a story that must be followed keeps time, and its picture changes only when it moves on.
+    let shown = chapter?.() ?? "";
+    if (calm && !shown) settle(scene);
+    redraw(i);
+    if (calm && !shown) return settled(i);
+    const every = 0.06;
+    item.timer = window.setInterval(() => {
+      const running = scene.step(every);
+      if (!calm || !running || chapter?.() !== shown) redraw(i);
+      shown = chapter?.() ?? "";
+      if (running) return;
+      clearInterval(item.timer);
+      settled(i);
+    }, every * 1000);
+  };
+
+  items.forEach(({ panel, root }, i) => panel.wire(root, { play: () => play(i), refresh: () => refresh(i) }));
+
+  return {
+    scenes: items.map((item) => item.panel.scene),
+    pressable: (i: number) => !!items[i]?.panel.press,
+    /** The scene comes up on the board. It starts over the first time; later visits keep what the visitor left, and so does a press that brought it up. */
+    arrive(i: number) {
+      const item = items[i]!;
+      if (active >= 0 && active !== i) finish(active);
+      active = i;
+      if (!item.begun) item.panel.start?.();
+      item.begun = true;
+      say(i);
+    },
+    /** After every step on the board. */
+    stepped(i: number, done: boolean) {
+      say(i);
+      if (done) settled(i);
+    },
+    press(i: number, x: number, y: number) {
+      if (items[i]!.panel.press?.(x, y)) play(i);
+    },
+    /** `null` when still pictures take over: every scene goes to its end first. */
+    use(next: Board | null) {
+      board = next;
+      if (next) return;
+      items.forEach(({ panel, begun }, i) => {
+        if (begun || !panel.waits) settle(panel.scene);
+        redraw(i);
+        settled(i);
+      });
+    },
+    /** Calls back once when the visitor asks for less motion while the page is open. */
+    onCalm(run: () => void) {
+      reduced.addEventListener("change", () => {
+        if (!reduced.matches || calm) return;
+        calm = true;
+        run();
+      });
+    },
+  };
+}

@@ -1,0 +1,80 @@
+---
+import { dots, dotsScene } from "../../board/dots";
+import { stills } from "../../board/still";
+import Bench from "../../components/Bench.astro";
+import Controls from "../../components/Controls.astro";
+import Plan from "../../components/Plan.astro";
+import { works, type Work } from "../../data/works";
+import Base from "../../layouts/Base.astro";
+
+export function getStaticPaths() {
+  return works.map((work, i) => ({ params: { id: work.id }, props: { work, next: works[(i + 1) % works.length]! } }));
+}
+interface Props {
+  work: Work;
+  next: Work;
+}
+const { work, next } = Astro.props;
+const { scene } = work;
+---
+
+<Base title={`${work.title} · 김민준`} description={work.summary} tone={work.tone}>
+  <main id="main" class="wrap">
+    <header class="top">
+      <h1>{work.title}</h1>
+      <p class="where">{work.context}</p>
+      <p>{work.background}</p>
+      <p><strong>맡은 일.</strong> {work.role}</p>
+      {work.together && <p><strong>함께한 일.</strong> {work.together}</p>}
+    </header>
+    <div class="band">
+      <Bench id={work.id} scene={stills[work.id] ?? dotsScene(work.id)}>
+        {scene ? (
+          <>
+            <Controls id={work.id} />
+            {scene.key && <p class="note"><strong>보드 보는 법.</strong> {scene.key}</p>}
+            <p class="note">{scene.note}</p>
+          </>
+        ) : <p class="note">{dots[work.id]!.caption}</p>}
+      </Bench>
+    </div>
+    {work.plan && <Plan plan={work.plan} />}
+    <div class="body">
+      <div class="story">
+        <h2>문제</h2>
+        <p>{work.problem}</p>
+        <h2>원인과 방향</h2>
+        <p>{work.turn}</p>
+        <h2>결과</h2>
+        <p>{work.result}</p>
+        {work.more && <><h2>{work.more.title}</h2><p>{work.more.body}</p></>}
+        {work.note && <p class="where">{work.note}</p>}
+        {work.link && <p><a class="button quiet" href={work.link.href}>{work.link.label}</a></p>}
+      </div>
+      {work.shot && (
+        <figure class="shot">
+          <img src={work.shot.src} width={work.shot.width} height={work.shot.height} alt={work.shot.alt} loading="lazy" decoding="async" />
+          <figcaption class="where">{work.shot.caption}</figcaption>
+        </figure>
+      )}
+    </div>
+    <p class="next">다음 작업: <a href={`/work/${next.id}/`}>{next.title}</a></p>
+  </main>
+</Base>
+
+<style>
+  header { padding-block: clamp(1.5rem, 4vw, 3.5rem) 1.8rem; }
+  header > * { max-width: 50rem; }
+  header p { margin-top: 0.7rem; }
+  .where { font-size: var(--fs-small); color: var(--paper-muted); }
+  .body { display: grid; grid-template-columns: minmax(0, 42rem) minmax(0, 26rem); gap: 3rem clamp(2.5rem, 7vw, 7rem); padding-block: 1.5rem 2rem; }
+  h2 { margin-block: 2.4rem 0.6rem; font-size: var(--fs-heading); letter-spacing: -0.015em; }
+  .story p + p { margin-top: 0.9rem; }
+  .band { margin-top: -1px; color: var(--text); background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+  .shot { width: min(100%, 18rem); padding-top: 2.6rem; }
+  img { display: block; width: 100%; height: auto; border: 1px solid var(--paper-line); border-radius: var(--radius-shot); }
+  figcaption { margin-top: 0.6rem; }
+  .next { padding-block: 1.6rem 1rem; border-top: 1px solid var(--paper-line); }
+  .next a { display: inline-block; padding-block: 0.6rem; font-weight: 640; }
+  @media (max-width: 58rem) { .body { grid-template-columns: minmax(0, 1fr); } .shot { padding-top: 0; } }
+</style>

@@ -1,0 +1,11 @@
+/* Small pictures made of discs, on paper. They turn over when src/components/dots.ts runs. */
+.dots { display: block; width: 100%; height: auto; }
+.dots path { fill: none; stroke: var(--text); stroke-width: 0.74; stroke-linecap: round; stroke-dasharray: 0 1; }
+.dots .rest { stroke: var(--paper-line); stroke-width: 0.5; }
+.dots .soft { stroke: var(--line); }
+.turning .dots .turn { transition: stroke-width 0.35s ease-out; }
+.turning .dots:not(.seen) .turn { stroke-width: 0; }
+@media (hover: hover) {
+  .turning a:hover .dots.seen .turn { animation: turn 0.45s ease-in-out; }
+}
+@keyframes turn { 50% { stroke-width: 0; } }

@@ -1,0 +1,21 @@
+---
+interface Props {
+  name: string;
+  legend: string;
+  options: { value: string; label: string }[];
+  /** Two in a row, for four that do not fit in one. */
+  pairs?: boolean;
+  /** Seven equal cells in a row, for many short names. */
+  cells?: boolean;
+}
+const { name, legend, options, pairs, cells } = Astro.props;
+---
+
+<fieldset class:list={["choice", { pairs, cells }]}>
+  <legend>{legend}</legend>
+  <div>
+    {options.map((o, i) => (
+      <label><input type="radio" name={name} value={o.value} checked={i === 0} /><span>{o.label}</span></label>
+    ))}
+  </div>
+</fieldset>

@@ -1,0 +1,55 @@
+---
+// A still picture of the board, drawn at build time. Shown wherever the moving board is not.
+import { COLS, Frame, ROWS, toPaths } from "../board/frame";
+import { LARGEST, PAD, STILL, wide } from "../board/labels";
+import type { Scene } from "../board/scenes";
+
+interface Props {
+  scene: Scene;
+  cols?: number;
+  rows?: number;
+  class?: string;
+  /** Fills its box and may crop, for the first screen. */
+  cover?: boolean;
+}
+const { scene, cols = COLS, rows = ROWS, class: name, cover = false } = Astro.props;
+const frame = new Frame(cols, rows);
+scene.draw(frame);
+const paths = toPaths(frame);
+// The first screen may be higher than its board. index.astro lets these blank rows show below it.
+const all = Array.from({ length: rows + (cover ? 30 : 0) }, (_, y) => `M0 ${y}h${cols - 1 + 0.01}`).join("");
+---
+
+<svg class:list={["still", name]} viewBox={cover ? `-0.5 -0.5 ${cols} ${rows}` : `-1.2 -1.2 ${cols + 1.4} ${rows + 1.4}`} preserveAspectRatio={cover ? "xMidYMid slice" : undefined} aria-hidden="true">
+  <path class="off" d={all}></path>
+  <path class="on" d={paths.on}></path>
+  <path class="alert" d={paths.alert}></path>
+  <path class="hole" d={paths.alert}></path>
+  <path class="paper" d={paths.paper}></path>
+  <g class="words">
+    {scene.labels?.().map(({ x, y, text, to }) => {
+      const half = (wide(text) / 2 + PAD.x) * LARGEST;
+      return (
+        <g>
+          {to && <line x1={x} y1={y} x2={to[0]} y2={to[1]} />}
+          <rect x={x - half} y={y - PAD.y * LARGEST} width={half * 2} height={PAD.y * 2 * LARGEST} rx="0.6" />
+          <text transform={`translate(${x} ${y}) scale(${STILL})`}>{text}</text>
+        </g>
+      );
+    })}
+  </g>
+</svg>
+
+<style is:global>
+  .still { display: block; width: 100%; height: auto; background: var(--board); border-radius: var(--radius-board); }
+  .still:not([preserveAspectRatio]) { box-shadow: inset 0 0 0 1px var(--board-edge); }
+  .still path { fill: none; stroke-width: 0.86; stroke-linecap: round; stroke-dasharray: 0 1; }
+  .still .off { stroke: var(--disc-off); }
+  .still .on { stroke: var(--brand); }
+  .still .alert { stroke: var(--disc-alert); }
+  .still .hole { stroke: var(--board); stroke-width: 0.31; }
+  .still .paper { stroke: var(--disc-paper); }
+  .still .words line { stroke: var(--on-board); stroke-width: 0.2; }
+  .still .words rect { fill: var(--board); }
+  .still .words text { fill: var(--on-board); font-size: var(--fs-small); font-weight: 640; text-anchor: middle; dominant-baseline: central; }
+</style>
