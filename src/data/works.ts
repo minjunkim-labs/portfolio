@@ -32,8 +32,11 @@ export type Work = {
   link?: { href: string; label: string };
 };
 
-/** The cases on the home page, the widest responsibility first. The other works follow in a list, in the order below. */
+/** The cases on the home page, the widest responsibility first. */
 export const MAIN = ["tbn-app", "qr-session", "cs-answer", "myd-app"];
+/** The works in the list below them: each one a different kind of work. The first is shown large.
+    All others are folded: the two repairs that the case of MyD already shows, the SDK that was never delivered, and personal projects. */
+export const LISTED = ["web-deploy", "sdk-flaky", "tbn-force-update", "ci-disk", "repo-office"];
 
 export const works: Work[] = [
   {

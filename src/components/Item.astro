@@ -1,0 +1,19 @@
+---
+// One work of the list on the home page.
+import Dots from "./Dots.astro";
+import type { Work } from "../data/works";
+
+const { work } = Astro.props as { work: Work };
+---
+
+<li id={work.id}>
+  <a href={`/work/${work.id}/`}>
+    <Dots id={work.id} />
+    <div>
+      <h3>{work.title}</h3>
+      <p class="where">{work.context}</p>
+      <p>{work.summary}</p>
+      {work.scene && <p class="try">직접 만져 볼 수 있습니다</p>}
+    </div>
+  </a>
+</li>

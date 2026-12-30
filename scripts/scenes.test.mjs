@@ -10,7 +10,7 @@ import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { answers, AnswerScene, AppScene, Checks, LANES, MapScene, QrScene, stationFor } from "../src/board/live.ts";
 import { drawYears, FIRST, heroScenes, OfferScene, yearsScene } from "../src/board/story.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
-import { MAIN, works } from "../src/data/works.ts";
+import { LISTED, MAIN, works } from "../src/data/works.ts";
 
 const run = (queue, seconds) => {
   for (let t = 0; t < seconds; t += 0.05) queue.step(0.05);
@@ -278,4 +278,5 @@ test("경력: 휴대폰에서는 창 왼쪽 끝에 걸친 칸에 아무것도 �
 test("작업: 메인 사례에는 장면이 있고, 나머지에는 목록에 쓸 그림이 있다", () => {
   for (const id of MAIN) assert.ok(works.find((w) => w.id === id)?.scene, id);
   for (const work of works) if (!MAIN.includes(work.id)) assert.ok(dots[work.id], work.id);
+  for (const id of LISTED) assert.ok(works.some((w) => w.id === id) && !MAIN.includes(id), id);
 });

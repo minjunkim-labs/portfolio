@@ -1,16 +1,17 @@
 ---
 import { heroScenes, mailScene } from "../board/story";
 import Career from "../components/Career.astro";
-import Dots from "../components/Dots.astro";
 import Email from "../components/Email.astro";
+import Item from "../components/Item.astro";
 import Scene from "../components/Scene.astro";
 import Still from "../components/Still.astro";
 import { monthsFrom } from "../data/career";
 import { links } from "../data/links";
-import { MAIN, works } from "../data/works";
+import { LISTED, MAIN, works } from "../data/works";
 import Base from "../layouts/Base.astro";
 
-const others = works.filter((w) => !MAIN.includes(w.id));
+const listed = LISTED.map((id) => works.find((w) => w.id === id)!);
+const folded = works.filter((w) => ![...MAIN, ...LISTED].includes(w.id));
 const resume = links.find((l) => l.href.endsWith(".pdf"))!;
 
 /** What a team can hand over, by the case that shows it. */
@@ -107,21 +108,11 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
       <section class="wrap band" aria-labelledby="others-title">
         <h2 id="others-title">다른 작업</h2>
-        <ul class="others">
-          {others.map((w) => (
-            <li id={w.id}>
-              <a href={`/work/${w.id}/`}>
-                <Dots id={w.id} />
-                <div>
-                  <h3>{w.title}</h3>
-                  <p class="where">{w.context}</p>
-                  <p>{w.summary}</p>
-                  {w.scene && <p class="try">직접 만져 볼 수 있습니다</p>}
-                </div>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <ul class="others">{listed.map((w) => <Item work={w} />)}</ul>
+        <details class="folded">
+          <summary>다른 작업 {folded.length}개 더 보기</summary>
+          <ul class="others">{folded.map((w) => <Item work={w} />)}</ul>
+        </details>
       </section>
     </div>
 
@@ -346,15 +337,22 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .band:last-child { padding-bottom: clamp(4rem, 9vw, 8rem); }
   .others { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0 clamp(2rem, 5vw, 5rem); margin-top: 1.6rem; }
   .others li { border-top: 1px solid var(--paper-line); }
-  .others li:first-child { grid-column: 1 / -1; }
+  .band > .others li:first-child { grid-column: 1 / -1; }
   .others a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem 2rem; align-content: start; height: 100%; padding-block: 1.8rem 2.2rem; text-decoration: none; }
   .others a > div { display: grid; gap: 0.3rem; align-content: start; max-width: 46rem; }
-  .others li:not(:first-child) .dots { max-width: 12rem; }
-  .others li:first-child .dots { max-width: 22rem; }
+  .others .dots { max-width: 12rem; }
+  .band > .others li:first-child .dots { max-width: 22rem; }
   @media (min-width: 62rem) {
     .others a { grid-template-columns: 10.5rem minmax(0, 1fr); }
-    .others li:first-child a { grid-template-columns: 22rem minmax(0, 1fr); align-items: center; column-gap: 3.5rem; }
+    .band > .others li:first-child a { grid-template-columns: 22rem minmax(0, 1fr); align-items: center; column-gap: 3.5rem; }
   }
+  .folded { border-top: 1px solid var(--paper-line); }
+  .folded summary { display: flex; align-items: center; gap: 0.7rem; width: fit-content; min-height: 3.6rem; font-weight: 640; cursor: pointer; }
+  .folded summary::-webkit-details-marker { display: none; }
+  .folded summary::before { content: ""; width: 0.6rem; height: 0.6rem; border: solid var(--text); border-width: 0 2px 2px 0; transform: translateY(-0.15rem) rotate(45deg); transition: transform 0.2s; }
+  .folded[open] summary::before { transform: translateY(0.15rem) rotate(225deg); }
+  .folded .others { margin-top: 0; }
+  @media (hover: hover) { .folded summary:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; } }
   .others a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .others .try { font-size: var(--fs-small); font-weight: 640; }
   .others .where { font-size: var(--fs-small); color: var(--paper-muted); }

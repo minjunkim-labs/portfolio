@@ -45,7 +45,7 @@ desk.use(stage);
 const toStill: (() => void)[] = [];
 desk.onCalm(() => {
   // The page gets shorter without the board. What the visitor was reading stays in the window.
-  const reading = [...document.querySelectorAll<HTMLElement>("#hero, [data-block], #years, #career, .career li, .others li, #contact")].filter((e) => e.getBoundingClientRect().top < innerHeight * 0.5).at(-1)!;
+  const reading = [...document.querySelectorAll<HTMLElement>("#hero, [data-block], #years, #career, .career li, .others li, #contact")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().top < innerHeight * 0.5).at(-1)!;
   const { top } = reading.getBoundingClientRect();
   stage?.stop();
   stage = null;
