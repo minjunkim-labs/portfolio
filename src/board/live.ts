@@ -39,6 +39,9 @@ const SWEEP = 1.3;
 const PLAYS = 3.1;
 export const regions = Object.keys(REGIONS) as Region[];
 
+/** The hole that the label of the stations points at: the lowest one of the mainland. */
+const LOWEST = regions.filter((key) => key !== "E").map((key) => REGIONS[key].at).reduce((a, b) => (b[1] > a[1] ? b : a));
+
 /** `pick`: the visitor chooses a region. `here`: the app finds the region of the place where the listener is. */
 export type Tuning = "pick" | "here";
 export class MapScene implements Scene {
@@ -120,7 +123,7 @@ export class MapScene implements Scene {
   }
   labels(): Label[] {
     const phone = { x: 45.5, y: 2, text: this.arrived ? `${REGIONS[this.station].name} 방송` : "앱" };
-    if (this.tuning === "pick") return [{ x: 27, y: 37, text: `방송국 ${regions.length}곳` }, phone];
+    if (this.tuning === "pick") return [{ x: 28, y: 36, text: `방송국 ${regions.length}곳`, to: [MAP_X + LOWEST[0], MAP_Y + LOWEST[1]] }, phone];
     return [{ x: 7.5, y: 1.6, text: "지금 있는 곳", to: [MAP_X + this.me[0], MAP_Y + this.me[1]] }, phone];
   }
 }
