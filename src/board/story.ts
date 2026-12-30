@@ -1,0 +1,130 @@
+// What the board shows between the cases: the first screen, the offer, the years, and the letter at the end.
+import { END, MONTHS, monthsFrom, products, START } from "../data/career.ts";
+import { COLS, Frame, NAME_THIN, OFF, ON, PAPER } from "./frame.ts";
+import { MAP_SMALL } from "./korea.ts";
+import type { Scene } from "./scenes.ts";
+
+const still = (draw: Scene["draw"]): Scene => ({ step: () => false, draw });
+
+// ---------------------------------------------------------------- one picture per main case
+
+const FINDER = ["#####", "#...#", "#.#.#", "#...#", "#####"];
+/** At most 26 x 21 discs each, in the order of the cases on the page. */
+const pictures: ((f: Frame, x: number, y: number) => void)[] = [
+  // The country and a radio wave.
+  (f, x, y) => {
+    f.art(x, y, MAP_SMALL, ON);
+    for (const [r, h] of [[4, 2], [7, 4], [10, 6]] as const) {
+      for (let dy = -h; dy <= h; dy += 1) f.set(x + 14 + Math.round(Math.sqrt(r * r - (dy * r * 0.75) ** 2 / h ** 2)), y + 9 + dy, PAPER);
+    }
+  },
+  // A card with a face and a code.
+  (f, x, y) => {
+    f.box(x, y + 2, 26, 17, PAPER);
+    f.rect(x + 5, y + 5, 4, 4, ON);
+    f.rect(x + 3, y + 10, 8, 4, ON);
+    f.rect(x + 3, y + 16, 8, 1, PAPER);
+    for (const [dx, dy] of [[0, 0], [6, 0], [0, 6]] as const) f.art(x + 13 + dx, y + 5 + dy, FINDER, ON);
+    f.art(x + 19, y + 11, ["#.#.#", ".##..", "#..##", "##.#.", ".#..#"], ON);
+  },
+  // A question, and an answer that was checked against its source.
+  (f, x, y) => {
+    f.box(x, y, 17, 9, PAPER);
+    f.art(x + 3, y + 9, ["##", "#."], PAPER);
+    f.rect(x + 3, y + 3, 11, 1, PAPER);
+    f.rect(x + 3, y + 5, 7, 1, PAPER);
+    f.rect(x + 9, y + 11, 17, 9, ON);
+    f.art(x + 21, y + 20, ["##", ".#"], ON);
+    f.art(x + 13, y + 12, ["........#", ".......##", "#.....##.", "##...##..", ".##.##...", "..###....", "...#....."], OFF);
+    for (const [cx, cy] of [[8, 11], [8, 19], [26, 11], [26, 19]] as const) f.set(x + cx, y + cy, OFF);
+  },
+  // An app full of parts.
+  (f, x, y) => {
+    f.box(x + 5, y, 16, 21, PAPER);
+    f.rect(x + 11, y + 2, 4, 1, PAPER);
+    f.rect(x + 7, y + 4, 12, 4, ON);
+    for (let i = 0; i < 6; i += 1) f.rect(x + 7 + (i % 3) * 4, y + 9 + Math.floor(i / 3) * 4, 4 - (i % 3 < 2 ? 1 : 0), 3, i === 2 || i === 3 ? PAPER : ON);
+    f.rect(x + 7, y + 17, 12, 2, ON);
+  },
+];
+
+/** The first screen: beside the words on a wide board, above them on a tall one. */
+const hero = (draw: (f: Frame, x: number, y: number) => void, wide: [number, number], tall: [number, number]) => still((f) => draw(f, ...(f.cols < COLS ? tall : wide)));
+const thinName = (f: Frame, x: number, y: number) => NAME_THIN.forEach((glyph, i) => f.art(x + i * 9, y, glyph, ON));
+/** Before anyone scrolls the board shows what is below: the name, a picture of each main case, the name again. */
+export const heroScenes: Scene[] = [hero(thinName, [31, 15], [7, 13]), ...pictures.map((p) => hero(p, [32, 8], [7, 8]))];
+
+/** The picture of the offer that the visitor is reading or pointing at. A new one wipes over the old one. */
+export class OfferScene implements Scene {
+  private now = 0;
+  private before = 0;
+  private wipe = 1;
+
+  pick(n: number) {
+    if (n === this.now) return false;
+    [this.before, this.now, this.wipe] = [this.now, n, 0];
+    return true;
+  }
+  step(seconds: number) {
+    this.wipe = Math.min(1, this.wipe + seconds * 2.6);
+    return this.wipe < 1;
+  }
+  draw(f: Frame) {
+    const [x, y] = [17, 9];
+    pictures[this.now]!(f, x, y);
+    if (this.wipe >= 1) return;
+    const old = new Frame();
+    pictures[this.before]!(old, x, y);
+    for (let i = 0; i < f.data.length; i += 1) if (i % COLS > this.wipe * COLS) f.data[i] = old.data[i]!;
+  }
+}
+
+// ---------------------------------------------------------------- the years
+
+/** The first month stands in this column; every column is one month. */
+export const FIRST = 3;
+const spans = products.map((p) => [monthsFrom(p.from), monthsFrom(p.to)] as const);
+
+/** A column per month, a line per product. `month` 0.. is how far the visitor has come. */
+export function drawYears(f: Frame, month: number, view: { left: number; small: boolean }) {
+  const { left, small } = view;
+  const m = Math.min(MONTHS - 1, Math.max(0, Math.floor(month)));
+  const year = START[0] + Math.floor((START[1] - 1 + m) / 12);
+  if (small) f.text(Math.round(left) + 1, 2, String(year), ON);
+  else f.text(FIRST, 3, String(year), ON, 2);
+  const top = small ? 12 : 20;
+  spans.forEach(([from, to], lane) => {
+    for (let i = from; i <= Math.min(to, m); i += 1) f.rect(FIRST + i, top + lane * 3, 1, 2, i === m ? PAPER : ON);
+  });
+  // The whole time as a line below, so that the end is in sight.
+  for (let i = 0; i < MONTHS; i += 1) f.set(FIRST + i, top + spans.length * 3, i <= m ? PAPER : i % 3 === 0 ? PAPER : OFF);
+}
+export const yearsScene: Scene = still((f) => drawYears(f, monthsFrom(END), { left: 0, small: false }));
+
+// ---------------------------------------------------------------- the letter
+
+const envelope = (f: Frame, x: number, y: number, w: number, h: number, flap: -1 | 1) => {
+  f.box(x, y, w, h, ON);
+  for (let i = 1; i < w / 2; i += 1) {
+    const at = y + flap * Math.round(i * 0.72);
+    f.set(x + i, at, ON);
+    f.set(x + w - 1 - i, at, ON);
+  }
+};
+/** Where the letter lies: beside the words on a wide board, above them on a tall one. */
+const place = (f: Frame) => (f.cols < COLS ? { x: 7, y: 10 } : { x: 32, y: 9 });
+export const mailCentre = (cols: number) => (cols < COLS ? { x: 20, y: 18 } : { x: 45, y: 17 });
+export const mailScene: Scene = still((f) => {
+  const { x, y } = place(f);
+  envelope(f, x, y, 26, 17, 1);
+});
+/** After the address is shown: the flap is up and a checked letter looks out. */
+export const openMailScene: Scene = still((f) => {
+  const { x, y } = place(f);
+  envelope(f, x, y + 4, 26, 15, -1);
+  f.rect(x + 3, y + 4, 20, 1, OFF);
+  f.rect(x + 3, y, 1, 15, PAPER);
+  f.rect(x + 22, y, 1, 15, PAPER);
+  f.rect(x + 3, y, 20, 1, PAPER);
+  f.art(x + 7, y + 4, ["..........##", ".........###", "........###.", "##.....###..", "###...###...", ".###.###....", "..#####.....", "...###......", "....#......."], ON);
+});

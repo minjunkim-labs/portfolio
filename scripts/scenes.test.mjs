@@ -5,7 +5,11 @@ import test from "node:test";
 import { dots } from "../src/board/dots.ts";
 import { BUILT, SERVED } from "../src/board/hash.ts";
 import { ALERT, COUNT, Frame, OFF, ON } from "../src/board/frame.ts";
-import { admit, GateScene, HashScene, heroScenes, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
+import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
+import { PLACES, REGIONS } from "../src/board/korea.ts";
+import { answers, AnswerScene, AppScene, Checks, LANES, MapScene, QrScene, stationFor } from "../src/board/live.ts";
+import { FIRST, heroScenes, OfferScene, yearsScene } from "../src/board/story.ts";
+import { MAIN, works } from "../src/data/works.ts";
 
 const run = (queue, seconds) => {
   for (let t = 0; t < seconds; t += 0.05) queue.step(0.05);
@@ -173,7 +177,7 @@ test("테스트 2,400번: 고치기 전은 15번, 고친 뒤는 0번 실패한�
 });
 
 test("저절로 움직이는 장면은 5초 안에 멈춘다", () => {
-  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene()]) {
+  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), new MapScene(), new QrScene(), new AnswerScene(), new AppScene()]) {
     let seconds = 0;
     while (scene.step(0.02)) assert.ok((seconds += 0.02) < 5, scene.constructor.name);
   }
@@ -202,4 +206,46 @@ test("끊긴 적 없는 작업이 없으면, 3번 끊어 보기가 새 작업을
   assert.equal(scene.added, 9);
   for (let i = 0; i < 1200; i += 1) scene.step(0.05);
   assert.equal(Math.max(...[...scene.queue.done, ...scene.queue.failed].map((job) => job.cuts)), 3);
+});
+
+test("라디오: 천안에서는 가까운 방송국과 사는 지역이 다르고, 경계로 고르면 어디서나 자기 지역이 나온다", () => {
+  const name = (place, rule) => REGIONS[stationFor(...PLACES[place], rule)].name;
+  assert.equal(name("천안", "near"), "충북");
+  assert.notEqual(name("천안", "border"), "충북");
+  for (const place of Object.keys(PLACES)) assert.ok(stationFor(...PLACES[place], "border"));
+  assert.equal(Object.keys(REGIONS).length, 13);
+});
+
+test("신분증: 연결이 하나면 QR이 바뀔 때 끊기고, 확인마다 따로면 끝까지 간다", () => {
+  for (const [links, state] of [["one", "cut"], ["each", "done"]]) {
+    const checks = new Checks();
+    checks.links = links;
+    assert.equal(checks.scan(), true);
+    checks.step(0.2);
+    checks.renew();
+    while (checks.step(0.1));
+    assert.equal(checks.last.state, state);
+    assert.equal(checks.last.renewed, true);
+  }
+  const checks = new Checks();
+  checks.links = "each";
+  for (let i = 0; i < LANES; i += 1) assert.equal(checks.scan(), true);
+  assert.equal(checks.scan(), false);
+});
+
+test("답변: 근거 점수가 기준에 닿을 때만 답한다", () => {
+  assert.equal(answers(0.6, 0.6), true);
+  assert.equal(answers(0.59, 0.6), false);
+});
+
+test("경력: 마지막 달에는 제품마다 한 줄이 있고, 아래 줄은 전체 기간이다", () => {
+  const frame = new Frame();
+  yearsScene.draw(frame);
+  for (const y of [20, 23, 26, 29]) assert.ok(Array.from({ length: 53 }, (_, i) => frame.get(FIRST + i, y)).some((face) => face !== OFF), String(y));
+  for (let i = 0; i < 53; i += 1) assert.notEqual(frame.get(FIRST + i, 32), OFF);
+});
+
+test("작업: 메인 사례에는 장면이 있고, 나머지에는 목록에 쓸 그림이 있다", () => {
+  for (const id of MAIN) assert.ok(works.find((w) => w.id === id)?.scene, id);
+  for (const work of works) if (!MAIN.includes(work.id)) assert.ok(dots[work.id], work.id);
 });

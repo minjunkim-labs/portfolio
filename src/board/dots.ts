@@ -1,5 +1,6 @@
 // Small disc pictures for the works without a scene. Each one is drawn from the numbers or the structure in its own text.
-import { Frame, ON, PAPER } from "./frame.ts";
+import { COLS, COUNT, Frame, ON, PAPER, ROWS } from "./frame.ts";
+import type { Scene } from "./scenes.ts";
 
 type Dots = { cols: number; rows: number; caption: string; draw(f: Frame): void };
 
@@ -18,14 +19,69 @@ export const dots: Record<string, Dots> = {
       f.set(0, 0, ON);
     },
   },
-  "qr-session": {
+  startup: {
     cols: 22,
     rows: 13,
-    caption: "QR이 바뀌어도, 진행 중인 연결은 그대로 둡니다.",
+    caption: "세 곳에서 온 요청이 실행 중인 작업 하나를 함께 씁니다.",
     draw(f) {
-      f.art(0, 0, ["#####.#.#####", "#...#..##...#", "#.#.#.#.#.#.#", "#...#.#.#...#", "#####..######", "......#......", "#.##.#.##.#.#", ".....##...##.", "#####.#.##..#", "#...#..#..##.", "#.#.#.##.#..#", "#...#..#.##..", "#####.#..#.##"], ON);
-      for (const y of [4, 8]) f.rect(14, y, 5, 1, PAPER);
-      f.box(18, 1, 4, 11, ON);
+      for (const y of [0, 5, 10]) f.rect(0, y, 4, 3, PAPER);
+      for (let i = 0; i < 6; i += 1) {
+        f.set(5 + i, 1 + Math.floor((i * 5) / 6), PAPER);
+        f.set(5 + i, 6, PAPER);
+        f.set(5 + i, 11 - Math.floor((i * 5) / 6), PAPER);
+      }
+      f.rect(12, 3, 7, 7, ON);
+    },
+  },
+  "ios-26-4": {
+    cols: 22,
+    rows: 13,
+    caption: "멈춘 시작 화면(왼쪽)과 고친 뒤 열린 화면입니다.",
+    draw(f) {
+      f.box(1, 0, 9, 13, PAPER);
+      for (const [x, y] of [[5, 4], [7, 5], [7, 7], [5, 8], [3, 7], [3, 5]] as const) f.set(x, y, PAPER);
+      f.box(12, 0, 9, 13, ON);
+      f.rect(14, 3, 5, 3, ON);
+      for (const x of [14, 17]) f.rect(x, 7, 2, 3, ON);
+    },
+  },
+  "web-deploy": {
+    cols: 22,
+    rows: 13,
+    caption: "두 파일의 무늬가 똑같을 때만 배포 성공입니다.",
+    draw(f) {
+      const pattern = ["##.#..##.", "#..##.#.#", ".#.#..##.", "###..#..#", "..#.###..", "#.##..#.#", ".#..#.##.", "##.#.#..#", ".#.##..#."];
+      f.art(0, 2, pattern, ON);
+      f.art(13, 2, pattern, PAPER);
+      f.rect(10, 5, 2, 1, ON);
+      f.rect(10, 7, 2, 1, ON);
+    },
+  },
+  "tbn-force-update": {
+    cols: 22,
+    rows: 13,
+    caption: "버전 조회가 실패해도 문은 열려 있습니다.",
+    draw(f) {
+      for (let i = 0; i < 4; i += 1) f.art(i * 5, 5, [".#.", "###", ".#.", "#.#"], i < 2 ? PAPER : ON);
+      f.rect(9, 0, 1, 4, PAPER);
+      f.rect(9, 10, 1, 3, PAPER);
+      f.rect(9, 0, 13, 1, PAPER);
+      f.rect(9, 12, 13, 1, PAPER);
+    },
+  },
+  "queue-lab": {
+    cols: 50,
+    rows: 20,
+    caption: "디스크 하나가 접수한 작업 하나입니다. 1,000개가 모두 남았습니다.",
+    draw: (f) => count(f, 0, 0, 50, 1000),
+  },
+  "sdk-flaky": {
+    cols: COLS,
+    rows: ROWS,
+    caption: "디스크 하나가 테스트 한 번입니다. 2,400번 중 빈 곳 15개가 실패입니다(자리는 임의).",
+    draw(f) {
+      count(f, 0, 0, COLS, COUNT);
+      for (let i = 0; i < 15; i += 1) f.data[(i * 1607 + 311) % COUNT] = 0;
     },
   },
   "ios-sdk": {
@@ -77,3 +133,21 @@ export const dots: Record<string, Dots> = {
     },
   },
 };
+
+/** The same picture as large as it fits on the board, for the page of a work that has no scene. */
+export function dotsScene(id: string): Scene {
+  const { cols, rows, draw } = dots[id]!;
+  const small = new Frame(cols, rows);
+  draw(small);
+  const scale = Math.max(1, Math.floor(Math.min((COLS - 4) / cols, (ROWS - 4) / rows)));
+  const [x, y] = [Math.floor((COLS - cols * scale) / 2), Math.floor((ROWS - rows * scale) / 2)];
+  return {
+    step: () => false,
+    draw(f) {
+      for (let i = 0; i < small.data.length; i += 1) {
+        const face = small.data[i] as typeof ON;
+        if (face) f.rect(x + (i % cols) * scale, y + Math.floor(i / cols) * scale, scale, scale, face);
+      }
+    },
+  };
+}

@@ -1,6 +1,6 @@
 // What each case shows on the board. Rules (`launch`, `admit`, `Queue`) are separate from drawing so tests can hold them
 // to the facts in src/data/works.ts.
-import { ALERT, COLS, COUNT, Frame, NAME, NAME_SMALL, NAME_THIN, OFF, ON, PAPER, type Face } from "./frame.ts";
+import { ALERT, COLS, COUNT, Frame, NAME, NAME_SMALL, OFF, ON, PAPER, type Face } from "./frame.ts";
 
 export interface Scene {
   /** Advances the clock. Returns false once nothing moves any more. */
@@ -13,7 +13,7 @@ export function settle(scene: Scene) {
   for (let i = 0; i < 4000 && scene.step(0.05); i += 1);
 }
 
-// ---------------------------------------------------------------- name and mail
+// ---------------------------------------------------------------- name
 
 /** The waiting mark of a start screen, around its middle. */
 const RING = [[0, -4], [3, -3], [4, 0], [3, 3], [0, 4], [-3, 3], [-4, 0], [-3, -3]] as const;
@@ -23,53 +23,6 @@ export const nameScene: Scene = {
   draw(f) {
     if (f.cols < COLS) NAME_SMALL.forEach((glyph, i) => f.art(1 + i * 13, 8, glyph, ON));
     else NAME.forEach((glyph, i) => f.art(4 + i * 18, 8, glyph, ON));
-  },
-};
-
-/** The first screen: beside the words on a wide board, above them on a tall one. */
-const hero = (tall: Scene["draw"], wide: Scene["draw"]): Scene => ({ step: () => false, draw: (f) => (f.cols < COLS ? tall(f) : wide(f)) });
-const thinName = (f: Frame, x: number, y: number) => NAME_THIN.forEach((glyph, i) => f.art(x + i * 9, y, glyph, ON));
-const phone = (f: Frame, x: number, y: number, open: boolean, h: 19 | 22) => {
-  const w = 14;
-  const short = h === 19;
-  f.box(x, y, w, h, PAPER);
-  f.rect(x + 5, y + 2, 4, 1, PAPER);
-  if (open) {
-    f.rect(x + 2, y + 5, 6, 1, ON);
-    f.rect(x + 2, y + 7, 10, short ? 3 : 4, ON);
-    for (const dy of short ? [11, 14] : [12, 16]) for (const dx of [2, 8]) f.rect(x + dx, y + dy, 4, short ? 2 : 3, ON);
-  } else for (const [dx, dy] of RING) f.rect(x + 6 + Math.round(dx * 0.8), y + (short ? 9 : 11) + Math.round(dy * 0.8), 2, 2, ALERT);
-};
-/** Before anyone scrolls the board shows what it can do: the name, an app stuck at its start, the app opened, the name again. */
-export const heroScenes: Scene[] = [
-  hero((f) => thinName(f, 7, 13), (f) => thinName(f, 31, 15)),
-  hero((f) => phone(f, 13, 8, false, 19), (f) => phone(f, 37, 8, false, 22)),
-  hero((f) => phone(f, 13, 8, true, 19), (f) => phone(f, 37, 8, true, 22)),
-];
-
-const envelope = (f: Frame, y: number, flap: -1 | 1) => {
-  const [x, w, h] = [14, 32, 22];
-  f.box(x, y, w, h, ON);
-  for (let i = 1; i < w / 2; i += 1) {
-    const at = y + flap * Math.round(i * 0.72);
-    f.set(x + i, at, ON);
-    f.set(x + w - 1 - i, at, ON);
-  }
-};
-export const mailScene: Scene = {
-  step: () => false,
-  draw: (f) => envelope(f, 9, 1),
-};
-/** After the address is shown: the flap is up and a checked letter looks out. */
-export const openMailScene: Scene = {
-  step: () => false,
-  draw(f) {
-    envelope(f, 16, -1);
-    f.rect(17, 16, 26, 1, OFF);
-    f.rect(17, 11, 1, 19, PAPER);
-    f.rect(42, 11, 1, 19, PAPER);
-    f.rect(17, 11, 26, 1, PAPER);
-    f.art(24, 16, ["..........##", ".........###", "........###.", "##.....###..", "###...###...", ".###.###....", "..#####.....", "...###......", "....#......."], ON);
   },
 };
 

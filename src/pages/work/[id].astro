@@ -1,8 +1,8 @@
 ---
-import { dots } from "../../board/dots";
+import { dots, dotsScene } from "../../board/dots";
 import { stills } from "../../board/still";
-import Dots from "../../components/Dots.astro";
-import Still from "../../components/Still.astro";
+import Bench from "../../components/Bench.astro";
+import Controls from "../../components/Controls.astro";
 import { works, type Work } from "../../data/works";
 import Base from "../../layouts/Base.astro";
 
@@ -14,8 +14,7 @@ interface Props {
   next: Work;
 }
 const { work, next } = Astro.props;
-const picture = stills[work.id];
-const small = dots[work.id];
+const { scene } = work;
 ---
 
 <Base title={`${work.title} · 김민준`} description={work.summary}>
@@ -26,6 +25,17 @@ const small = dots[work.id];
       <p>{work.background}</p>
       <p><strong>맡은 일.</strong> {work.role}</p>
     </header>
+    <div class="band">
+      <Bench id={work.id} scene={stills[work.id] ?? dotsScene(work.id)}>
+        {scene ? (
+          <>
+            <Controls id={work.id} />
+            {scene.key && <p class="note"><strong>보드 보는 법.</strong> {scene.key}</p>}
+            <p class="note">{scene.note}</p>
+          </>
+        ) : <p class="note">{dots[work.id]!.caption}</p>}
+      </Bench>
+    </div>
     <div class="body">
       <div class="story">
         <h2>문제</h2>
@@ -37,27 +47,11 @@ const small = dots[work.id];
         {work.note && <p class="where">{work.note}</p>}
         {work.link && <p><a class="button quiet" href={work.link.href}>{work.link.label}</a></p>}
       </div>
-      {(picture || small || work.shot) && (
-        <aside>
-          {picture && (
-            <div>
-              <Still scene={picture} />
-              <p><a class="try" href={`/#${work.id}`}>보드에서 직접 해 보기</a></p>
-            </div>
-          )}
-          {small && (
-            <div class="small">
-              <Dots id={work.id} />
-              <p class="where">{small.caption}</p>
-            </div>
-          )}
-          {work.shot && (
-            <figure class="shot">
-              <img src={work.shot.src} width={work.shot.width} height={work.shot.height} alt={work.shot.alt} loading="lazy" decoding="async" />
-              <figcaption class="where">{work.shot.caption}</figcaption>
-            </figure>
-          )}
-        </aside>
+      {work.shot && (
+        <figure class="shot">
+          <img src={work.shot.src} width={work.shot.width} height={work.shot.height} alt={work.shot.alt} loading="lazy" decoding="async" />
+          <figcaption class="where">{work.shot.caption}</figcaption>
+        </figure>
       )}
     </div>
     <p class="next">다음 작업: <a href={`/work/${next.id}/`}>{next.title}</a></p>
@@ -65,20 +59,18 @@ const small = dots[work.id];
 </Base>
 
 <style>
-  header { padding-block: clamp(1.5rem, 4vw, 3.5rem) 2.6rem; }
+  header { padding-block: clamp(1.5rem, 4vw, 3.5rem) 1.8rem; }
   header > * { max-width: 50rem; }
   header p { margin-top: 0.7rem; }
   .where { font-size: var(--fs-small); color: var(--paper-muted); }
   .body { display: grid; grid-template-columns: minmax(0, 42rem) minmax(0, 26rem); gap: 3rem clamp(2.5rem, 7vw, 7rem); padding-block: 1.5rem 2rem; }
   h2 { margin-block: 2.4rem 0.6rem; font-size: var(--fs-heading); letter-spacing: -0.015em; }
   .story p + p { margin-top: 0.9rem; }
-  aside { display: grid; gap: 2rem; align-content: start; padding-top: 2.6rem; }
-  .try { display: inline-flex; align-items: center; min-height: 2.75rem; }
-  .small { display: grid; gap: 0.8rem; max-width: 26rem; }
-  .shot { width: min(100%, 18rem); }
+  .band { color: var(--text); background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+  .shot { width: min(100%, 18rem); padding-top: 2.6rem; }
   img { display: block; width: 100%; height: auto; border: 1px solid var(--paper-line); border-radius: var(--radius-shot); }
   figcaption { margin-top: 0.6rem; }
   .next { padding-block: 1.6rem 1rem; border-top: 1px solid var(--paper-line); }
   .next a { display: inline-block; padding-block: 0.6rem; font-weight: 640; }
-  @media (max-width: 58rem) { .body { grid-template-columns: minmax(0, 1fr); } aside { padding-top: 0; } }
+  @media (max-width: 58rem) { .body { grid-template-columns: minmax(0, 1fr); } .shot { padding-top: 0; } }
 </style>

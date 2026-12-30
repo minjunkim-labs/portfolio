@@ -1,4 +1,4 @@
-// The board: 60 x 40 = 2,400 discs, the same count as the SDK test sessions in the last scene.
+// The board: 60 x 40 = 2,400 discs.
 // A frame says which face every disc shows. Pure data, so the build, the tests and the browser share it.
 export const COLS = 60;
 export const ROWS = 40;
@@ -13,7 +13,15 @@ export type Face = 0 | 1 | 2 | 3;
 /** 5 x 7 characters, one string per row. Only the ones the scenes use. */
 const FONT: Record<string, string> = {
   "0": "01110 10001 10011 10101 11001 10001 01110",
+  "1": "00100 01100 00100 00100 00100 00100 01110",
   "2": "01110 10001 00001 00110 01000 10000 11111",
+  "3": "11110 00001 00001 01110 00001 00001 11110",
+  "4": "00010 00110 01010 10010 11111 00010 00010",
+  "5": "11111 10000 11110 00001 00001 10001 01110",
+  "6": "00110 01000 10000 11110 10001 10001 01110",
+  "7": "11111 00001 00010 00100 01000 01000 01000",
+  "8": "01110 10001 10001 01110 10001 10001 01110",
+  "9": "01110 10001 10001 01111 00001 00010 01100",
   H: "10001 10001 10001 11111 10001 10001 10001",
   T: "11111 00100 00100 00100 00100 00100 00100",
   P: "11110 10001 10001 11110 10000 10000 10000",
@@ -62,8 +70,10 @@ export class Frame {
     rows.forEach((row, r) => [...row].forEach((ch, c) => ch !== "." && ch !== "0" && ch !== " " && this.set(x + c, y + r, face)));
   }
 
-  text(x: number, y: number, value: string, face: Face) {
-    [...value].forEach((ch, i) => FONT[ch] && this.art(x + i * 6, y, FONT[ch].split(" "), face));
+  text(x: number, y: number, value: string, face: Face, scale = 1) {
+    [...value].forEach((ch, i) => {
+      FONT[ch]?.split(" ").forEach((row, r) => [...row].forEach((on, c) => on === "1" && this.rect(x + (i * 6 + c) * scale, y + r * scale, scale, scale, face)));
+    });
   }
 }
 

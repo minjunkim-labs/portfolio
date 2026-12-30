@@ -1,5 +1,6 @@
 ---
-// One case beside the board. The slot holds its controls, which need scripts and stay hidden without them.
+// One case beside the board. Its controls need scripts and stay hidden without them.
+import Controls from "./Controls.astro";
 import Still from "./Still.astro";
 import { stills } from "../board/still";
 import { works } from "../data/works";
@@ -16,11 +17,7 @@ const scene = work.scene!;
   <p class="where">{work.context}</p>
   <p class="lead">{scene.lead}</p>
   <Still scene={stills[work.id]!} />
-  <div class="controls" data-controls hidden>
-    <slot />
-    <output aria-live="off"></output>
-    <p class="sr" data-done aria-live="polite"></p>
-  </div>
+  <Controls id={work.id} />
   {scene.key && <p class="note"><strong>보드 보는 법.</strong> {scene.key}</p>}
   <p class="note">{scene.note}</p>
   <p class="role"><strong>맡은 일.</strong> {work.role}</p>

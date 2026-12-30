@@ -1,0 +1,28 @@
+---
+// A board in its own place, for the pages below the home page. The slot is what stands beside it.
+import type { Scene } from "../board/scenes";
+import Still from "./Still.astro";
+
+const { id, scene } = Astro.props as { id: string; scene: Scene };
+---
+
+<div class="bench" data-bench data-scene={id}>
+  <div class="board"><Still scene={scene} /></div>
+  <div class="beside"><slot /></div>
+</div>
+
+<style is:global>
+  .bench { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.6rem clamp(2rem, 5vw, 4.5rem); align-items: start; padding-block: 0.4rem 3.2rem; }
+  .beside { display: grid; gap: 1.1rem; }
+  .bench .note { font-size: var(--fs-small); color: var(--muted); }
+  .board { position: relative; view-transition-name: picture; }
+  /* Two discs wider than the still picture on each side, so that the two lie exactly on each other. */
+  .board canvas { position: absolute; left: 50%; top: 50%; width: 104.24%; aspect-ratio: 64 / 44; transform: translate(-50%, -50%); }
+  .moving .still { visibility: hidden; }
+  .board .pressable { cursor: pointer; }
+  @media (max-width: 58rem) { .bench { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<script>
+  import "../board/bench.ts";
+</script>

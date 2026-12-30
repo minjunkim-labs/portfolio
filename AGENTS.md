@@ -21,9 +21,9 @@ check는 `scripts/design-check.mjs`(DESIGN.md와 코드 대조)와 `astro check`
 | `public/` | 그대로 복사되는 정적 파일 |
 | `DESIGN.md` | 화면 규칙과 색·글자·모서리 값의 원본. 화면을 바꾸기 전에 읽는다 |
 | `design.mjs` | `DESIGN.md`의 표를 CSS 변수로 바꾼다 |
-| `src/data/works.ts` | 작업 12개의 글. 첫 화면의 장면과 `/work/<id>/` 페이지가 함께 쓴다 |
+| `src/data/works.ts` | 작업 15개의 글과 메인 사례의 순서. 첫 화면의 장면과 `/work/<id>/` 페이지가 함께 쓴다 |
 | `src/data/career.ts` | 제품별 경력과 기간 |
-| `src/board/` | 디스크 보드. `scenes.ts`가 장면의 규칙과 그림, `stage.ts`가 스크롤과 화면, `renderer.ts`가 그리기, `home.ts`가 조작, `dots.ts`가 작은 그림이다 |
+| `src/board/` | 디스크 보드. 규칙과 그림은 `live.ts`(메인 사례), `scenes.ts`(다른 작업), `story.ts`(첫 화면·경력·연락), `dots.ts`(작은 그림)에 있다. `panels.ts`가 조작과 결과 글, `desk.ts`가 조작 실행, `stage.ts`가 홈의 스크롤과 화면, `solo.ts`가 하위 페이지의 보드, `renderer.ts`가 그리기다. `home.ts`와 `bench.ts`가 페이지의 시작점이다 |
 | `tests/` | Playwright 테스트. 설정은 `playwright.config.ts` |
 | `scripts/audit.mjs` | `npm audit` 검사와 기한이 있는 예외 목록 |
 | `scripts/design-check.mjs` | 대비와 코드에 직접 적은 값 점검 |

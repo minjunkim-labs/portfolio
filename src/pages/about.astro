@@ -1,4 +1,6 @@
 ---
+import { yearsScene } from "../board/story";
+import Bench from "../components/Bench.astro";
 import Career from "../components/Career.astro";
 import Base from "../layouts/Base.astro";
 
@@ -8,17 +10,17 @@ const habits = [
   {
     title: "OS가 업데이트되면 실제 기기에서 앱을 다시 점검합니다.",
     body: "iOS 26.4가 나온 뒤 이 점검에서 앱이 스플래시에서 멈추는 것을 발견했습니다. 고친 버전을 긴급 심사로 제출해 8시간 만에 배포했습니다.",
-    link: { href: "/#ios-26-4", label: "직접 해 보기" },
+    link: { href: "/work/ios-26-4/", label: "직접 해 보기" },
   },
   {
     title: "빌드 통과나 배포 완료 신호가 와도 실제 결과를 한 번 더 확인합니다.",
     body: "웹 프론트 배포는 공개 응답의 SHA-256이 빌드 결과물과 같을 때만 성공으로 판정하도록 재설계했습니다.",
-    link: { href: "/#web-deploy", label: "직접 해 보기" },
+    link: { href: "/work/web-deploy/", label: "직접 해 보기" },
   },
   {
     title: "제가 한 일과 에이전트·동료가 한 일을 나눠 적습니다.",
     body: "Android SDK 테스트가 2,400세션 중 15건 간헐적으로 실패했습니다. 원인(제품 코드의 실행 순서 경합)은 에이전트가 찾아 고쳤고, 저는 같은 2,400세션 반복에서 실패가 0건임을 확인했습니다.",
-    link: { href: "/#sdk-flaky", label: "직접 해 보기" },
+    link: { href: "/work/sdk-flaky/", label: "직접 해 보기" },
   },
   {
     title: "결정과 근거는 문서로 남깁니다.",
@@ -29,6 +31,7 @@ const habits = [
 const agentWork = [
   {
     title: "MyD 고객 문의 자동 답변(RAG)",
+    href: "/work/cs-answer/",
     period: "2026.06 – 2026.07",
     body: "FAQ 근거로 답하는 사내 답변 서버를 맡아 운영에 연결했습니다. 근거 점수가 기준보다 낮으면 답하지 않고 운영자에게 넘깁니다. 2026년 10월까지 운영했습니다.",
   },
@@ -62,7 +65,7 @@ const side = [
   },
   {
     title: "queue-lab",
-    href: "/#queue-lab",
+    href: "/work/queue-lab/",
     body: "LLM 호출처럼 느린 작업을 처리하는 큐를 단계마다 만들고 깨뜨려 재는 프로젝트입니다(모의 LLM, 비공개 저장소). 링크는 이 사이트의 사례로 갑니다.",
   },
 ];
@@ -90,6 +93,11 @@ const skills = [
         인프라, 설계, 아키텍처처럼 제품이 돌아가게 하는 일이면 영역을 가리지 않고 즐겁게 합니다.
       </p>
     </header>
+    <div class="band">
+      <Bench id="years" scene={yearsScene}>
+        <p class="note">디스크 한 줄이 제품 하나이고, 가로로 한 칸이 한 달입니다. 여러 제품을 함께 맡은 달이 위아래로 겹쳐 보입니다.</p>
+      </Bench>
+    </div>
 
     <section aria-labelledby="habits-title">
       <h2 id="habits-title">일하는 방식</h2>
@@ -113,7 +121,7 @@ const skills = [
       <h2 id="agent-title">서버·SDK·인프라(구현은 에이전트 위주)</h2>
       <ul class="pairs">
         {agentWork.map((a) => (
-          <li><h3>{a.title}</h3><div><p>{a.body}</p><p class="when">{a.period}</p></div></li>
+          <li><h3>{a.href ? <a href={a.href}>{a.title}</a> : a.title}</h3><div><p>{a.body}</p><p class="when">{a.period}</p></div></li>
         ))}
       </ul>
     </section>
@@ -141,10 +149,15 @@ const skills = [
   </main>
 </Base>
 
+<script>
+  import "../components/dots.ts";
+</script>
+
 <style>
   .button { color: var(--paper); }
   .button.quiet { color: var(--text); }
   header { padding-block: clamp(1.5rem, 4vw, 3.5rem) 2.8rem; }
+  .band { background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
   header > * { max-width: 50rem; }
   header p { margin-top: 1.2rem; }
   section { padding-top: clamp(3rem, 6vw, 5.5rem); }

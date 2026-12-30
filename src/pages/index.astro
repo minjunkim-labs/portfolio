@@ -1,19 +1,35 @@
 ---
-import { BUILT, SERVED } from "../board/hash";
-import { dots } from "../board/dots";
-import { BATCH, CUTS, heroScenes, mailScene } from "../board/scenes";
+import { heroScenes, mailScene } from "../board/story";
 import Career from "../components/Career.astro";
-import Choice from "../components/Choice.astro";
 import Dots from "../components/Dots.astro";
 import Email from "../components/Email.astro";
 import Scene from "../components/Scene.astro";
 import Still from "../components/Still.astro";
+import { monthsFrom } from "../data/career";
 import { links } from "../data/links";
-import { works } from "../data/works";
+import { MAIN, works } from "../data/works";
 import Base from "../layouts/Base.astro";
 
-const others = works.filter((w) => !w.scene);
+const others = works.filter((w) => !MAIN.includes(w.id));
 const resume = links.find((l) => l.href.endsWith(".pdf"))!;
+
+/** What a team can hand over, each with the case that shows it. In the order of MAIN, like the pictures in src/board/story.ts. */
+const offers = [
+  { title: "새 앱을 만들어 스토어에 출시합니다", proof: "tbn교통방송, 전국 13개 지역 라디오 앱" },
+  { title: "신분증처럼 보안이 중요한 기능을 만듭니다", proof: "국방부 장병e음 앱의 모바일 신분증" },
+  { title: "AI를 실제 업무에 연결합니다", proof: "MyD 고객 문의에 답하는 사내 서버" },
+  { title: "한 앱의 기능을 오래 개발하고 운영합니다", proof: "MyD, 4년 4개월" },
+];
+/** What the board of the years says, from which month on. */
+const years = [
+  { at: [2022, 6], title: "2022년 6월, MyD에서 시작했습니다", body: "데이터를 기업에 제공하고 포인트를 받는 iOS 앱입니다." },
+  { at: [2024, 11], title: "국방부 앱의 모바일 신분증을 맡았습니다", body: "장병e음 앱에 들어간 신분증의 iOS 코드를 직접 만들어 통합했습니다." },
+  { at: [2025, 9], title: "tbn교통방송 앱을 만들기 시작했습니다", body: "공동 개발 중 주력 개발자로 React Native 앱을 새로 만들었습니다." },
+  { at: [2026, 5], title: "tbn교통방송을 iOS·Android에 출시했습니다", body: "앱 서명과 스토어 심사를 직접 했습니다." },
+  { at: [2026, 6], title: "앱 밖의 일까지 맡았습니다", body: "AI 답변 서버, 고객사용 SDK와 인증 서버, 사내 배포입니다. 구현은 AI 코딩 에이전트 위주로 했습니다." },
+  { at: [2026, 10], title: "이제 다음 팀을 찾고 있습니다", body: "바로 시작할 수 있습니다." },
+] as const;
+const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-answer", "AI 답변"], ["myd-app", "MyD"], ["career", "경력"]];
 ---
 
 <Base title="김민준, 성공이라고 떠도 직접 확인하는 엔지니어" onBoard>
@@ -29,84 +45,66 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
             <p class="motto">성공이라고 떠도, 직접 확인합니다.</p>
             <p class="brief">4년 4개월 동안 앱을 개발하고, 출시하고, 운영했습니다. 배포와 서버까지 다룹니다.</p>
             <ul class="proof">
-              <li>MyD: 2022년 6월부터 팀에서 iOS 87개 버전 출시, 심사 제출은 대부분 직접</li>
-              <li>tbn교통방송: 서명과 심사를 맡아 iOS·Android 정식 출시</li>
+              <li>tbn교통방송: 주력 개발자로 만들고, 서명과 심사를 맡아 정식 출시</li>
+              <li>장병e음: 국방부 앱에 들어간 모바일 신분증의 iOS 코드를 직접 개발</li>
+              <li>MyD: 4년 4개월 개발·운영, 팀에서 iOS 87개 버전 출시</li>
             </ul>
           </div>
         </div>
         <p class="wrap act hero-fade">
           <a class="button" href="#contact">연락하기</a>
           <a class="button quiet" href={resume.href}>{resume.label}</a>
-          <a class="cue" href={`#${works.find((w) => w.scene)!.id}`}>
+          <a class="cue" href="#work">
             <svg viewBox="-0.5 -0.5 7 8" aria-hidden="true">{["M0 0h.01M6 0h.01M1 1h.01M5 1h.01M2 2h.01M4 2h.01M3 3h.01", "M0 4h.01M6 4h.01M1 5h.01M5 5h.01M2 6h.01M4 6h.01M3 7h.01"].map((d) => <path d={d}></path>)}</svg>
-            <span>아래로 내려, 앱과 서버의 문제 다섯 개를 직접 고쳐 보세요</span>
+            <span>아래로 내려, 제가 한 일 네 가지를 직접 만져 보세요</span>
           </a>
         </p>
       </div>
     </header>
 
-    <section id="work" class="wrap show" aria-label="직접 만져 보는 사례">
+    <section id="work" class="wrap show" aria-label="맡길 수 있는 일과 사례">
       <div class="column">
         <div class="scene intro" data-block>
-          <h2>직접 고쳐 보는 <br />사례 다섯 개</h2>
-          <p class="lead">제가 앱과 서버에서 다룬 문제입니다. 단추를 누르고 값을 바꾸면, 언제 깨지고 무엇이 막아 주는지 보드가 바로 보여 줍니다.</p>
+          <h2>이런 일을 <br />맡기실 수 있습니다</h2>
+          <p class="lead">네 가지 모두 실제 서비스에서 한 일입니다. 고르면 그 사례로 갑니다.</p>
           <noscript><p class="lead">지금은 스크립트가 꺼져 있어 조작할 수 없습니다. 장면마다 한 순간을 그림으로 보여 드립니다.</p></noscript>
-          <p class="lead">보드의 디스크는 모두 2,400개입니다. 왜 2,400개인지는 다섯 번째 사례에 나옵니다.</p>
         </div>
-
-        <Scene id="ios-26-4">
-          <label class="range">
-            <span>첫 네트워크 신호가 오는 때</span>
-            <input type="range" min="1" max="9" step="1" value="7" />
-            <span class="ends" aria-hidden="true"><span>시작 화면이 확인하기 전</span><span>확인한 뒤</span></span>
-          </label>
-          <Choice name="splash-code" legend="앱의 코드" options={[{ value: "before", label: "고치기 전" }, { value: "fixed", label: "고친 뒤" }]} />
-          <p class="buttons"><button type="button" class="button" data-act="launch">앱 다시 켜기</button></p>
-        </Scene>
-
-        <Scene id="tbn-force-update">
-          <Choice name="lookup" legend="최소 버전 조회" options={[{ value: "ok", label: "성공" }, { value: "failed", label: "실패" }]} />
-          <Choice name="rule" legend="조회가 실패하면" options={[{ value: "open", label: "앱을 연다 (고른 방식)" }, { value: "closed", label: "앱을 막는다 (버린 방식)" }]} />
-        </Scene>
-
-        <Scene id="web-deploy">
-          <p class="file"><span>빌드한 파일</span><code data-built>{BUILT}</code></p>
-          <label class="file"><span>사용자가 받은 파일. 고쳐 보세요</span><input type="text" value={SERVED} spellcheck="false" autocomplete="off" autocapitalize="off" /></label>
-          <p class="buttons">
-            <button type="button" class="button" data-act="same">빌드한 파일과 같게 하기</button>
-            <button type="button" class="button quiet" data-act="site">지금 보는 이 사이트 검사하기</button>
-          </p>
-          <p class="site" data-site aria-live="polite"></p>
-        </Scene>
-
-        <Scene id="queue-lab">
-          <fieldset class="group">
-            <legend>강제로 끄기(할 일이 없으면 작업 {BATCH}개를 먼저 넣습니다)</legend>
-            <div class="buttons">
-              {[0, 1, 2].map((n) => <button type="button" class="button" data-kill={n}>워커 {n + 1} 끄기</button>)}
-            </div>
-          </fieldset>
-          <Choice name="limit" legend="같은 작업을 모두 몇 번까지 줄까요" options={[{ value: "3", label: "3번 (처음 값)" }, { value: "10", label: "10번 (올린 값)" }]} />
-          <p class="buttons">
-            <button type="button" class="button" data-act="thrice">작업 하나를 {CUTS}번 끊어 보기</button>
-            <button type="button" class="button quiet" data-act="add">작업 {BATCH}개 더 넣기</button>
-          </p>
-        </Scene>
-
-        <Scene id="sdk-flaky">
-          <fieldset class="group">
-            <legend>측정한 결과 다시 보기</legend>
-            <div class="buttons">
-              <button type="button" class="button quiet" data-run="before" aria-pressed="true">고치기 전 2,400번</button>
-              <button type="button" class="button quiet" data-run="fixed" aria-pressed="false">고친 뒤 2,400번</button>
-            </div>
-          </fieldset>
-        </Scene>
+        <div class="scene offer" data-block data-scene="offer">
+          <ol>
+            {offers.map((o, i) => (
+              <li><a href={`#${MAIN[i]}`}><strong>{o.title}</strong><span>{o.proof}</span></a></li>
+            ))}
+          </ol>
+        </div>
+        {MAIN.map((id) => <Scene id={id} />)}
       </div>
       <div class="side"><div id="slot"></div></div>
     </section>
 
+    <section id="years" aria-hidden="true">
+      <div class="pin">
+        <div class="wrap words">
+          {years.map((y) => (
+            <div data-from={monthsFrom([...y.at])}>
+              <p class="title">{y.title}</p>
+              <p>{y.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
     <div class="paper">
+      <section class="wrap band" id="career" aria-labelledby="career-title">
+        <div class="opening">
+          <h2 id="career-title">4년 4개월 동안 한 일</h2>
+          <p>Personal AI(구 SNPLAB) 개발팀에서 선임연구원으로 일했습니다. 앱에서 시작해 서버, SDK, 배포로 맡는 일을 넓혔습니다.</p>
+        </div>
+        <Career />
+        <p class="school">세종대학교 데이터사이언스학과를 소프트웨어융합대학 수석으로 졸업했습니다(2018.03 – 2022.02, 학점 4.42/4.5).</p>
+        <p><a class="more" href="/about/">일하는 방식과 기술 더 보기</a></p>
+      </section>
+
       <section class="wrap band" aria-labelledby="others-title">
         <h2 id="others-title">다른 작업</h2>
         <ul class="others">
@@ -118,26 +116,17 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
                   <h3>{w.title}</h3>
                   <p class="where">{w.context}</p>
                   <p>{w.summary}</p>
-                  <p class="where">{dots[w.id]!.caption}</p>
+                  {w.scene && <p class="try">직접 만져 볼 수 있습니다</p>}
                 </div>
               </a>
             </li>
           ))}
         </ul>
       </section>
-
-      <section class="wrap band" id="career" aria-labelledby="career-title">
-        <div class="opening">
-          <h2 id="career-title">4년 4개월 동안 한 일</h2>
-          <p>Personal AI(구 SNPLAB) 개발팀에서 선임연구원으로 일했습니다. 앱에서 시작해 서버, SDK, 배포로 맡는 일을 넓혔습니다.</p>
-        </div>
-        <Career />
-        <p class="school">세종대학교 데이터사이언스학과를 소프트웨어융합대학 수석으로 졸업했습니다(2018.03 – 2022.02, 학점 4.42/4.5).</p>
-        <p><a class="more" href="/about/">일하는 방식과 기술 더 보기</a></p>
-      </section>
     </div>
 
     <section id="contact" class="on-board" aria-labelledby="contact-title">
+      <div id="mail" tabindex="0" role="application" aria-label="그림판. 화살표 키로 움직이고 스페이스 키로 디스크를 뒤집습니다."></div>
       <div class="wrap contact">
         <div>
           <h2 id="contact-title">함께 일하고 싶으시면 <br />연락 주세요</h2>
@@ -145,27 +134,31 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
           <p class="buttons"><Email /></p>
           <ul class="list-links">{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
         </div>
-        <div>
+        <div class="draw">
           <Still scene={mailScene} />
-          <div id="mail" tabindex="0" role="application" aria-label="그림판. 화살표 키로 움직이고 스페이스 키로 디스크를 뒤집습니다."></div>
           <div id="draw-tools" hidden>
+            <p class="note" data-note aria-live="polite">이 화면은 그림판입니다. 보드에 그림을 그리고, 글자로 복사해 메일에 붙여 보세요. 키보드로는 화살표와 스페이스를 누릅니다.</p>
             <p class="buttons">
               <button type="button" class="button quiet" data-act="draw" aria-pressed="false">손가락으로 그리기</button>
               <button type="button" class="button quiet" data-act="copy">그림 복사</button>
               <button type="button" class="button quiet" data-act="erase">지우기</button>
             </p>
-            <p class="note" data-note aria-live="polite">보드에 그림을 그려 보세요. 키보드로는 보드를 고른 뒤 화살표와 스페이스를 누릅니다. 그림은 글자로 복사해 메일에 붙일 수 있습니다.</p>
           </div>
         </div>
       </div>
       <p class="wrap colophon">Astro로 만들고 Cloudflare에 배포했습니다. 보드는 라이브러리 없이 캔버스에 직접 그립니다. 코드는 <a href="https://github.com/minjunkim-labs/portfolio">GitHub</a>에 있습니다.</p>
     </section>
   </main>
+  <nav id="rail" class="rail" aria-label="사례 바로 가기" hidden>
+    {stops.map(([id, label]) => <a href={`#${id}`}><span>{label}</span></a>)}
+    <a href="#contact"><span>연락하기</span></a>
+  </nav>
   <Fragment slot="footer" />
 </Base>
 
 <script>
   import "../board/home.ts";
+  import "../components/dots.ts";
   for (const el of document.querySelectorAll<HTMLElement>("[data-controls]")) el.hidden = false;
 </script>
 
@@ -178,8 +171,8 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   /* First screen. The board covers #hero-face; the words lie on it.
      It is as high as the window, or as the words need (min-height). When that is more, it scrolls to its end before it is pinned (top). */
   .live #hero::after { content: ""; display: block; height: 40vh; height: 40svh; }
-  #hero .pin { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100svh; min-height: 38rem; }
-  .live #hero .pin { position: sticky; z-index: 4; top: min(0px, 100vh - 38rem); top: min(0px, 100svh - 38rem); }
+  #hero .pin { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100svh; min-height: 40rem; }
+  .live #hero .pin { position: sticky; z-index: 4; top: min(0px, 100vh - 40rem); top: min(0px, 100svh - 40rem); }
   #hero-face { position: relative; overflow: hidden; color: var(--on-board); background: var(--board); }
   .live #hero-face { background: none; }
   #hero-face .still { position: absolute; inset: 0; height: 100%; border-radius: 0; }
@@ -191,7 +184,6 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   #hero-face p { margin-top: 0.7rem; font-size: var(--fs-heading); line-height: 1.6; }
   #hero-face .motto { margin-top: 1rem; font-weight: 700; }
   #hero-face .proof { display: grid; gap: 0.15rem; margin-top: 0.9rem; font-size: var(--fs-body); font-weight: 580; line-height: 1.6; }
-  .act, .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
   #hero .act { position: absolute; inset: auto 0 2.4rem; flex-wrap: nowrap; }
   #hero .act .button { flex: none; }
   #hero .act .button { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
@@ -203,8 +195,8 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   .live .cue path + path { animation-delay: 0.18s; }
   @keyframes cue { 0%, 100% { opacity: 1; } 45% { opacity: 0.1; } }
   @media (max-aspect-ratio: 7/5) {
-    #hero .pin { grid-template-rows: minmax(0, max(72vw, 34rem)) auto; align-content: start; min-height: 42.6rem; }
-    .live #hero .pin { top: min(0px, 100vh - 42.6rem); top: min(0px, 100svh - 42.6rem); }
+    #hero .pin { grid-template-rows: minmax(0, max(72vw, 34rem)) auto; align-content: start; min-height: 44.4rem; }
+    .live #hero .pin { top: min(0px, 100vh - 44.4rem); top: min(0px, 100svh - 44.4rem); }
     #hero-face .hero-fade { padding-bottom: 1.8rem; }
     /* The board may be a little higher than its place. The buttons lie on the page, not on the board. */
     #hero .act { position: static; flex-wrap: wrap; padding-block: 1.1rem 0.5rem; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
@@ -215,8 +207,8 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   }
   /* Words below the picture instead of beside it. src/board/stage.ts looks which picture is here. */
   @media (max-aspect-ratio: 72/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
-    #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: max(42.2rem, 60vw + 27.2rem); }
-    .live #hero .pin { top: min(0px, 100vh - max(42.2rem, 60vw + 27.2rem)); top: min(0px, 100svh - max(42.2rem, 60vw + 27.2rem)); }
+    #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: max(45.4rem, 60vw + 30.4rem); }
+    .live #hero .pin { top: min(0px, 100vh - max(45.4rem, 60vw + 30.4rem)); top: min(0px, 100svh - max(45.4rem, 60vw + 30.4rem)); }
     #hero-face .hero-fade { padding-bottom: 1.1rem; }
     #hero-face .hero-fade > * { max-width: 38rem; }
     #hero .act { padding-block: 0.6rem 0.5rem; }
@@ -235,21 +227,6 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   .scene { display: grid; gap: 1.1rem; align-content: center; padding-block: 4rem; }
   .scene .where { margin-top: -0.6rem; font-size: var(--fs-small); color: var(--muted); }
   .lead { max-width: var(--measure); }
-  .controls { display: grid; gap: 1.1rem; margin-top: 0.4rem; }
-  .controls[hidden] { display: none; }
-  .scene output { display: block; min-height: 3.5em; padding-left: 1rem; border-left: 4px solid var(--text); font-weight: 640; font-variant-numeric: tabular-nums; white-space: pre-line; }
-  .scene output span { display: inline-block; }
-  /* Room for the longest answer, so nothing below moves. */
-  #ios-26-4 output, #tbn-force-update output { min-height: 5.2em; }
-  #queue-lab output { min-height: 8.6em; }
-  @media (min-width: 80rem) {
-    #ios-26-4 output, #tbn-force-update output { min-height: 3.5em; }
-    #queue-lab output { min-height: 6.9em; }
-    #sdk-flaky output { min-height: 0; }
-  }
-  @media (max-width: 29.99rem) {
-    #queue-lab output { min-height: 10.3em; }
-  }
   .scene .note, .scene .role { max-width: var(--measure); font-size: var(--fs-small); }
   .scene .note { color: var(--muted); }
   .more { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 640; }
@@ -261,7 +238,8 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   @media (min-width: 62rem) {
     .live .show { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); }
     .live .scene { min-height: 112vh; }
-    .live .intro { min-height: 76vh; }
+    .live .intro { min-height: 58vh; padding-bottom: 1rem; }
+    .live .offer { align-content: start; padding-top: 1rem; }
     .live #slot { top: max(1rem, calc(50vh - 17vw)); }
     html:not(.live) .scene { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 4rem; }
     html:not(.live) .scene > * { grid-column: 1; }
@@ -273,9 +251,10 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
     .live .side { order: -1; position: sticky; top: 0; z-index: 2; margin-inline: calc(-1 * clamp(1.15rem, 4vw, 3.5rem)); padding: 0.6rem 0.6rem 0.9rem; background: var(--bg); }
     .live #slot { position: relative; top: 0; max-width: 62vh; margin-inline: auto; }
     .live .scene { min-height: 100vh; align-content: start; padding-block: 1.6rem 5rem; }
-    .live .intro { min-height: 45vh; padding-top: 0.6rem; }
+    .live .intro { min-height: 32vh; padding: 0.6rem 0 0.4rem; }
+    .live .offer { min-height: 76vh; padding-top: 0; }
     /* Anchors and the keyboard focus stop below the board, not behind it. */
-    .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 62vh) * 0.68 + 2rem) 1rem; }
+    .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 62vh) * 0.68 + 2rem) 5.5rem; }
   }
 
   /* The words of a scene rise while the board turns to it. The scroll drives both (COMING in src/board/stage.ts), so stopping stops them. */
@@ -287,28 +266,37 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
     @keyframes rise { from { opacity: 0.12; transform: translateY(2.4rem); } }
   }
 
-  .choice, .group { border: 0; min-width: 0; }
-  .choice legend, .group legend, .range > span:first-child, .file > span { display: block; margin-bottom: 0.45rem; padding: 0; font-size: var(--fs-small); font-weight: 640; }
-  .choice div { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 2px solid var(--text); border-radius: var(--radius); }
-  .choice label { position: relative; flex: 1 1 auto; cursor: pointer; }
-  .choice input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
-  .choice span { transition: color 0.2s, background-color 0.2s; display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.4rem 1rem; font-size: var(--fs-small); font-weight: 580; }
-  .choice label:hover input:not(:checked) + span { background: var(--bg-hover); }
-  .choice input:checked + span { color: var(--bg); background: var(--text); }
-  .choice input:focus-visible + span { outline: 3px solid var(--text); outline-offset: 4px; }
-  .range { display: block; max-width: 30rem; }
-  .range input { appearance: none; display: block; width: 100%; height: 2.75rem; margin: 0; background: transparent; cursor: pointer; }
-  .range input::-webkit-slider-runnable-track { height: 4px; background: var(--text); border-radius: var(--radius-disc); }
-  .range input::-moz-range-track { height: 4px; background: var(--text); border-radius: var(--radius-disc); }
-  .range input::-webkit-slider-thumb { appearance: none; width: 1.9rem; height: 1.9rem; margin-top: calc(2px - 0.95rem); background: var(--text); border: 5px solid var(--bg); box-shadow: 0 0 0 3px var(--text); border-radius: var(--radius-disc); }
-  .range input::-moz-range-thumb { width: 1.3rem; height: 1.3rem; background: var(--text); border: 5px solid var(--bg); box-shadow: 0 0 0 3px var(--text); border-radius: var(--radius-disc); }
-  .ends { display: flex; justify-content: space-between; font-size: var(--fs-small); color: var(--muted); }
-  .file { display: block; max-width: 30rem; }
-  .file code, .file input { display: block; width: 100%; min-height: 2.9rem; padding: 0.55rem 0.8rem; font-family: var(--font-mono); font-size: var(--fs-body); line-height: 1.5; border-radius: var(--radius); }
-  .file code { border: 2px solid var(--text); }
-  .file input { color: var(--on-board); background: var(--board); border: 2px solid var(--board); }
-  .site { font-size: var(--fs-small); }
-  .site:empty { display: none; }
+  .offer ol { display: grid; }
+  .offer a { display: grid; gap: 0.1rem; padding-block: 1.05rem; border-top: 2px solid var(--text); text-decoration: none; transition: padding-left 0.22s; }
+  .offer li:last-child a { border-bottom: 2px solid var(--text); }
+  .offer strong { font-size: var(--fs-heading); font-weight: 720; line-height: 1.4; letter-spacing: -0.015em; }
+  .offer span { font-size: var(--fs-small); color: var(--muted); }
+  @media (hover: hover) { .offer a:hover { padding-left: 0.7rem; background: var(--bg-hover); } .offer a:hover span { color: var(--text); } }
+
+  /* The months. The board fills the window behind the words; the full text of the career follows below, so this part is only for the eye. */
+  #years { display: none; }
+  .live #years { display: block; height: 380vh; color: var(--on-board); background: var(--board); }
+  #years .pin { position: sticky; z-index: 4; top: 0; display: grid; align-items: end; height: 100vh; height: 100svh; pointer-events: none; }
+  #years .words { display: grid; padding-bottom: clamp(5.2rem, 11vh, 7rem); }
+  #years .words > div { grid-area: 1 / 1; align-self: end; max-width: 46rem; opacity: 0; transform: translateY(0.8rem); transition: opacity 0.2s, transform 0.3s; }
+  #years .words > .now { opacity: 1; transform: none; transition-delay: 0.12s; }
+  #years .title { font-size: var(--fs-scene); font-weight: 760; line-height: 1.24; letter-spacing: -0.028em; }
+  #years .title + p { margin-top: 0.4rem; font-size: var(--fs-heading); line-height: 1.55; }
+
+  /* The way through the page, from the end of the first screen to the letter. */
+  #rail { position: fixed; z-index: 6; left: 50%; bottom: 0.9rem; display: flex; align-items: center; gap: 0.1rem; padding: 0.25rem; color: var(--on-board); background: var(--board); border: 2px solid var(--board-edge); border-radius: var(--radius-board); transform: translate(-50%, 150%); visibility: hidden; transition: transform 0.28s ease-in, visibility 0.28s; }
+  #rail.on { transform: translate(-50%, 0); visibility: visible; transition-timing-function: ease-out; }
+  #rail[hidden] { display: none; }
+  #rail a { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 2.75rem; min-height: 2.75rem; padding-inline: 0.75rem; font-size: var(--fs-small); font-weight: 620; text-decoration: none; white-space: nowrap; border-radius: var(--radius); }
+  #rail a[href="#contact"] { color: var(--board); background: var(--on-board); font-weight: 700; }
+  #rail a::before { content: ""; width: 0.7rem; height: 0.7rem; background: var(--disc-off); border-radius: var(--radius-disc); box-shadow: 0 0 0 1px var(--board-muted); transition: background-color 0.2s; }
+  #rail a[aria-current]::before { background: var(--brand); box-shadow: none; }
+  #rail a[href="#contact"]::before { content: none; }
+  @media (hover: hover) { #rail a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; } }
+  @media (max-width: 47.99rem) {
+    #rail a:not([href="#contact"]) { padding-inline: 0; }
+    #rail a:not([href="#contact"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
 
   /* Reading part. */
   .paper { background: var(--paper); }
@@ -322,22 +310,33 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   .others li:not(:first-child) .dots { max-width: 12rem; }
   @media (min-width: 62rem) { .others li:not(:first-child) a { grid-template-columns: 10.5rem minmax(0, 1fr); } }
   .others a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+  .others .try { font-size: var(--fs-small); font-weight: 640; }
   .others .where { font-size: var(--fs-small); color: var(--paper-muted); }
   .opening { max-width: 46rem; margin-bottom: 2.4rem; }
   .opening p { margin-top: 0.9rem; }
   .school { margin-block: 1.6rem 0.4rem; max-width: 46rem; }
 
-  #contact { color: var(--on-board); background: var(--board); }
+  /* The last screen. As on the first one, the board fills it and the words lie on it. */
+  #contact { position: relative; color: var(--on-board); background: var(--board); }
   .contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: center; padding-block: clamp(4rem, 9vw, 8rem) 3rem; }
   .contact > div { display: grid; gap: 1.2rem; }
+  .contact h2 { font-size: var(--fs-title); font-weight: 800; line-height: 1.16; letter-spacing: -0.04em; }
   #mail { display: none; }
-  .live #mail { display: block; aspect-ratio: 61.4 / 41.4; }
+  .live #contact { display: grid; grid-template-rows: 1fr auto; min-height: 100vh; min-height: 100svh; }
+  .live #mail { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; }
+  .live .contact, .live .colophon { position: relative; z-index: 4; pointer-events: none; }
+  .live .contact :is(h2, p, ul, a, button), .live .colophon a { pointer-events: auto; }
+  .live .contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .live .contact .still { display: none; }
-  #mail { cursor: crosshair; }
-  #mail:focus-visible { border-radius: var(--radius-board); }
+  .live .contact .draw { align-self: end; }
+  #mail:focus-visible { outline-offset: -6px; }
   #mail.drawing { touch-action: none; }
   #draw-tools { display: grid; gap: 0.9rem; }
   #draw-tools[hidden], .button[hidden] { display: none; }
   .contact .note { min-height: 1.7em; font-size: var(--fs-small); color: var(--board-muted); }
+  @media (max-aspect-ratio: 72/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
+    .live .contact { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; align-content: end; padding-block: 46vh 1.6rem; padding-block: 46svh 1.6rem; }
+    .live .contact > div { gap: 0.8rem; }
+  }
   .colophon { padding-bottom: 2.6rem; font-size: var(--fs-small); color: var(--board-muted); }
 </style>
