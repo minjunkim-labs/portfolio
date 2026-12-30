@@ -138,7 +138,7 @@ export const LETTER_COLS = 26;
 export const letters = {
   wide: (f: Frame, open: boolean) => drawLetter(f, 32, 4, open),
   tall: (f: Frame, open: boolean) => drawLetter(f, 7, 10, open),
-  small: (f: Frame, open: boolean) => drawSmallLetter(f, 12, 8, open),
+  small: (f: Frame, open: boolean) => drawSmallLetter(f, 12, 5, open),
 };
-export const mailCentre = { wide: { x: 45, y: 12 }, tall: { x: 20, y: 13 }, small: { x: 20, y: 11 } };
+export const mailCentre = { wide: { x: 45, y: 12 }, tall: { x: 20, y: 13 }, small: { x: 20, y: 8 } };
 export const mailScene: Scene = still((f) => letters.wide(f, false));
