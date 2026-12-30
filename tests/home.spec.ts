@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { loadDesign } from "../design.mjs";
 
 test("PC 너비에서도 제목이 글자 하나씩 세로로 꺾이지 않는다", async ({ page }) => {
@@ -223,18 +223,23 @@ test("첫 화면의 앱 이름을 가리키면 보드가 그 앱의 그림으로
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/live/);
+  // The mouse itself: hover() scrolls to an element of the pinned screen first, and the board leaves.
+  const point = async (target: Locator) => {
+    const box = (await target.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  };
   const away = page.locator("#hero .button").first();
   // The opening show ends on the name. The light follows the pointer, so both looks at the name have it in one place.
-  await away.hover();
+  await point(away);
   await page.waitForTimeout(6000);
   const seen = [await lit(page)];
   for (const line of await page.locator("[data-picture]").all()) {
-    await line.hover();
+    await point(line);
     await page.waitForTimeout(1500);
     seen.push(await lit(page));
   }
   expect(new Set(seen).size, seen.join()).toBe(4);
-  await away.hover();
+  await point(away);
   await page.waitForTimeout(1500);
   expect(Math.abs((await lit(page)) - seen[0]!) / seen[0]!, seen.join()).toBeLessThan(0.03);
 });
