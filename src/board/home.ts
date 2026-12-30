@@ -39,12 +39,14 @@ if (!desks.calm) {
 }
 desk.use(stage);
 
+const toStill: (() => void)[] = [];
 desk.onCalm(() => {
   stage?.stop();
   stage = null;
   root.classList.remove("live");
   $("#draw-tools").hidden = true;
   desk.use(null);
+  for (const run of toStill) run();
 });
 
 // ---------------------------------------------------------------- the way through the page
@@ -53,6 +55,14 @@ desk.onCalm(() => {
   const rail = $("#rail");
   const marks = [...rail.querySelectorAll<HTMLAnchorElement>("a[href^='#']")].map((link) => ({ link, target: $(link.getAttribute("href")!) }));
   const [hero, contact] = [$("#hero"), $("#contact")];
+  // With the big board the career begins in the months that it shows.
+  const career = marks.find(({ link }) => link.hash === "#career")!;
+  const begin = () => {
+    career.target = $(stage ? "#years" : "#career");
+    career.link.hash = career.target.id;
+  };
+  begin();
+  toStill.push(begin);
   let queued = 0;
   const update = () => {
     queued = 0;

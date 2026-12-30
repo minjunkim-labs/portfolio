@@ -3,7 +3,7 @@
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { Renderer, type Layout, type Pose } from "./renderer.ts";
 import { nameScene, type Scene } from "./scenes.ts";
-import { drawYears, FIRST, heroScenes, mailCentre, mailScene, openMailScene } from "./story.ts";
+import { drawYears, FIRST, heroScenes, mailCentre, mailScene, openMailScene, YEARS_ROWS } from "./story.ts";
 import { MONTHS } from "../data/career.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
@@ -172,7 +172,7 @@ export function mountStage(parts: StageParts) {
       // From its place beside the words the board grows until it fills the window. A phone sees a part of it and moves along with the months.
       const tall = heroLayout === TALL;
       const t = smooth(clamp((height - yearsBox.top) / (height * 0.9)));
-      const cell = tall ? Math.min((height * 0.5) / 23, width / 25) : Math.max(width / COLS, height / ROWS) * 1.02;
+      const cell = tall ? Math.min((height * 0.5) / 23, width / 25) : Math.min(Math.max(width / COLS, height / ROWS) * 1.02, height / YEARS_ROWS);
       // The last month stays for a while.
       const at = clamp((-yearsBox.top / (yearsBox.height - height)) * 1.12) * (MONTHS - 1);
       const half = width / cell / 2;
@@ -186,7 +186,7 @@ export function mountStage(parts: StageParts) {
         month: at,
         left: middle - half,
         x: mix(slotBox.left + slotBox.width / 2, width / 2 - (middle - COLS / 2) * cell, t),
-        y: mix(slotBox.top + slotBox.height / 2, (tall ? (ROWS / 2) * cell : height / 2) + Math.min(0, yearsBox.bottom - height), t),
+        y: mix(slotBox.top + slotBox.height / 2, (ROWS / 2) * cell + Math.min(0, yearsBox.bottom - height), t),
         cell: small * (cell / small) ** t,
         tiltX: swing * 0.3 + light.y * 0.03,
         tiltY: swing * 0.45 + light.x * 0.04,

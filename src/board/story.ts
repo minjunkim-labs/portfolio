@@ -85,21 +85,23 @@ export class OfferScene implements Scene {
 export const FIRST = 3;
 const spans = products.map((p) => [monthsFrom(p.from), monthsFrom(p.to)] as const);
 
+/** The rows that the years need on a wide board. The words lie in the empty corner under the short lines. */
+export const YEARS_ROWS = 28.5;
 /** A column per month, a line per product. `month` 0.. is how far the visitor has come. */
-export function drawYears(f: Frame, month: number, view: { left: number; small: boolean }) {
-  const { left, small } = view;
+export function drawYears(f: Frame, month: number, view: { left: number; small: boolean; down?: number }) {
+  const { left, small, down = 0 } = view;
   const m = Math.min(MONTHS - 1, Math.max(0, Math.floor(month)));
   const year = START[0] + Math.floor((START[1] - 1 + m) / 12);
   if (small) f.text(Math.round(left) + 1, 2, String(year), ON);
-  else f.text(FIRST, 3, String(year), ON, 2);
-  const top = small ? 12 : 20;
+  else f.text(FIRST, 1 + down, String(year), ON, 2);
+  const top = small ? 12 : 17 + down;
   spans.forEach(([from, to], lane) => {
     for (let i = from; i <= Math.min(to, m); i += 1) f.rect(FIRST + i, top + lane * 3, 1, 2, i === m ? PAPER : ON);
   });
-  // The whole time as a line below, so that the end is in sight.
-  for (let i = 0; i < MONTHS; i += 1) f.set(FIRST + i, top + spans.length * 3, i <= m ? PAPER : i % 3 === 0 ? PAPER : OFF);
+  // The months to come, so that the end is in sight.
+  for (let i = m + 1; i < MONTHS; i += 1) if (i % 3 === 0) f.set(FIRST + i, top, PAPER);
 }
-export const yearsScene: Scene = still((f) => drawYears(f, monthsFrom(END), { left: 0, small: false }));
+export const yearsScene: Scene = still((f) => drawYears(f, monthsFrom(END), { left: 0, small: false, down: 6 }));
 
 // ---------------------------------------------------------------- the letter
 

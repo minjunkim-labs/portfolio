@@ -238,12 +238,12 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
   @media (min-width: 62rem) {
     .live .show { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); }
     .live .scene { min-height: 112vh; }
-    .live .intro { min-height: 58vh; padding-bottom: 1rem; }
+    .live .intro { align-content: end; min-height: 46vh; padding-bottom: 1rem; }
     .live .offer { align-content: start; padding-top: 1rem; }
     .live #slot { top: max(1rem, calc(50vh - 17vw)); }
     html:not(.live) .scene { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 4rem; }
     html:not(.live) .scene > * { grid-column: 1; }
-    html:not(.live) .intro { grid-template-columns: minmax(0, 1fr); }
+    html:not(.live) :is(.intro, .offer) { grid-template-columns: minmax(0, 1fr); }
     html:not(.live) .scene > .still { grid-column: 2; grid-row: 1 / span 8; align-self: center; }
   }
   @media (max-width: 61.99rem) {
@@ -251,7 +251,7 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
     .live .side { order: -1; position: sticky; top: 0; z-index: 2; margin-inline: calc(-1 * clamp(1.15rem, 4vw, 3.5rem)); padding: 0.6rem 0.6rem 0.9rem; background: var(--bg); }
     .live #slot { position: relative; top: 0; max-width: 62vh; margin-inline: auto; }
     .live .scene { min-height: 100vh; align-content: start; padding-block: 1.6rem 5rem; }
-    .live .intro { min-height: 32vh; padding: 0.6rem 0 0.4rem; }
+    .live .intro { min-height: 0; padding: 0.6rem 0 1.2rem; }
     .live .offer { min-height: 76vh; padding-top: 0; }
     /* Anchors and the keyboard focus stop below the board, not behind it. */
     .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 62vh) * 0.68 + 2rem) 5.5rem; }
@@ -278,7 +278,7 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
   .live #years { display: block; height: 380vh; color: var(--on-board); background: var(--board); }
   #years .pin { position: sticky; z-index: 4; top: 0; display: grid; align-items: end; height: 100vh; height: 100svh; pointer-events: none; }
   #years .words { display: grid; padding-bottom: clamp(5.2rem, 11vh, 7rem); }
-  #years .words > div { grid-area: 1 / 1; align-self: end; max-width: 46rem; opacity: 0; transform: translateY(0.8rem); transition: opacity 0.2s, transform 0.3s; }
+  #years .words > div { grid-area: 1 / 1; align-self: end; max-width: min(46rem, 47vw); opacity: 0; transform: translateY(0.8rem); transition: opacity 0.2s, transform 0.3s; }
   #years .words > .now { opacity: 1; transform: none; transition-delay: 0.12s; }
   #years .title { font-size: var(--fs-scene); font-weight: 760; line-height: 1.24; letter-spacing: -0.028em; }
   #years .title + p { margin-top: 0.4rem; font-size: var(--fs-heading); line-height: 1.55; }
@@ -293,6 +293,14 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
   #rail a[aria-current]::before { background: var(--brand); box-shadow: none; }
   #rail a[href="#contact"]::before { content: none; }
   @media (hover: hover) { #rail a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; } }
+  @media (max-aspect-ratio: 72/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
+    #years .words > div { max-width: none; }
+  }
+  /* Beside the words of the cases, not on them. */
+  @media (min-width: 62rem) {
+    #rail { left: auto; right: max(clamp(1.15rem, 4vw, 3.5rem), calc(50vw - var(--width) / 2 + 3.5rem)); transform: translateY(150%); }
+    #rail.on { transform: none; }
+  }
   @media (max-width: 47.99rem) {
     #rail a:not([href="#contact"]) { padding-inline: 0; }
     #rail a:not([href="#contact"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

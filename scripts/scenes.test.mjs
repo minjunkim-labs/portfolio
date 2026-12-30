@@ -238,11 +238,11 @@ test("답변: 근거 점수가 기준에 닿을 때만 답한다", () => {
   assert.equal(answers(0.59, 0.6), false);
 });
 
-test("경력: 마지막 달에는 제품마다 한 줄이 있고, 아래 줄은 전체 기간이다", () => {
+test("경력: 마지막 달에는 제품마다 한 줄이 있고, 첫 줄은 전체 기간이다", () => {
   const frame = new Frame();
   yearsScene.draw(frame);
-  for (const y of [20, 23, 26, 29]) assert.ok(Array.from({ length: 53 }, (_, i) => frame.get(FIRST + i, y)).some((face) => face !== OFF), String(y));
-  for (let i = 0; i < 53; i += 1) assert.notEqual(frame.get(FIRST + i, 32), OFF);
+  for (const y of [23, 26, 29, 32]) assert.ok(Array.from({ length: 53 }, (_, i) => frame.get(FIRST + i, y)).some((face) => face !== OFF), String(y));
+  for (let i = 0; i < 53; i += 1) assert.notEqual(frame.get(FIRST + i, 23), OFF);
 });
 
 test("작업: 메인 사례에는 장면이 있고, 나머지에는 목록에 쓸 그림이 있다", () => {

@@ -29,7 +29,7 @@ test("404는 noindex이고 canonical·공유 카드가 없다", async ({ page })
 test("따로 놓인 링크와 버튼의 누르는 영역이 44px 이상이다", async ({ page }) => {
   for (const [path, count] of [["/", 25], ["/about/", 8], ["/writing/", 8], ["/work/ios-26-4/", 6], ["/none", 5]] as const) {
     await page.goto(path);
-    const targets = await page.locator(".site-nav a, .button:visible, .choice label, .range input, .file input, .more, .list-links a, .out, .try, .next a, h2 > a, h3 > a").all();
+    const targets = await page.locator(".site-nav a, .button:visible, .choice label, .range input, .file input, .more, .list-links a, .out, .next a, #rail a:visible, .offer a, h2 > a, h3 > a").all();
     expect(targets.length, path).toBeGreaterThanOrEqual(count);
     for (const target of targets) {
       const box = await target.boundingBox();
@@ -179,7 +179,7 @@ test("움직임 줄이기에서는 보드 대신 멈춘 그림이 나오고 조�
   await page.goto("/");
   await expect(page.locator("html")).not.toHaveClass(/live/);
   await expect(page.locator("#board")).toBeHidden();
-  await expect(page.locator(".scene .still:visible")).toHaveCount(5); // the offer and the four cases
+  await expect(page.locator(".scene .still:visible")).toHaveCount(4);
   await tryMainScenes(page);
   await tryOtherScenes(page, false);
 });
@@ -190,7 +190,7 @@ test("스크립트가 없어도 이름, 사례, 그림, 연락처가 보인다",
   await page.goto("/");
   await expect(page.locator("h1")).toBeVisible();
   await expect(page.locator("#hero .still:visible")).toHaveCount(1);
-  await expect(page.locator(".scene .still:visible")).toHaveCount(5); // the offer and the four cases
+  await expect(page.locator(".scene .still:visible")).toHaveCount(4);
   await expect(page.locator(".controls:visible, .email:visible")).toHaveCount(0);
   await expect(page.locator("#contact").getByRole("link", { name: "LinkedIn" })).toBeVisible();
   await context.close();
@@ -213,7 +213,7 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const hero = page.locator("#hero");
-    const nav = (await page.locator("nav").boundingBox())!;
+    const nav = (await page.locator(".site-nav").boundingBox())!;
     for (const part of [page.locator("h1"), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /직접 만져 보세요/ })]) {
       const box = (await part.boundingBox())!;
       expect(box.y, `${width}x${height}`).toBeGreaterThanOrEqual(nav.y + nav.height);
@@ -227,7 +227,7 @@ test("창이 첫 화면보다 낮으면 끝까지 내려 본 뒤에 보드가 �
   for (const [width, height] of [[375, 553], [360, 640], [844, 390], [667, 375], [640, 400]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    const nav = (await page.locator("nav").boundingBox())!;
+    const nav = (await page.locator(".site-nav").boundingBox())!;
     const title = (await page.locator("h1").boundingBox())!;
     expect(title.y, `${width}x${height}`).toBeGreaterThanOrEqual(nav.y + nav.height);
     expect(title.y + title.height, `${width}x${height}`).toBeLessThanOrEqual(height);
