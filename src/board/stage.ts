@@ -43,12 +43,15 @@ export type StageParts = {
   /** The last section. The board fills it, and #mail inside it takes the drawing. */
   mail: HTMLElement;
   scenes: Scene[];
+  /** Another scene is on the board, or -1: none of them. */
   onScene(index: number): void;
   /** After every step of the scene on show. `done` when it has come to rest. */
   onStep(index: number, done: boolean): void;
   onCell(index: number, x: number, y: number): void;
   /** The month the visitor has scrolled to, 0.. */
   onMonth(month: number): void;
+  /** The visitor turned a disc of the last board. */
+  onPaint(): void;
 };
 
 /** When, 0..1 across a scene change, each disc turns. Every change sweeps in its own direction. */
@@ -199,7 +202,8 @@ export function mountStage(parts: StageParts) {
       // From its place beside the words the board grows until it fills the window. A phone sees a part of it and moves along with the months.
       const tall = heroLayout === TALL;
       // It waits until the words of the last case have nearly left, so that it does not lie on them.
-      const t = smooth(clamp((height * 0.45 - yearsBox.top) / (height * 0.6)));
+      // It fills the window when the section does, because a jump stops there.
+      const t = smooth(clamp((height * 0.45 - yearsBox.top) / (height * 0.45)));
       const cell = tall ? Math.min((height * 0.5) / 23, width / 25) : Math.min(Math.max(width / COLS, height / ROWS) * 1.02, height / YEARS_ROWS);
       // The first years, with one product, pass quicker than the later ones. The last month stays for a while.
       const at = clamp((-yearsBox.top / (yearsBox.height - height)) * 1.12) ** 0.75 * (MONTHS - 1);
@@ -320,10 +324,8 @@ export function mountStage(parts: StageParts) {
       const showing = index > 0 && part > 0.55 ? index - 1 : index - 2;
       if (showing !== active && !(showing >= scenes.length && active < 0)) {
         active = showing < scenes.length ? showing : -1;
-        if (active >= 0) {
-          parts.onScene(active);
-          moving = true;
-        }
+        parts.onScene(active);
+        if (active >= 0) moving = true;
       }
     }
     if (active < 0) moving = false;
@@ -434,6 +436,7 @@ export function mountStage(parts: StageParts) {
     const c = cellAt(e.clientX, e.clientY);
     if (!c || brush === null) return;
     paint[c.y * c.grid.cols + c.x] = brush;
+    parts.onPaint();
     wake();
   };
   mail.addEventListener("pointerdown", (e) => {
@@ -453,7 +456,10 @@ export function mountStage(parts: StageParts) {
     if (step === undefined && e.key !== " ") return;
     e.preventDefault();
     if (cursor < 0) cursor = middle();
-    else if (step === undefined) paint[cursor] = paint[cursor] ? 0 : 1;
+    else if (step === undefined) {
+      paint[cursor] = paint[cursor] ? 0 : 1;
+      parts.onPaint();
+    }
     else if (Math.abs(step) === 1 ? Math.floor((cursor + step) / cols) === Math.floor(cursor / cols) : cursor + step >= 0 && cursor + step < cols * rows) cursor += step;
     wake();
   });

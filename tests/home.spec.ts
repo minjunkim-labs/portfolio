@@ -47,7 +47,8 @@ test("작업 15개가 첫 화면에서 모두 이어지고, 저마다 역할을 
   await expect(page.locator(".scene[id] .role strong", { hasText: "한 일" })).toHaveCount(4);
   // Five of the other works are in sight, the rest one press away.
   await expect(page.locator(".others li:visible")).toHaveCount(5);
-  await page.locator(".folded summary").click();
+  await page.getByText("다른 작업 6개 더 보기").click();
+  await expect(page.getByText("다른 작업 6개 접기")).toBeVisible();
   await expect(page.locator(".others li:visible")).toHaveCount(11);
   for (const link of links) {
     await page.goto(link);
@@ -63,6 +64,13 @@ async function scene(page: Page, id: string) {
   await root.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY + 40));
   return { root, output: root.locator("output") };
 }
+
+/** Up into the words above the controls. The bar stays away while it would lie on the controls. */
+const upToWords = (page: Page) =>
+  page.evaluate(() => {
+    const boxes = [...document.querySelectorAll("#work .controls")].map((e) => e.getBoundingClientRect());
+    scrollBy(0, Math.min(-60, boxes.find((box) => box.bottom > innerHeight * 0.6)!.top - innerHeight - 20));
+  });
 
 /** The controls of the four cases on the home page, with the big board and with the still pictures. */
 async function tryMainScenes(page: Page) {
@@ -137,7 +145,7 @@ async function tryOtherScenes(page: Page, moving: boolean) {
   await expect(gate.output).toContainText("12명이 들어갔고");
   await gate.root.getByRole("radio", { name: "실패", exact: true }).check();
   await expect(gate.output).toContainText("15명 중 15명이 들어갔습니다");
-  await gate.root.getByRole("radio", { name: "앱을 막는다" }).check();
+  await gate.root.getByRole("radio", { name: "앱 막기" }).check();
   await expect(gate.output).toContainText("15명이 막혔습니다");
 
   const hash = await work(page, "web-deploy");
@@ -321,7 +329,7 @@ test("연락 화면에서 봉투가 글 뒤로 지나가지 않는다", async ({
           return n;
         };
         const inside = (box: DOMRect) => box.top >= 0 && box.bottom <= innerHeight;
-        const words = [...document.querySelectorAll("#contact :is(h2, .lead, .note, .site-check p)")].map((e) => e.getBoundingClientRect()).filter(inside);
+        const words = [...document.querySelectorAll("#contact :is(h2, .lead, .note, summary)")].map((e) => e.getBoundingClientRect()).filter(inside);
         return { words: Math.max(...words.map(count)), seen: words.length, all: count({ left: 0, top: 0, width: innerWidth, height: innerHeight }) };
       });
       expect(lit.words, `${width}x${height} ${open}`).toBe(0);
@@ -337,7 +345,7 @@ test("휴대폰에서 아래로 읽는 동안 길잡이가 비키고, 위로 올
   await scene(page, "qr-session");
   await expect(page.locator("#rail")).toHaveClass(/tucked/);
   await expect(page.locator("#rail")).not.toBeInViewport();
-  await page.mouse.wheel(0, -120);
+  await upToWords(page);
   await expect(page.locator("#rail")).toBeInViewport({ ratio: 1 });
 });
 
@@ -349,7 +357,7 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
     const rail = page.locator("#rail");
     await expect(rail).toHaveClass(/tucked/);
     for (const id of ["cs-answer", "tbn-app", "myd-app"]) {
-      await page.mouse.wheel(0, -160);
+      await upToWords(page);
       await expect(rail).toBeInViewport({ ratio: 1 });
       await rail.locator(`a[href="#${id}"]`).click();
       await expect(rail).not.toBeInViewport();
@@ -364,17 +372,56 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
       expect(seen, `${width}x${height} ${id}`).toBeGreaterThan(0);
       expect(hidden, `${width}x${height} ${id}`).toEqual([]);
     }
-    // Back in view after a look upwards, it does not stay on a control.
+    // A look upwards that would put it on a control does not bring it back, not even for a moment.
     const over = (gap: number) => page.evaluate((gap) => scrollBy(0, document.querySelector("#myd-app .controls")!.getBoundingClientRect().bottom - innerHeight + gap), gap);
     await over(200);
     await page.waitForTimeout(200);
-    await over(10);
-    await expect(rail).toBeInViewport({ ratio: 1 });
-    await expect(rail).not.toBeInViewport({ timeout: 6000 });
-    await page.mouse.wheel(0, 6);
-    await page.waitForTimeout(500);
-    await expect(rail).not.toBeInViewport();
+    for (const gap of [150, 100, 50, 10]) {
+      await over(gap);
+      await page.waitForTimeout(150);
+      await expect(rail, `${width} ${gap}`).toHaveClass(/tucked/);
+      await expect(rail, `${width} ${gap}`).not.toBeInViewport();
+    }
   }
+});
+
+test("길잡이의 경력을 누르면 첫해의 보드가 잘리거나 기울지 않고 창을 채운다", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await scene(page, "myd-app");
+    await page.locator('#rail a[href="#career"]').dispatchEvent("click", { detail: 1 });
+    await expect(page.locator("#years .now")).toContainText("2022년 6월");
+    await page.waitForTimeout(900);
+    const box = await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
+      const ratio = canvas.width / canvas.clientWidth;
+      const { data, width, height } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+      const seen = (x: number, y: number) => data[(y * width + x) * 4 + 3]! > 0;
+      // The year is the highest thing that is lit. The green of the discs is far brighter than the board.
+      let top = height;
+      for (let y = 0; y < height && top === height; y += 1) for (let x = 0; x < width; x += 1) if (data[(y * width + x) * 4 + 1]! > 150) top = Math.min(top, y);
+      return { top: top / ratio, corners: [[2, 2], [width - 3, 2], [2, Math.floor(height / 2)], [width - 3, Math.floor(height / 2)]].map(([x, y]) => seen(x!, y!)), at: document.querySelector("#years")!.getBoundingClientRect().top };
+    });
+    expect(Math.abs(box.at), `${width}x${height}`).toBeLessThan(2);
+    expect(box.top, `${width}x${height}`).toBeGreaterThan(6);
+    // On a tall window the board begins at its first month, so only a wide one shows whether it is still small or leaning.
+    if (width === 1440) expect(box.corners).toEqual([true, true, true, true]);
+  }
+});
+
+test("사례를 누르면 보드와 바탕색, 길잡이의 자리가 함께 그 사례로 넘어간다", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto("/");
+  await scene(page, "cs-answer");
+  const now = () => page.evaluate(() => [document.documentElement.dataset.tone, document.querySelector<HTMLAnchorElement>("#rail [aria-current]")?.hash]);
+  await expect.poll(now).toEqual(["ai", "#cs-answer"]);
+  // The next case is in the window, but the board still shows this one.
+  await page.locator("#myd-app").evaluate((e) => scrollBy(0, e.getBoundingClientRect().top - innerHeight * 0.68));
+  await page.waitForTimeout(400);
+  expect(await now()).toEqual(["ai", "#cs-answer"]);
+  await page.locator("#myd-app input[value=update]").dispatchEvent("click");
+  await expect.poll(now).toEqual(["myd", "#myd-app"]);
 });
 
 test("사례마다 바탕색이 다르고, 보드가 붙은 자리도 같은 색이다", async ({ page }) => {
@@ -457,7 +504,7 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
     await page.goto("/");
     const hero = page.locator("#hero");
     const nav = (await page.locator(".site-nav").boundingBox())!;
-    for (const part of [page.locator("h1"), hero.locator(".proof"), hero.getByRole("link", { name: "연락하기" }), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /만져 보세요/ })]) {
+    for (const part of [page.locator("h1"), hero.locator(".proof"), hero.getByRole("link", { name: "연락하기" }), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /조작해 보세요/ })]) {
       const box = (await part.boundingBox())!;
       expect(box.y, `${width}x${height}`).toBeGreaterThanOrEqual(nav.y + nav.height);
       // Its middle: on a phone with the browser bars open the last line may touch the edge.
@@ -476,7 +523,7 @@ test("창이 첫 화면보다 낮으면 끝까지 내려 본 뒤에 보드가 �
     expect(title.y + title.height, `${width}x${height}`).toBeLessThanOrEqual(height);
     const [proof, act] = [(await page.locator("#hero .proof").boundingBox())!, (await page.locator("#hero .act .button").first().boundingBox())!];
     expect(act.y, `${width}x${height}`).toBeGreaterThanOrEqual(proof.y + proof.height);
-    const cue = page.locator("#hero").getByRole("link", { name: /만져 보세요/ });
+    const cue = page.locator("#hero").getByRole("link", { name: /조작해 보세요/ });
     await page.evaluate(() => scrollTo(0, document.querySelector("#hero .pin")!.clientHeight - innerHeight));
     await expect(cue).toBeInViewport({ ratio: 1 });
     await expect(page.locator("#hero .act")).toHaveCSS("opacity", "1");
@@ -524,7 +571,7 @@ test("좁은 화면에서 초점이 고정된 보드 뒤에 숨지 않는다", a
 test("맡길 수 있는 일을 고르면 그 사례로 가고, 아래 길잡이가 지금 자리를 알려 준다", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#rail")).toBeHidden();
-  await page.getByRole("link", { name: /AI를 실제 업무에 연결합니다/ }).click();
+  await page.getByRole("link", { name: /고객 문의에 답하는 AI/ }).click();
   await expect(page.locator("#cs-answer h2")).toBeInViewport();
   await expect(page.locator("#rail a[aria-current]")).toHaveAttribute("href", "#cs-answer");
   await page.locator("#rail").getByRole("link", { name: "연락하기" }).click();
@@ -595,6 +642,7 @@ test("첫 화면에서 가만히 있으면 보드를 다시 그리지 않는다"
 
 test("홈의 마지막에서도 이 사이트를 검사할 수 있다", async ({ page }) => {
   await page.goto("/");
+  await page.getByText("이 사이트를 만든 방법").click();
   await page.getByRole("button", { name: "이 페이지 검사하기" }).click();
   await expect(page.locator("#check-site [data-site]")).toContainText("모두 빌드할 때 적어 둔 해시와 같습니다", { timeout: 15_000 });
 });
@@ -636,16 +684,18 @@ test("이메일 주소는 눌러야 나오고, 마지막 보드에 그린 그림
     await expect(page.locator("[data-note]")).toContainText("복사했습니다");
     return page.evaluate(() => navigator.clipboard.readText());
   };
-  const before = await copy();
-  expect(before.split("\n")).toHaveLength(10);
   const box = (await mail.boundingBox())!;
+  // The tools for a drawing come with the first stroke.
+  await expect(page.getByRole("button", { name: "그림 복사" })).toHaveCount(0);
   await page.mouse.move(box.x + 20, box.y + 20);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2, box.y + 24, { steps: 12 });
   await page.mouse.up();
-  expect(await copy()).not.toBe(before);
+  const drawn = await copy();
   await page.getByRole("button", { name: "지우기" }).click();
-  expect(await copy()).toBe(before);
+  const before = await copy();
+  expect(before.split("\n")).toHaveLength(10);
+  expect(drawn).not.toBe(before);
 
   // The same picture tool from the keyboard: the first key shows the cursor, then arrows move and Space turns a disc.
   await mail.focus();

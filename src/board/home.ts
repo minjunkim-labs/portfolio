@@ -5,8 +5,6 @@ import * as desks from "./desk.ts";
 import { wireSiteCheck } from "./site.ts";
 import { mountStage } from "./stage.ts";
 
-/** How long the bar over a control waits for a finger after the scroll has stopped, in milliseconds. */
-const REST = 2500;
 const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) => root.querySelector<T>(selector)!;
 const root = document.documentElement;
 const blocks = [...document.querySelectorAll<HTMLElement>("[data-block]")];
@@ -15,6 +13,10 @@ const captions = [...document.querySelectorAll<HTMLElement>("#years [data-from]"
 const slot = $("#slot");
 
 let stage: ReturnType<typeof mountStage> = null;
+/** The scene on the board, or -1. The background and the bar go with it. */
+let shown = -1;
+let follow = () => {};
+const drawTools = [...document.querySelectorAll<HTMLElement>("#draw-tools [data-act=copy], #draw-tools [data-act=erase]")];
 if (!desks.calm) {
   root.classList.add("live");
   stage = mountStage({
@@ -28,6 +30,9 @@ if (!desks.calm) {
     mail: $("#mail"),
     scenes: desk.scenes,
     onScene(i) {
+      shown = i;
+      follow();
+      if (i < 0) return;
       slot.classList.toggle("pressable", desk.pressable(i));
       desk.arrive(i);
     },
@@ -36,6 +41,9 @@ if (!desks.calm) {
     onMonth(month) {
       const now = captions.filter((c) => Number(c.dataset.from) <= month).at(-1);
       for (const c of captions) c.classList.toggle("now", c === now);
+    },
+    onPaint() {
+      for (const tool of drawTools) tool.hidden = false;
     },
   });
   if (!stage) root.classList.remove("live");
@@ -87,9 +95,9 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
     career.target.scrollIntoView();
   });
   let queued = 0;
-  let resting = 0;
+  /** Whether the bar would lie on something to press or on its result. */
   const covers = () => {
-    const bar = innerHeight - rail.offsetHeight - 16;
+    const bar = innerHeight - rail.offsetHeight - 24;
     return [...document.querySelectorAll("#work .controls")].some((e) => {
       const box = e.getBoundingClientRect();
       return box.top < innerHeight && box.bottom > bar;
@@ -105,23 +113,19 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
     if (jumped) [turned, down, jumped] = [scrollY, true, false];
     if (down ? scrollY > turned : scrollY < turned) turned = scrollY;
     else if (Math.abs(scrollY - turned) > 24) [turned, down] = [scrollY, !down];
-    rail.classList.toggle("tucked", down);
-    // Nobody is scrolling any more: what can be pressed comes first.
-    clearTimeout(resting);
-    if (!down) resting = window.setTimeout(() => {
-      if (!covers()) return;
-      // As if the page went down: only a look upwards brings it back.
-      [turned, down] = [scrollY, true];
-      rail.classList.add("tucked");
-    }, REST);
+    rail.classList.toggle("tucked", down || covers());
     const between = hero.getBoundingClientRect().bottom < innerHeight * 0.6 && contact.getBoundingClientRect().top > innerHeight * 0.7;
     rail.classList.toggle("on", between);
     rail.inert = !between;
+    const passed = <T>(list: T[], box: (item: T) => Element) => list.filter((item) => box(item).getBoundingClientRect().top < innerHeight * 0.5).at(-1);
+    const later = marks.slice(marks.indexOf(career)).some(({ target }) => target.getBoundingClientRect().top < innerHeight * 0.5);
+    // The case that is on the board, which a press can bring up before the scroll does.
+    const block = shown >= 0 && !later ? blocks[shown + 1] : undefined;
     // The page keeps the background of the last case until the months have covered it.
-    const tone = stage && tones.filter((block) => block.getBoundingClientRect().top < innerHeight * 0.5).at(-1)?.dataset.tone;
+    const tone = stage && (block ?? passed(tones, (e) => e))?.dataset.tone;
     if (tone) root.dataset.tone = tone;
     else delete root.dataset.tone;
-    const here = marks.filter(({ target }) => target.getBoundingClientRect().top < innerHeight * 0.5).at(-1);
+    const here = block ? marks.find(({ target }) => target === block) : passed(marks, ({ target }) => target);
     for (const mark of marks) {
       if (mark === here) mark.link.setAttribute("aria-current", "true");
       else mark.link.removeAttribute("aria-current");
@@ -134,6 +138,7 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
   });
   addEventListener("scroll", () => (queued ||= requestAnimationFrame(update)), { passive: true });
   addEventListener("resize", update);
+  follow = () => (queued ||= requestAnimationFrame(update));
   rail.hidden = false;
   update();
 }

@@ -79,7 +79,7 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
       }
       .button { transition: color 0.18s, background-color 0.18s, box-shadow 0.18s, transform 0.18s; }
       @media (hover: hover) {
-        .button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 0 var(--line); }
+        .button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 0 var(--bg-hover); }
         .button.quiet:hover:not(:disabled, .chosen, [aria-pressed="true"]) { background: var(--bg-hover); }
         .on-board .button.quiet:hover:not(:disabled, .chosen, [aria-pressed="true"]) { background: var(--disc-off); }
       }
