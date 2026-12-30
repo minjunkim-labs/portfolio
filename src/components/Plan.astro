@@ -44,7 +44,7 @@ const { plan } = Astro.props as { plan: Plan };
   .step > span { color: var(--paper-muted); }
   /* One line through all steps, with a disc for each. */
   .step::before { content: ""; position: absolute; top: 0.4rem; left: 0; width: 0.8rem; height: 0.8rem; background: var(--text); border-radius: var(--radius-disc); }
-  .step:not(:nth-child(1))::after { content: ""; position: absolute; top: calc(0.8rem - 1px); right: 100%; width: calc(100% - 0.1rem); height: 2px; background: var(--text); }
+  .step::after { position: absolute; background: var(--text); }
   .part { padding: 1rem 1.1rem; color: var(--on-board); background: var(--board); border-radius: var(--radius); }
   b { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; font-size: var(--fs-small); font-weight: 700; line-height: 1; color: var(--on-board); background: var(--board); border-radius: var(--radius-disc); }
   .step b { margin-left: 0.4rem; }
@@ -54,6 +54,7 @@ const { plan } = Astro.props as { plan: Plan };
   /* Four steps, and each part below its steps. */
   @media (min-width: 40rem) {
     .step { grid-row: 1; }
+    .step:not(:nth-child(1))::after { content: ""; top: calc(0.8rem - 1px); right: 100%; width: calc(100% - 0.1rem); height: 2px; }
     .part { grid-row: 2; }
     [data-from="1"] { grid-column-start: 1; }
     [data-from="2"] { grid-column-start: 2; }
@@ -68,7 +69,8 @@ const { plan } = Astro.props as { plan: Plan };
     .map { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem 0.8rem; }
     .step { grid-column: 1; padding: 0.7rem 0 0.7rem 1.5rem; }
     .step::before { top: 1.05rem; }
-    .step:not(:nth-child(1))::after { top: auto; right: auto; bottom: calc(100% - 1.1rem); left: calc(0.4rem - 1px); width: 2px; height: calc(100% - 0.2rem); }
+    /* Down to the next disc, however high the part beside it makes this step. */
+    .step:not(:nth-child(4))::after { content: ""; top: 1.4rem; left: calc(0.4rem - 1px); width: 2px; height: calc(100% + 0.6rem); }
     .part { grid-column: 2; }
     [data-from="1"] { grid-row-start: 1; }
     [data-from="2"] { grid-row-start: 2; }

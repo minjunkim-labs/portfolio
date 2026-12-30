@@ -18,9 +18,11 @@ function buildHashes() {
       "astro:build:done": ({ dir }) => {
         const root = `${realpathSync(fileURLToPath(dir))}/`;
         // Files behind a link are not part of the build output, so they stay off the public list.
+        // At the top a name with "_" is a setting for the server (_headers), which nobody can download.
         const files = readdirSync(root, { recursive: true, withFileTypes: true })
-          .filter((f) => f.isFile() && !f.name.startsWith("_"))
+          .filter((f) => f.isFile())
           .map((f) => join(f.parentPath, f.name))
+          .filter((path) => !path.slice(root.length).replace(/^\/+/, "").startsWith("_"))
           .filter((path) => realpathSync(path) === path);
         const hashes = files.map((path) => {
           const url = `/${path.slice(root.length)}`.replace(/\/{2,}/g, "/").replace(/\/index\.html$/, "/");

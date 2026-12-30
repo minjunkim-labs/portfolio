@@ -3,7 +3,7 @@
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { Renderer, type Layout, type Pose } from "./renderer.ts";
 import { nameScene, type Scene } from "./scenes.ts";
-import { drawYears, FIRST, heroScenes, LETTER_COLS, letters as letterScenes, mailCentre, YEARS_ROWS } from "./story.ts";
+import { drawYears, FIRST, heroScenes, LETTER_COLS, LETTER_ENDS, letters as letterScenes, mailCentre, YEARS_ROWS } from "./story.ts";
 import { MONTHS } from "../data/career.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
@@ -159,7 +159,9 @@ export function mountStage(parts: StageParts) {
   /** How large a disc of the last board is, and which letter fits on it. */
   function sizeLetter(high: number) {
     const cover = Math.max(width / heroLayout.cols, high / heroLayout.rows) * 1.02;
-    letterSize = heroLayout === GRID ? "wide" : cover * LETTER_COLS > width * 0.92 ? "small" : "tall";
+    // The words begin at 46% of the window (index.astro). Where they make the section higher than the window, the letter comes down with it.
+    const ends = high / 2 + (LETTER_ENDS - TALL.rows / 2) * cover;
+    letterSize = heroLayout === GRID ? "wide" : cover * LETTER_COLS > width * 0.92 || ends > height * 0.45 ? "small" : "tall";
     return cover;
   }
 

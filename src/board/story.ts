@@ -138,6 +138,8 @@ function drawSmallLetter(f: Frame, x: number, y: number, open: boolean) {
   f.art(x + 5, y + 1, ["......#", ".....#.", "#...#..", ".#.#...", "..#...."], ON);
 }
 export const LETTER_COLS = 26;
+/** The row below the letter on a tall board. */
+export const LETTER_ENDS = 27;
 /** Beside the words on a wide board, above them on a tall one. The small one is for phones, where the tall board is wider than the window. */
 export const letters = {
   wide: (f: Frame, open: boolean) => drawLetter(f, 32, 4, open),

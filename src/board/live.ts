@@ -416,7 +416,7 @@ export class AnswerScene implements Scene {
     return this.clock < end;
   }
   labels(): Label[] {
-    if (this.part === "exam") return [{ x: 11.5, y: 1.2, text: "시험 질문" }, { x: 47, y: 26, text: "FAQ에 근거 있음" }, { x: 53, y: 31, text: "사람에게" }];
+    if (this.part === "exam") return [{ x: 11.5, y: 1.2, text: "시험 질문" }, { x: 47, y: 26, text: "FAQ에 근거 있음" }, { x: 53.2, y: 31, text: "답하지 않음" }];
     return [
       { x: 13.5, y: 0.6, text: "FAQ" },
       { x: 33.5, y: 0.6, text: "근거 점수" },

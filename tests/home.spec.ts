@@ -634,6 +634,7 @@ test("보는 중에 움직임 줄이기를 켜면 보드가 멈추고 그림으�
   await expect(root.locator("h2")).toBeInViewport();
   await scene(page, "myd-app");
   await expect(page.locator('#rail a[href="#myd-app"]')).toHaveAttribute("aria-current", "true");
+  await expect(root.locator(".still .words text")).toHaveText(["FAQ", "근거 점수", "기준", "AI 답변", "사람에게"]);
   await root.getByRole("radio", { name: "FAQ에 없는 내용" }).check();
   await expect(output).toContainText("운영자에게 넘깁니다");
   // The words of the first screen had faded out by then. They are back, and they can be pressed.
@@ -700,7 +701,7 @@ test("이메일 주소는 눌러야 나오고, 마지막 보드에 그린 그림
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^\S+@\S+$/);
 
   const mail = page.locator("#mail");
-  await mail.scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.querySelector("#contact")!.scrollIntoView());
   const copy = async () => {
     await page.getByRole("button", { name: "그림 복사" }).click();
     await expect(page.locator("[data-note]")).toContainText("복사했습니다");
