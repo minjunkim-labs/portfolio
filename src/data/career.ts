@@ -11,7 +11,7 @@ export const products: Product[] = [
   {
     from: [2022, 6],
     to: [2026, 10],
-    title: "MyD, 개인 데이터 지갑 앱",
+    title: "MyD, 데이터를 제공하고 포인트를 받는 앱",
     body: "쇼핑·건강검진·진료기록·금융 데이터 연동과 데이터 거래 개편의 핵심 화면 6개를 개발했고, 심사·배포와 운영까지 맡았습니다. 2022년 6월 이후 팀에서 iOS 87개 버전을 출시했고, 심사 제출은 대부분 제가 했습니다. 2026년 7~9월 iOS 앱 전체의 crash-free 세션 비율은 99.8%였습니다(Crashlytics 기준).",
     link: { href: "https://apps.apple.com/kr/app/id1576612543", label: "App Store에서 MyD 보기" },
   },
@@ -27,8 +27,8 @@ export const products: Product[] = [
     from: [2025, 9],
     to: [2026, 10],
     title: "tbn교통방송 앱, React Native",
-    body: "공동 개발의 주력 개발자로 방송·오디오, 편성, 교통 제보, 푸시를 함께 개발했고, 앱 쪽 KMC 본인인증과 Kakao·Apple 로그인을 만들었습니다. 앱 서명과 스토어 심사도 맡아 2026년 5월 28일 iOS·Android에 정식 출시했습니다.",
-    together: "방송, 편성, 교통 제보, 푸시는 동료가 먼저 만든 기능을 이어받아 함께 개발했습니다. 서버는 다른 개발자가 맡았습니다.",
+    body: "공동 개발에서 주력 개발자를 맡아 방송·오디오, 편성, 교통 제보, 푸시를 함께 만들었고, 앱 쪽 KMC 본인인증과 Kakao·Apple 로그인을 만들었습니다. 앱 서명과 스토어 심사도 맡아 2026년 5월 28일 iOS·Android에 정식 출시했습니다.",
+    together: "방송, 편성, 교통 제보, 푸시는 동료가 먼저 만들었고, 제가 이어받아 함께 개발했습니다. 서버는 다른 개발자가 맡았습니다.",
     link: { href: "https://apps.apple.com/kr/app/id969867489", label: "App Store에서 tbn교통방송 보기" },
   },
   {
