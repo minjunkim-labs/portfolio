@@ -18,7 +18,7 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
 const offers: Record<string, { title: string; proof: string; short: string }> = {
   "tbn-app": { title: "앱을 다시 만들어 스토어에 출시합니다", proof: "tbn교통방송, 13개 지역의 라디오 앱", short: "라디오 앱" },
   "qr-session": { title: "신분증처럼 보안이 중요한 기능을 만듭니다", proof: "국방부 장병e음 앱의 모바일 신분증", short: "신분증" },
-  "cs-answer": { title: "고객 문의에 답하는 AI를 운영에 연결합니다", proof: "데이터 지갑 앱 MyD, 근거가 약하면 사람에게 넘기는 서버", short: "AI 답변" },
+  "cs-answer": { title: "고객 문의에 답하는 AI를 실제 서비스에 적용합니다", proof: "데이터 지갑 앱 MyD, 근거가 약하면 사람에게 넘기는 서버", short: "AI 답변" },
   "myd-app": { title: "데이터를 연동하는 기능을 만들고 오래 운영합니다", proof: "데이터 지갑 앱 MyD, 4년 4개월", short: "MyD" },
 };
 /** What the board of the years says, from which month on. */
@@ -27,7 +27,7 @@ const years = [
   { at: [2024, 11], title: "국방부 앱 모바일 신분증의 iOS 개발을 맡았습니다", body: "신분증 발급과 온라인·오프라인 확인을 만들어 장병e음 앱에 통합했습니다." },
   { at: [2025, 9], title: "tbn교통방송 앱을 다시 만들기 시작했습니다", body: "공동 개발 중 주력 개발자로 React Native 앱을 만들었습니다." },
   { at: [2026, 5], title: "tbn교통방송을 iOS·Android에 출시했습니다", body: "앱 서명과 스토어 심사도 맡았습니다." },
-  { at: [2026, 6], title: "서버와 SDK 설계, 사내 배포도 맡았습니다", body: "AI 답변 서버를 운영에 연결하고, 고객사용 SDK(전달 전에 중단)와 인증 서버를 설계했습니다. 구현은 AI 코딩 에이전트 위주로 했습니다." },
+  { at: [2026, 6], title: "서버와 SDK 설계, 사내 배포도 맡았습니다", body: "AI 답변 서버를 운영에 연결하고, 고객사 앱에 넣는 SDK(전달 전에 중단)와 인증 서버를 설계했습니다. 구현은 AI 코딩 에이전트 위주로 했습니다." },
   { at: [2026, 10], title: "새로 합류할 팀을 찾고 있습니다", body: "서울·경기에서 출근, 하이브리드, 원격 모두 가능합니다." },
 ] as const;
 const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"]];

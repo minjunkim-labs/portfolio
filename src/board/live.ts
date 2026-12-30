@@ -297,7 +297,7 @@ export class IdScene implements Scene {
     if (this.part === "renew") return this.live.labels();
     if (this.part === "issue") return [{ x: 30, y: 29, text: this.steps < STEPS ? `${this.steps + 1}단계` : "발급 완료" }];
     return [
-      { x: 30, y: 4, text: "신분증" },
+      { x: 30, y: 4, text: "신분증", to: [22, 4] },
       this.changed ? { x: 31, y: 12, text: "바뀐 증명", to: [14.5, 28.5] } : { x: 31, y: 12, text: "증명 담은 QR", to: [19.5, 17.5] },
       { x: 48, y: 1, text: "상대 기기" },
     ];
@@ -416,11 +416,11 @@ export class AnswerScene implements Scene {
     return this.clock < end;
   }
   labels(): Label[] {
-    if (this.part === "exam") return [{ x: 11.5, y: 1.2, text: "시험 질문" }, { x: 47, y: 26, text: "FAQ에 근거 있음" }, { x: 53.2, y: 31, text: "답하지 않음" }];
+    if (this.part === "exam") return [{ x: 11.5, y: 1.2, text: "시험 질문" }, { x: 47, y: 1, text: "FAQ에 근거 있음" }, { x: 53.2, y: 31, text: "답하지 않음" }];
     return [
       { x: 13.5, y: 0.6, text: "FAQ" },
-      { x: 33.5, y: 0.6, text: "근거 점수" },
-      { x: 27.6, y: 38 - (this.line / 10) * 36, text: "기준" },
+      { x: 35.5, y: 0.6, text: "근거 점수" },
+      { x: 29.5, y: 38 - (this.line / 10) * 36, text: "기준" },
       { x: 51, y: 0.8, text: "AI 답변" },
       { x: 52, y: 19.6, text: "사람에게" },
     ];
@@ -467,9 +467,9 @@ export class AnswerScene implements Scene {
     const rise = Math.min(1, Math.max(0, (this.clock - 1.1) / 0.8));
     const height = Math.round(this.score * rise * 36);
     const pass = this.answered;
-    f.rect(31, 38 - height, 5, height, !this.over ? PAPER : pass ? ON : ALERT);
+    f.rect(33, 38 - height, 5, height, !this.over ? PAPER : pass ? ON : ALERT);
     const at = 38 - Math.round((this.line / 10) * 36);
-    for (let x = 29; x < 39; x += 1) if (x < 31 || x > 35 || height < 38 - at) f.set(x, at, PAPER);
+    for (let x = 31; x < 40; x += 1) if (x < 33 || x > 37 || height < 38 - at) f.set(x, at, PAPER);
     // Where the question goes: an answer above, a person below.
     const up = this.over && pass ? ON : PAPER;
     const down = this.over && !pass ? ON : PAPER;
@@ -482,7 +482,7 @@ export class AnswerScene implements Scene {
     f.rect(48, 23, 7, 3, down);
     f.rect(46, 29, 11, 8, down);
     f.rect(45, 31, 13, 6, down);
-    if (this.over) for (let i = 0; i < 5; i += 1) f.set(38 + i, pass ? 9 : 31, i % 2 ? OFF : ON);
+    if (this.over) for (const x of [40, 42]) f.set(x, pass ? 9 : 31, ON);
   }
 }
 

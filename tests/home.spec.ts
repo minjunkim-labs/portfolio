@@ -389,6 +389,17 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
       await expect(rail, `${width} ${gap}`).toHaveClass(/tucked/);
       await expect(rail, `${width} ${gap}`).not.toBeInViewport();
     }
+    // Nor does it come back over the link to the whole story, which stands below the controls.
+    for (const id of ["tbn-app", "cs-answer"]) {
+      const more = page.locator(`#${id} .more`);
+      await more.evaluate((e) => scrollBy({ top: e.getBoundingClientRect().bottom - innerHeight + 90, behavior: "instant" }));
+      await page.waitForTimeout(200);
+      for (let i = 0; i < 2; i += 1) {
+        await page.evaluate(() => scrollBy({ top: -33, behavior: "instant" }));
+        await page.waitForTimeout(500);
+        await more.click({ trial: true, timeout: 2_000 });
+      }
+    }
     // Controls that grow under a bar that is already there send it away as well.
     await page.locator("#qr-session").evaluate((e) => {
       const controls = e.querySelector(".controls")!;
