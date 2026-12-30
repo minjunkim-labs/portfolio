@@ -16,19 +16,19 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
 
 /** What a team can hand over, by the case that shows it. */
 const offers: Record<string, { title: string; proof: string; short: string }> = {
-  "tbn-app": { title: "앱을 다시 만들어 스토어에 출시합니다", proof: "tbn교통방송, 13개 지역의 라디오 앱", short: "라디오 앱" },
-  "qr-session": { title: "신분증처럼 보안이 중요한 기능을 만듭니다", proof: "국방부 장병e음 앱의 모바일 신분증", short: "신분증" },
-  "cs-answer": { title: "고객 문의에 답하는 AI를 실제 서비스에 적용합니다", proof: "데이터 지갑 앱 MyD, 근거가 약하면 사람에게 넘기는 서버", short: "AI 답변" },
-  "myd-app": { title: "데이터를 연동하는 기능을 만들고 오래 운영합니다", proof: "데이터 지갑 앱 MyD, 4년 4개월", short: "MyD" },
+  "tbn-app": { title: "13개 지역의 교통방송을 듣는 앱", proof: "tbn교통방송을 React Native로 함께 다시 만들어 출시했습니다", short: "라디오 앱" },
+  "qr-session": { title: "국방부 앱에 들어간 모바일 신분증", proof: "장병e음 신분증의 iOS 코드를 직접 만들었습니다", short: "신분증" },
+  "cs-answer": { title: "고객 문의에 답하는 AI", proof: "FAQ에 근거가 있을 때만 답하는 서버를 운영에 연결했습니다", short: "AI 답변" },
+  "myd-app": { title: "데이터를 제공하고 포인트를 받는 앱", proof: "MyD의 iOS 기능을 만들고 출시와 운영을 맡았습니다", short: "MyD" },
 };
 /** What the board of the years says, from which month on. */
 const years = [
   { at: [2022, 6], title: "2022년 6월부터 MyD를 개발했습니다", body: "데이터를 기업에 제공하고 포인트를 받는 앱의 iOS 기능을 만들었습니다." },
   { at: [2024, 11], title: "국방부 앱 모바일 신분증의 iOS 개발을 맡았습니다", body: "신분증 발급과 온라인·오프라인 확인을 만들어 장병e음 앱에 통합했습니다." },
-  { at: [2025, 9], title: "tbn교통방송 앱을 다시 만들기 시작했습니다", body: "공동 개발 중 주력 개발자로 React Native 앱을 만들었습니다." },
+  { at: [2025, 9], title: "tbn교통방송 앱을 다시 만들기 시작했습니다", body: "공동 개발의 주력 개발자로 React Native 앱을 만들었습니다." },
   { at: [2026, 5], title: "tbn교통방송을 iOS·Android에 출시했습니다", body: "앱 서명과 스토어 심사도 맡았습니다." },
-  { at: [2026, 6], title: "서버와 SDK 설계, 사내 배포도 맡았습니다", body: "AI 답변 서버를 운영에 연결하고, 고객사 앱에 넣는 SDK(전달 전에 중단)와 인증 서버를 설계했습니다. 구현은 AI 코딩 에이전트 위주로 했습니다." },
-  { at: [2026, 10], title: "새로 합류할 팀을 찾고 있습니다", body: "서울·경기에서 출근, 하이브리드, 원격 모두 가능합니다." },
+  { at: [2026, 6], title: "AI 답변 서버와 SDK, 사내 배포도 맡았습니다", body: "답변 서버를 운영에 연결하고, 고객사 앱에 넣는 SDK와 인증 서버를 설계했습니다(SDK는 전달 전에 중단). 구현은 AI 코딩 에이전트 위주로 했습니다." },
+  { at: [2026, 10], title: "새로 합류할 팀을 찾고 있습니다", body: "2022년 6월에 입사해 2026년 10월까지 일했습니다." },
 ] as const;
 const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"]];
 ---
@@ -43,12 +43,12 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           <Still scene={heroScenes[0]!} cover cols={40} rows={60} class="tall" />
           <div class="wrap hero-fade">
             <h1>iOS·React Native <br />모바일 엔지니어</h1>
-            <p class="motto">성공이라고 떠도, 직접 확인합니다.</p>
-            <p class="brief">4년 4개월 동안 모바일 앱의 개발부터 출시와 운영까지 맡았습니다. 지금은 새로 합류할 팀을 찾고 있습니다.</p>
+            <p class="motto">출시한 뒤에도 실제 기기에서 앱을 확인합니다.</p>
+            <p class="brief">4년 4개월 동안 모바일 앱의 개발과 출시, 운영을 맡았습니다. 지금은 새로 합류할 팀을 찾고 있습니다.</p>
             <ul class="proof">
-              <li data-picture="1">tbn교통방송<span class="roomy">, 13개 지역의 라디오 앱</span>: 공동 개발 중 주력 개발자로 정식 출시</li>
+              <li data-picture="1">tbn교통방송<span class="roomy">, 13개 지역의 라디오 앱</span>: 공동 개발의 주력 개발자, iOS·Android 정식 출시</li>
               <li data-picture="2">장병e음: 국방부 앱 모바일 신분증의 iOS 개발<span class="roomy">, 발급부터 오프라인 확인까지</span></li>
-              <li data-picture="4">MyD: 데이터 연동과 핵심 화면 6개 개발<span class="roomy">, iOS 개발·운영 4년 4개월</span></li>
+              <li data-picture="4">MyD: 데이터 연동과 핵심 화면 6개 개발<span class="roomy">, 2022년부터 iOS 개발·운영</span></li>
             </ul>
           </div>
         </div>
@@ -63,11 +63,11 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
       </div>
     </header>
 
-    <section id="work" class="wrap show" aria-label="맡길 수 있는 일과 사례">
+    <section id="work" class="wrap show" aria-label="대표 작업과 사례">
       <div class="column">
         <div class="scene intro" data-block>
-          <h2>이런 일을 <br />맡기실 수 있습니다</h2>
-          <p class="lead">네 가지 모두 실제 서비스에서 한 일입니다. 하나를 고르면 그 사례로 이동합니다.</p>
+          <h2>대표 작업 <br />네 가지</h2>
+          <p class="lead">네 가지 모두 실제 서비스에 들어간 작업입니다. 고르면 그 사례로 이동합니다. 보드의 장면은 시뮬레이션이고, 실제 앱 화면이 아닙니다.</p>
           <noscript><p class="lead">지금은 스크립트가 꺼져 있어 조작할 수 없습니다. 장면마다 한 순간을 그림으로 보여 드립니다.</p></noscript>
         </div>
         <div class="scene offer" data-block data-scene="offer">
@@ -99,7 +99,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
       <section class="wrap band" id="career" aria-labelledby="career-title">
         <div class="opening">
           <h2 id="career-title">4년 4개월 동안 한 일</h2>
-          <p>Personal AI(구 SNPLAB) 개발팀에서 선임연구원으로 일했습니다. 앱에서 시작해 서버, SDK, 배포로 맡는 일을 넓혔습니다.</p>
+          <p>Personal AI(구 SNPLAB) 개발팀에서 선임연구원으로 일했습니다. 앱을 주로 만들었고, 2026년에는 서버와 SDK, 사내 배포도 맡았습니다.</p>
         </div>
         <Career />
         <p class="school">세종대학교 데이터사이언스학과를 소프트웨어융합대학 수석으로 졸업했습니다(2018.03 – 2022.02, 학점 4.42/4.5).</p>
@@ -108,7 +108,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
       <section class="wrap band" aria-labelledby="others-title">
         <h2 id="others-title">다른 작업</h2>
-        <p class="who">AI 코딩 에이전트를 쓴 작업에는 그 사실과 제가 맡은 일을 적었습니다.</p>
+        <p class="who">AI 코딩 에이전트로 구현한 작업에는 제가 맡은 부분을 따로 적었습니다.</p>
         <ul class="others">{listed.map((w) => <Item work={w} />)}</ul>
         <details class="folded">
           <summary><span class="more-of">다른 작업 {folded.length}개 더 보기</span><span class="less-of">다른 작업 {folded.length}개 접기</span></summary>
@@ -122,7 +122,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
       <div class="wrap contact">
         <div>
           <h2 id="contact-title">함께 일하고 싶으시면 <br />연락 주세요</h2>
-          <p class="lead">새로 합류할 팀을 찾고 있습니다. 서울·경기에서 출근, 하이브리드, 원격 모두 가능합니다.</p>
+          <p class="lead">서울·경기로 출근할 수 있고, 하이브리드와 원격 근무도 가능합니다.</p>
           <p class="buttons"><Email /></p>
           <ul class="list-links">{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
         </div>

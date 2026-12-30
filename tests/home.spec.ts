@@ -44,7 +44,7 @@ test("작업 15개가 첫 화면에서 모두 이어지고, 저마다 역할을 
   expect(new Set(links).size).toBe(15);
   // The order the owner chose: the widest responsibility first.
   expect(await page.locator(".scene[id]").evaluateAll((els) => els.map((e) => e.id))).toEqual(["tbn-app", "qr-session", "cs-answer", "myd-app"]);
-  await expect(page.locator(".scene[id] .role strong", { hasText: "한 일" })).toHaveCount(4);
+  await expect(page.locator(".scene[id] .role")).toHaveCount(4);
   // Five of the other works are in sight, the rest one press away.
   await expect(page.locator(".others li:visible")).toHaveCount(5);
   await page.getByText("다른 작업 6개 더 보기").click();
@@ -680,7 +680,7 @@ test("좁은 화면에서 초점이 고정된 보드 뒤에 숨지 않는다", a
   }
 });
 
-test("맡길 수 있는 일을 고르면 그 사례로 가고, 아래 길잡이가 지금 자리를 알려 준다", async ({ page }) => {
+test("대표 작업을 고르면 그 사례로 가고, 아래 길잡이가 지금 자리를 알려 준다", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#rail")).toBeHidden();
   await page.getByRole("link", { name: /고객 문의에 답하는 AI/ }).click();

@@ -116,7 +116,7 @@ function card(): Panel {
     scene,
     report() {
       if (scene.part === "issue") {
-        return scene.steps < STEPS ? `신분증을 발급하는 중입니다. ${STEPS}단계 중 ${scene.steps + 1}단계를 진행하고 있습니다.` : `${STEPS}단계를 모두 마쳐 신분증이 발급됐습니다. 이제 이 신분증으로 신분을 확인할 수 있습니다.`;
+        return scene.steps < STEPS ? `신분증을 발급하는 중입니다. ${STEPS}단계 중 ${scene.steps + 1}단계입니다.` : `${STEPS}단계를 모두 마쳐 신분증이 발급됐습니다. 이제 이 신분증으로 신분을 확인할 수 있습니다.`;
       }
       if (scene.part === "offline") {
         if (!scene.checked) return "신분증으로 증명을 만들어 QR에 담고, 상대 기기가 읽는 중입니다.";
@@ -203,14 +203,14 @@ function reply(): Panel {
 function app(): Panel {
   const scene = new AppScene();
   const texts: Record<Chapter, () => string> = {
-    mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 함께 있습니다. 홈에서 뒤로 가기를 밀면 화면이 멈추던 문제는, 돌아갈 화면이 있을 때만 허용하게 고쳤습니다.",
+    mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 함께 있습니다. Flutter 화면을 다녀온 뒤 홈에서 뒤로 밀면 화면이 멈추던 문제는, 돌아갈 화면이 있을 때만 밀리게 고쳤습니다.",
     screens: () => {
       const data = scene.source === null ? DATA.join(", ") : DATA[scene.source]!;
       if (scene.screens < SCREENS) return `${data} 데이터를 앱에 연결하는 중입니다.`;
       return `${data} 데이터를 앱에 연결했습니다. 데이터 거래 개편에서는 핵심 화면 ${SCREENS}개를 만들어 서버 API와 연결했습니다.`;
     },
     update: () => "새 iOS가 나온 뒤 실기기로 점검하다가 앱이 시작 화면에서 멈추는 것을 발견했습니다. 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다.",
-    image: () => "테스트 중에 공지 이미지 한 장이 앱을 종료시키는 것을 발견했습니다. 화면 크기에 맞춰 줄여서 읽게 고쳐, 필요한 메모리가 계산상 약 653MB에서 3MB로 줄었습니다.",
+    image: () => "테스트 중에 공지 이미지 한 장이 앱을 종료시키는 것을 발견했습니다. 화면 크기에 맞춰 줄여 읽게 고쳤고, 필요한 메모리는 계산상 약 653MB에서 약 3MB로 줄었습니다.",
   };
   return {
     scene,
