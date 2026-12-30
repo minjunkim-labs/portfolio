@@ -212,6 +212,11 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #hero .act .button { color: var(--bg); background: var(--text); border-color: var(--text); }
     #hero .act .quiet { color: var(--text); background: transparent; }
   }
+  /* Here the picture beside the words is as large as it is in a wider window, so the words have less room. */
+  @media (min-width: 40rem) and (max-width: 47.99rem) and (min-aspect-ratio: 83/100) {
+    #hero-face .hero-fade > * { max-width: 19.5rem; }
+    #hero-face .roomy { display: none; }
+  }
   /* Words below the picture instead of beside it. src/board/stage.ts looks which picture is here. */
   @media (max-aspect-ratio: 83/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
     #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: max(42.2rem, 60vw + 27.2rem); }

@@ -532,7 +532,7 @@ test("키보드만으로 사례를 만질 수 있다", async ({ page }) => {
 });
 
 test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 가는 안내가 보인다", async ({ page }) => {
-  for (const [width, height] of [[390, 844], [390, 664], [820, 1180], [768, 1024], [1024, 768], [1440, 900]] as const) {
+  for (const [width, height] of [[390, 844], [390, 664], [700, 690], [820, 1180], [768, 1024], [1024, 768], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const hero = page.locator("#hero");
@@ -547,7 +547,7 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
 });
 
 test("첫 화면의 이름과 그림이 글 뒤로 들어가지 않는다", async ({ page }) => {
-  for (const [width, height] of [[820, 844], [800, 500], [1024, 768], [1440, 900]] as const) {
+  for (const [width, height] of [[820, 844], [700, 690], [667, 375], [800, 500], [1024, 768], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     // The name first, then the picture of the first case.
