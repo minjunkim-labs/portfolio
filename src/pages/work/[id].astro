@@ -44,6 +44,7 @@ const { scene } = work;
         <p>{work.turn}</p>
         <h2>결과</h2>
         <p>{work.result}</p>
+        {work.more && <><h2>{work.more.title}</h2><p>{work.more.body}</p></>}
         {work.note && <p class="where">{work.note}</p>}
         {work.link && <p><a class="button quiet" href={work.link.href}>{work.link.label}</a></p>}
       </div>

@@ -9,10 +9,16 @@ export let calm = reduced.matches;
 export const move = (el: Element, frames: Keyframe[], duration: number) => {
   if (!calm) el.animate(frames, { duration, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
 };
-const NUMBER = /(\d(?:[\d,.]*\d)?)/;
+/** Whole words with a number in them, so that no line breaks between a number and its unit. */
+const NUMBERED = /(\S*\d\S*)/;
+const NUMBER = /\d(?:[\d,.]*\d)?/g;
 
 /** The moving board: it runs the scene on show from its current state. */
-export type Board = { play(): void };
+export type Board = {
+  play(): void;
+  /** Brings up a scene that is not on the board. False when it cannot. */
+  show?(index: number): boolean;
+};
 
 export function makeDesk(roots: HTMLElement[]) {
   let board: Board | null = null;
@@ -29,8 +35,8 @@ export function makeDesk(roots: HTMLElement[]) {
     const out = root.querySelector("output");
     const text = panel.report?.();
     if (!out || text === undefined || out.textContent === text) return;
-    const parts = text.split(NUMBER);
-    const sentence = parts.filter((_, n) => n % 2 === 0).join("#");
+    const parts = text.split(NUMBERED);
+    const sentence = text.replace(NUMBER, "#");
     if (words !== sentence) {
       items[i]!.words = sentence;
       out.replaceChildren(...parts.map((part, n) => (n % 2 ? Object.assign(document.createElement("span"), { textContent: part }) : part)));
@@ -74,13 +80,19 @@ export function makeDesk(roots: HTMLElement[]) {
   const play = (i: number) => {
     const item = items[i]!;
     const { scene, chapter } = item.panel;
-    item.touched = item.begun = true;
+    item.touched = true;
     if (board && i === active) {
+      item.begun = true;
       board.play();
       refresh(i);
       return;
     }
-    // Another scene is on the board. This one goes to its end, so that its words are right.
+    // Another scene is on the board. A press in the window brings this one up and runs it there.
+    if (board && item.panel.report && board.show?.(i)) {
+      item.begun = true;
+      return say(i);
+    }
+    // Out of sight it only goes to its end, so that its words are right. It still starts over when the visitor comes to it.
     if (board) return finish(i);
     clearInterval(item.timer);
     // With reduced motion only a story that must be followed keeps time, and its picture changes only when it moves on.
@@ -104,7 +116,7 @@ export function makeDesk(roots: HTMLElement[]) {
   return {
     scenes: items.map((item) => item.panel.scene),
     pressable: (i: number) => !!items[i]?.panel.press,
-    /** The scene comes up on the board. It starts over the first time; later visits keep what the visitor left, and so does a press that came first. */
+    /** The scene comes up on the board. It starts over the first time; later visits keep what the visitor left, and so does a press that brought it up. */
     arrive(i: number) {
       const item = items[i]!;
       if (active >= 0 && active !== i) finish(active);

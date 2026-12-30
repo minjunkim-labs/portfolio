@@ -3,7 +3,7 @@
 .controls[hidden] { display: none; }
 .act, .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .controls output { display: block; min-height: 5.2em; padding-left: 1rem; border-left: 4px solid var(--text); font-weight: 640; font-variant-numeric: tabular-nums; white-space: pre-line; }
-.controls output span { display: inline-block; }
+.controls output span { display: inline-block; white-space: nowrap; }
 /* Room for the longest answer, so nothing below moves. */
 .controls[data-for="myd-app"] output { min-height: 6.9em; }
 .controls[data-for="web-deploy"] output, .controls[data-for="sdk-flaky"] output { min-height: 3.5em; }

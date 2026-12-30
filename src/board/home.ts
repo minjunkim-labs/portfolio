@@ -2,6 +2,7 @@
 // With reduced motion there is no big board: the picture beside each text is redrawn instead.
 import { makeDesk, move } from "./desk.ts";
 import * as desks from "./desk.ts";
+import { wireSiteCheck } from "./site.ts";
 import { mountStage } from "./stage.ts";
 
 const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) => root.querySelector<T>(selector)!;
@@ -41,13 +42,22 @@ desk.use(stage);
 
 const toStill: (() => void)[] = [];
 desk.onCalm(() => {
+  // The page gets shorter without the board. What the visitor was reading stays in the window.
+  const reading = [$("#hero"), ...blocks, $("#years"), $("#career"), $("#contact")].filter((e) => e.getBoundingClientRect().top < innerHeight * 0.5).at(-1)!;
   stage?.stop();
   stage = null;
   root.classList.remove("live");
   $("#draw-tools").hidden = true;
   desk.use(null);
   for (const run of toStill) run();
+  if (reading.id !== "hero") (reading.id === "years" ? $("#career") : reading).scrollIntoView();
 });
+
+// On the first screen a line about a product turns the board to its picture.
+for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
+  line.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && stage?.peek(Number(line.dataset.picture)));
+  line.addEventListener("pointerleave", () => stage?.peek(0));
+}
 
 // ---------------------------------------------------------------- the way through the page
 
@@ -67,8 +77,14 @@ desk.onCalm(() => {
     career.target.scrollIntoView();
   });
   let queued = 0;
+  /** Where the page was when it last turned round. On a phone the bar makes room for the words while the page goes down. */
+  let turned = scrollY;
+  let down = false;
   const update = () => {
     queued = 0;
+    if (down ? scrollY > turned : scrollY < turned) turned = scrollY;
+    else if (Math.abs(scrollY - turned) > 24) [turned, down] = [scrollY, !down];
+    rail.classList.toggle("tucked", down);
     const between = hero.getBoundingClientRect().bottom < innerHeight * 0.6 && contact.getBoundingClientRect().top > innerHeight * 0.7;
     rail.classList.toggle("on", between);
     rail.inert = !between;
@@ -100,6 +116,8 @@ desk.onCalm(() => {
     $("#mail").classList.toggle("drawing", on);
     stage?.touchDraws(on);
   });
+  wireSiteCheck($<HTMLButtonElement>("#check-site button"), $("#check-site [data-site]"));
+  $("#check-site").hidden = false;
   $("#contact .email").addEventListener("click", () => stage?.openMail());
   erase!.addEventListener("click", () => stage?.erase());
   copy!.addEventListener("click", async () => {

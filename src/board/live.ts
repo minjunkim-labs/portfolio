@@ -284,13 +284,13 @@ export class AnswerScene implements Scene {
 // ---------------------------------------------------------------- MyD: one app, four things in it
 
 export const VERSIONS = 87;
-export const CHAPTERS = ["mix", "versions", "update", "image"] as const;
+export const CHAPTERS = ["versions", "mix", "update", "image"] as const;
 export type Chapter = (typeof CHAPTERS)[number];
 /** The notice picture in discs of 3 MB, before and after. */
 export const PICTURE = Math.round(653 / 3);
 
 export class AppScene implements Scene {
-  chapter: Chapter = "mix";
+  chapter: Chapter = "versions";
   clock = 0;
   private splash = Object.assign(new SplashScene(), { fixed: true });
 
@@ -314,15 +314,19 @@ export class AppScene implements Scene {
       return;
     }
     if (this.chapter === "image") {
-      // Grows to its full size, then only the size of the screen is kept.
+      // Grows to its full size, then only the size of the screen is kept. An outline still tells how large it was.
       const full = Math.min(1, this.clock / 1.7);
       const kept = this.clock > 2.4;
       const n = Math.round(full * PICTURE);
       f.box(2, 4, 19, 32, PAPER);
       f.rect(9, 6, 5, 1, PAPER);
       if (kept) f.rect(11, 19, 1, 1, ON);
-      for (let i = 0; i < n; i += 1) if (!kept || i % 2 === 0) f.set(24 + (i % 17) * 2, 7 + Math.floor(i / 17) * 2, kept ? OFF : ALERT);
-      if (kept) f.art(33, 16, CHECK, ON);
+      for (let i = 0; i < n; i += 1) {
+        const [column, row] = [i % 17, Math.floor(i / 17)];
+        const outline = column === 0 || column === 16 || row === 0 || i + 17 >= PICTURE;
+        if (!kept || outline) f.set(24 + column * 2, 7 + row * 2, !kept ? ALERT : i ? PAPER : ON);
+      }
+      if (kept) f.art(35, 16, CHECK, ON);
       return;
     }
     // Three kinds of screen in one app. The second and the third slide in over the first.

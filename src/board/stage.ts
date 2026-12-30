@@ -3,7 +3,7 @@
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { Renderer, type Layout, type Pose } from "./renderer.ts";
 import { nameScene, type Scene } from "./scenes.ts";
-import { drawYears, FIRST, heroScenes, mailCentre, mailScene, openMailScene, YEARS_ROWS } from "./story.ts";
+import { drawYears, FIRST, heroScenes, LETTER_COLS, letters as letterScenes, mailCentre, YEARS_ROWS } from "./story.ts";
 import { MONTHS } from "../data/career.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
@@ -13,6 +13,10 @@ const MENU = 58;
 /** A scene starts to come up when its top is this far down the window, and is complete this much further. In window heights. */
 const COMING = 0.74;
 const TAKES = 0.44;
+/** A press on a case that is not on the board brings it up. It stays until the page scrolls this far, in window heights. */
+const HOLD = 0.25;
+/** The rings of the last screen end this many discs from the letter, before they reach the words. */
+const RING = 22;
 /** When each picture of the first screen comes, in milliseconds. It ends on the name, within five seconds. */
 const SHOW = [[0, 0], [1000, 1], [1850, 2], [2700, 3], [3550, 4], [4400, 0]] as const;
 const SHOW_END = 4950;
@@ -72,9 +76,13 @@ export function mountStage(parts: StageParts) {
       return f;
     });
   const heroes = { wide: drawn(GRID), tall: drawn(TALL) };
-  const letters = { wide: new Frame(GRID.cols, GRID.rows), tall: new Frame(TALL.cols, TALL.rows) };
-  for (const f of [letters.wide, letters.tall]) mailScene.draw(f);
-  const letter = () => (heroLayout === TALL ? letters.tall : letters.wide);
+  /** The letter on the wide board, on the tall one, and a smaller one for a tall board that is wider than the window. */
+  const letters = { wide: new Frame(GRID.cols, GRID.rows), tall: new Frame(TALL.cols, TALL.rows), small: new Frame(TALL.cols, TALL.rows) };
+  const drawLetters = (open: boolean) => {
+    for (const size of ["wide", "tall", "small"] as const) letterScenes[size](letters[size].clear(), open);
+  };
+  drawLetters(false);
+  let letterSize: keyof typeof letters = "wide";
   const frames = scenes.map(() => new Frame());
   const yearsFrame = new Frame();
   // One more than the scenes: the years come after the last one.
@@ -90,6 +98,13 @@ export function mountStage(parts: StageParts) {
   const sharp = Math.min(devicePixelRatio || 1, 2);
   let [width, height, ratio] = [0, 0, sharp];
   let heroLayout = GRID;
+  /** How far down the window a jump to a case stops, in pixels: below the pinned board, or 0 where the board is beside the words. */
+  let stop = 0;
+  /** The case that a press brought up, or -1, and where the page was then. */
+  let held = -1;
+  let heldAt = 0;
+  /** The picture of the first screen that the visitor points at, or 0. */
+  let peek = 0;
   let active = -1;
   /** The disc the keyboard is on while it draws, or -1. */
   let cursor = -1;
@@ -125,6 +140,7 @@ export function mountStage(parts: StageParts) {
     if (layout !== heroLayout) paint.fill(0);
     heroLayout = layout;
     over = Math.max(0, -Number.parseFloat(getComputedStyle(parts.face.parentElement!).top) || 0);
+    stop = Number.parseFloat(getComputedStyle(blocks[1]!).scrollMarginTop) || 0;
     renderer.resize(width, height, ratio);
   };
 
@@ -140,7 +156,8 @@ export function mountStage(parts: StageParts) {
     const gone = Math.max(0, -heroBox.top - over);
     const recede = clamp((gone - height * 0.12) / (heroBox.height - over - height * 0.12));
     for (const text of parts.heroText) {
-      text.style.opacity = String(1 - clamp(gone / (height * 0.2)));
+      // They stay until the next heading comes in, so that the visitor always has something to read.
+      text.style.opacity = String(1 - clamp((gone - height * 0.06) / (height * 0.28)));
       text.style.pointerEvents = gone > height * 0.2 ? "none" : "";
     }
     const base = { from: heroLayout, to: GRID, lightX: light.x, lightY: light.y };
@@ -171,11 +188,11 @@ export function mountStage(parts: StageParts) {
     if (yearsBox.top < height && yearsBox.bottom > 0) {
       // From its place beside the words the board grows until it fills the window. A phone sees a part of it and moves along with the months.
       const tall = heroLayout === TALL;
-      // It waits until the words of the last case have mostly left, so that it does not lie on them.
-      const t = smooth(clamp((height * 0.6 - yearsBox.top) / (height * 0.6)));
+      // It waits until the words of the last case have left, so that it does not lie on them.
+      const t = smooth(clamp((height * 0.28 - yearsBox.top) / (height * 0.44)));
       const cell = tall ? Math.min((height * 0.5) / 23, width / 25) : Math.min(Math.max(width / COLS, height / ROWS) * 1.02, height / YEARS_ROWS);
-      // The last month stays for a while.
-      const at = clamp((-yearsBox.top / (yearsBox.height - height)) * 1.12) * (MONTHS - 1);
+      // The first years, with one product, pass quicker than the later ones. The last month stays for a while.
+      const at = clamp((-yearsBox.top / (yearsBox.height - height)) * 1.12) ** 0.75 * (MONTHS - 1);
       const half = width / cell / 2;
       const middle = tall ? Math.min(COLS - half, Math.max(half, FIRST + at + 1 - half * 0.4)) : COLS / 2;
       const small = slotBox.width / (COLS + 1.4);
@@ -189,6 +206,8 @@ export function mountStage(parts: StageParts) {
         x: mix(slotBox.left + slotBox.width / 2, width / 2 - (middle - COLS / 2) * cell, t),
         y: mix(slotBox.top + slotBox.height / 2, (ROWS / 2) * cell + Math.min(0, yearsBox.bottom - height), t),
         cell: small * (cell / small) ** t,
+        // The section has the color of the board, so its edge would only be a line behind the words.
+        rim: 1 - t,
         tiltX: swing * 0.3 + light.y * 0.03,
         tiltY: swing * 0.45 + light.x * 0.04,
       };
@@ -206,9 +225,11 @@ export function mountStage(parts: StageParts) {
     }
     if (mailBox.top > height || mailBox.bottom < 0) return null;
     const cover = Math.max(width / heroLayout.cols, mailBox.height / heroLayout.rows) * 1.02;
+    letterSize = heroLayout === GRID ? "wide" : cover * LETTER_COLS > width * 0.92 ? "small" : "tall";
     return {
       ...flat,
       zone: "mail" as const,
+      rim: 0,
       from: heroLayout,
       to: heroLayout,
       t: clamp((height - mailBox.top) / Math.min(height, mailBox.height)),
@@ -264,13 +285,19 @@ export function mountStage(parts: StageParts) {
     if (at.zone !== "mail") {
       if (!inYears) blocks.forEach((block, i) => {
         if (i === 0) return;
-        const p = clamp((height * COMING - block.getBoundingClientRect().top) / (height * TAKES));
+        // Complete at the latest where a jump to the case stops, or two pictures would stand mixed.
+        const ends = Math.max(height * (COMING - TAKES), stop + 8);
+        const comes = Math.max(height * COMING, ends + height * 0.3);
+        const p = clamp((comes - block.getBoundingClientRect().top) / (comes - ends));
         if (p > 0) [index, part] = [i, p];
       });
-      const swing = inYears ? 0 : Math.sin(part * Math.PI) * (index > 0 ? 1 : 0);
+      const swing = inYears || held >= 0 ? 0 : Math.sin(part * Math.PI) * (index > 0 ? 1 : 0);
       at.tiltY += swing * 0.34 * (index % 2 ? 1 : -1);
       at.tiltX += swing * 0.16;
-      const showing = index > 0 && part > 0.55 ? index - 1 : index - 2;
+      let showing = index > 0 && part > 0.55 ? index - 1 : index - 2;
+      // The scroll takes over again when it comes to the pressed case itself, or leaves it.
+      if (held === showing || at.zone !== "stage" || Math.abs(scrollY - heldAt) > height * HOLD) held = -1;
+      if (held >= 0) [index, part, showing] = [held + 1, 1, held];
       if (showing !== active && !(showing >= scenes.length && active < 0)) {
         active = showing < scenes.length ? showing : -1;
         if (active >= 0) {
@@ -290,23 +317,23 @@ export function mountStage(parts: StageParts) {
     const after = index < 1 ? name : (frames[index - 1] ?? yearsFrame);
     // The last screen: a ring runs out from the letter as the section comes up, and once more when the letter is opened.
     const mailing = at.zone === "mail";
-    const page = letter();
-    const centre = mailCentre(page.cols);
+    const page = letters[letterSize];
+    const centre = mailCentre[letterSize];
     const reach = at.t * 62;
     const waved = ((now - opened) / 1000) * WAVE;
     if (mailing && waved < 90) busy = true;
     const closing = (i: number): Face => {
       const d = Math.hypot((i % page.cols) - centre.x, Math.floor(i / page.cols) - centre.y);
-      if (Math.abs(d - waved) < 2.5) return ON;
+      if (d < RING && Math.abs(d - waved) < 2.5) return ON;
       if (d > reach) return OFF;
-      return d > reach - 2.5 && reach < 60 ? PAPER : (page.data[i] as Face);
+      return d < RING && d > reach - 2.5 ? PAPER : (page.data[i] as Face);
     };
     // The first screen. Once the board leaves, its small name grows into the centred one.
     const first = at.zone === "hero" && index === 0;
     if (first && !began) began = now;
     if (scrollY > 4) ended = true;
     const played = ended ? Infinity : now - began;
-    if (first && played < SHOW_END) busy = true;
+    if (first && played < SHOW_END && !peek) busy = true;
     const tall = heroLayout === TALL;
     const pictures = tall ? heroes.tall : heroes.wide;
     const opening = (i: number) => {
@@ -314,7 +341,7 @@ export function mountStage(parts: StageParts) {
       if (tall ? at.morph >= 0.5 : at.t > 0.25 + wait * 0.4) return name.data[i];
       let shown = 0;
       for (const [from, picture] of SHOW) if (played > from + wait * SHOW_SWEEP) shown = picture;
-      return pictures[shown]!.data[i];
+      return pictures[peek || shown]!.data[i];
     };
     const sweep = order[index]!;
     for (let i = 0; i < COUNT; i += 1) {
@@ -410,7 +437,7 @@ export function mountStage(parts: StageParts) {
     else if (Math.abs(step) === 1 ? Math.floor((cursor + step) / cols) === Math.floor(cursor / cols) : cursor + step >= 0 && cursor + step < cols * rows) cursor += step;
     wake();
   });
-  const middle = () => mailCentre(heroLayout.cols).y * heroLayout.cols + mailCentre(heroLayout.cols).x;
+  const middle = () => mailCentre[letterSize].y * heroLayout.cols + mailCentre[letterSize].x;
   mail.addEventListener("focus", () => {
     if (!mail.matches(":focus-visible")) return;
     cursor = middle();
@@ -443,6 +470,19 @@ export function mountStage(parts: StageParts) {
       moving = true;
       wake();
     },
+    /** The visitor pressed a control of a case that is not on the board. Brings it up if its words are in the window. */
+    show(index: number) {
+      const box = blocks[index + 1]!.getBoundingClientRect();
+      if (pose?.zone !== "stage" || box.bottom < 0 || box.top > height) return false;
+      [held, heldAt] = [index, scrollY];
+      wake();
+      return true;
+    },
+    /** Turns the first screen to one of its pictures, 1.., or with 0 back to its own show. */
+    peek(picture: number) {
+      peek = picture;
+      wake();
+    },
     /** For good: the page shows still pictures from here on. */
     stop() {
       stopped = true;
@@ -451,7 +491,7 @@ export function mountStage(parts: StageParts) {
       for (const text of parts.heroText) text.removeAttribute("style");
     },
     openMail() {
-      for (const f of [letters.wide, letters.tall]) openMailScene.draw(f.clear());
+      drawLetters(true);
       opened = performance.now();
       wake();
     },
@@ -464,7 +504,7 @@ export function mountStage(parts: StageParts) {
     },
     /** The last board as braille, two by four discs a letter, so it can be pasted into a mail. */
     picture() {
-      const { cols, rows, data } = letter();
+      const { cols, rows, data } = letters[letterSize];
       const lines: string[] = [];
       for (let y = 0; y < rows; y += 4) {
         let line = "";

@@ -18,6 +18,8 @@ export type Pose = {
   /** Light position over the board, -1..1 on both axes. */
   lightX: number;
   lightY: number;
+  /** How clearly the edge and the shadow of the board show, 0..1. */
+  rim?: number;
 };
 export type Colors = { panel: string; off: string; on: string; alert: string; paper: string; edge: string };
 
@@ -101,7 +103,7 @@ export class Renderer {
   draw(pose: Pose, width: number, height: number) {
     const { ctx, ratio, state } = this;
     this.clear();
-    const { cell, from, to, morph } = pose;
+    const { cell, from, to, morph, rim = 1 } = pose;
     const far = Math.max(width, height) * 1.6;
     const [ca, sa, cb, sb] = [Math.cos(pose.tiltX), Math.sin(pose.tiltX), Math.cos(pose.tiltY), Math.sin(pose.tiltY)];
     const cols = from.cols + (to.cols - from.cols) * morph;
@@ -131,7 +133,7 @@ export class Renderer {
     };
     // Stacked faint slabs make a soft shadow without a costly blur.
     ctx.fillStyle = css(this.panel, 0.4);
-    ctx.globalAlpha = 0.05;
+    ctx.globalAlpha = 0.05 * rim;
     for (let i = 0; i < 6; i += 1) {
       slab(1.5 - i * 0.55, 0, 1.3, -1.5);
       ctx.fill();
@@ -142,7 +144,9 @@ export class Renderer {
     ctx.fill();
     ctx.lineWidth = Math.max(1, cell * 0.12 * ratio);
     ctx.strokeStyle = css(this.edge, 1);
+    ctx.globalAlpha = rim;
     ctx.stroke();
+    ctx.globalAlpha = 1;
 
     const scale = (RADIUS * cell * ratio) / (SPRITE / 2);
     const fly = Math.sin(morph * Math.PI);

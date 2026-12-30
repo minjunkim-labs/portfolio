@@ -13,7 +13,7 @@ export const dots: Record<string, Dots> = {
   imageio: {
     cols: 44,
     rows: 5,
-    caption: "디스크 하나가 약 3MB입니다. 디코딩 크기가 218개에서 진한 하나로 줄었습니다(모두 계산값).",
+    caption: "디스크 하나가 약 3MB입니다. 디코딩 크기가 218개에서 왼쪽 위 하나로 줄었습니다(모두 계산값).",
     draw(f) {
       count(f, 0, 0, 44, Math.round(653 / 3), PAPER);
       f.set(0, 0, ON);
@@ -127,7 +127,7 @@ export const dots: Record<string, Dots> = {
   "repo-office": {
     cols: 22,
     rows: 13,
-    caption: "네모 하나가 PR 하나입니다. 23개 중 진한 20개를 사람이 병합했습니다.",
+    caption: "네모 하나가 PR 하나입니다. 색이 다른 마지막 3개를 뺀 20개를 사람이 병합했습니다.",
     draw(f) {
       for (let i = 0; i < 23; i += 1) f.rect((i % 7) * 3 + 1, Math.floor(i / 7) * 3 + 1, 2, 2, i < 20 ? ON : PAPER);
     },

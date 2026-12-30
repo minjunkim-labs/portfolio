@@ -113,20 +113,32 @@ const envelope = (f: Frame, x: number, y: number, w: number, h: number, flap: -1
     f.set(x + w - 1 - i, at, ON);
   }
 };
-/** Where the letter lies: beside the words on a wide board, above them on a tall one. */
-const place = (f: Frame) => (f.cols < COLS ? { x: 7, y: 10 } : { x: 32, y: 9 });
-export const mailCentre = (cols: number) => (cols < COLS ? { x: 20, y: 13 } : { x: 45, y: 17 });
-export const mailScene: Scene = still((f) => {
-  const { x, y } = place(f);
-  envelope(f, x, y, 26, 17, 1);
-});
-/** After the address is shown: the flap is up and a checked letter looks out. */
-export const openMailScene: Scene = still((f) => {
-  const { x, y } = place(f);
-  envelope(f, x, y + 4, 26, 15, -1);
+const TICK = ["..........##", ".........###", "........###.", "##.....###..", "###...###...", ".###.###....", "..#####.....", "...###......", "....#......."];
+/** The letter, closed or with its flap up and a checked page looking out. */
+function drawLetter(f: Frame, x: number, y: number, open: boolean) {
+  if (!open) return envelope(f, x, y, LETTER_COLS, 17, 1);
+  envelope(f, x, y + 4, LETTER_COLS, 15, -1);
   f.rect(x + 3, y + 4, 20, 1, OFF);
   f.rect(x + 3, y, 1, 15, PAPER);
   f.rect(x + 22, y, 1, 15, PAPER);
   f.rect(x + 3, y, 20, 1, PAPER);
-  f.art(x + 7, y + 4, ["..........##", ".........###", "........###.", "##.....###..", "###...###...", ".###.###....", "..#####.....", "...###......", "....#......."], ON);
-});
+  f.art(x + 7, y + 4, TICK, ON);
+}
+function drawSmallLetter(f: Frame, x: number, y: number, open: boolean) {
+  if (!open) return envelope(f, x, y, 16, 11, 1);
+  envelope(f, x, y + 2, 16, 9, -1);
+  f.rect(x + 2, y + 2, 12, 1, OFF);
+  f.rect(x + 2, y - 2, 1, 11, PAPER);
+  f.rect(x + 13, y - 2, 1, 11, PAPER);
+  f.rect(x + 2, y - 2, 12, 1, PAPER);
+  f.art(x + 5, y + 1, ["......#", ".....#.", "#...#..", ".#.#...", "..#...."], ON);
+}
+export const LETTER_COLS = 26;
+/** Beside the words on a wide board, above them on a tall one. The small one is for phones, where the tall board is wider than the window. */
+export const letters = {
+  wide: (f: Frame, open: boolean) => drawLetter(f, 32, 9, open),
+  tall: (f: Frame, open: boolean) => drawLetter(f, 7, 10, open),
+  small: (f: Frame, open: boolean) => drawSmallLetter(f, 12, 8, open),
+};
+export const mailCentre = { wide: { x: 45, y: 17 }, tall: { x: 20, y: 13 }, small: { x: 20, y: 11 } };
+export const mailScene: Scene = still((f) => letters.wide(f, false));

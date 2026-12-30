@@ -45,9 +45,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
             <p class="motto">성공이라고 떠도, 직접 확인합니다.</p>
             <p class="brief">4년 4개월 동안 앱을 개발하고, 출시하고, 운영했습니다. 새 기회에 열려 있습니다.</p>
             <ul class="proof">
-              <li>tbn교통방송: 공동 개발 중 주력 개발자로 정식 출시</li>
-              <li>장병e음: 국방부 앱 모바일 신분증의 iOS 코드 개발</li>
-              <li>MyD: 4년 4개월 개발·운영, 팀에서 87개 버전 출시</li>
+              <li data-picture="1">tbn교통방송<span class="roomy">, 13개 지역의 라디오 앱</span>: 공동 개발 중 주력 개발자로 정식 출시</li>
+              <li data-picture="2">장병e음: 국방부 앱 모바일 신분증의 iOS 코드 개발<span class="roomy">·통합</span></li>
+              <li data-picture="4">MyD: 4년 4개월 개발·운영, 팀에서 87개 버전 출시<span class="roomy">, 심사 제출은 대부분 직접</span></li>
             </ul>
           </div>
         </div>
@@ -146,6 +146,11 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           </div>
         </div>
       </div>
+      <div class="wrap site-check" id="check-site" hidden>
+        <p>이 사이트도 직접 확인해 보세요. 받은 파일이 배포한 파일과 같은지 지금 비교합니다.</p>
+        <button type="button" class="button quiet">이 페이지 검사하기</button>
+        <p class="site" data-site aria-live="polite"></p>
+      </div>
       <p class="wrap colophon">Astro로 만들고 Cloudflare에 배포했습니다. 보드는 라이브러리 없이 캔버스에 직접 그립니다. 코드는 <a href="https://github.com/minjunkim-labs/portfolio">GitHub</a>에 있습니다.</p>
     </section>
   </main>
@@ -169,7 +174,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
   /* First screen. The board covers #hero-face; the words lie on it.
      It is as high as the window, or as the words need (min-height). When that is more, it scrolls to its end before it is pinned (top). */
-  .live #hero::after { content: ""; display: block; height: 40vh; height: 40svh; }
+  .live #hero::after { content: ""; display: block; height: 34vh; height: 34svh; }
   #hero .pin { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100svh; min-height: 40rem; }
   .live #hero .pin { position: sticky; z-index: 4; top: min(0px, 100vh - 40rem); top: min(0px, 100svh - 40rem); }
   #hero-face { position: relative; overflow: hidden; color: var(--on-board); background: var(--board); }
@@ -183,6 +188,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   #hero-face p { margin-top: 0.7rem; font-size: var(--fs-heading); line-height: 1.6; }
   #hero-face .motto { margin-top: 1rem; font-weight: 700; }
   #hero-face .proof { display: grid; gap: 0.15rem; margin-top: 0.9rem; font-size: var(--fs-body); font-weight: 580; line-height: 1.6; }
+  #hero-face .proof li { width: fit-content; transition: color 0.2s; }
+  @media (hover: hover) { .live #hero-face .proof li:hover { color: var(--brand); } }
   #hero .act { position: absolute; inset: auto 0 2.4rem; flex-wrap: nowrap; }
   #hero .act .button { flex: none; }
   #hero .act .button { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
@@ -213,6 +220,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #hero .act { padding-block: 0.6rem 0.5rem; }
     .cue { min-height: 2.75rem; }
     #hero-face .proof { font-size: var(--fs-small); }
+    #hero-face .roomy { display: none; }
     #hero-face .wide { display: none; }
     #hero-face .tall { display: block; }
   }
@@ -220,8 +228,10 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #hero-face .brief { font-size: var(--fs-small); }
   }
   @media (min-width: 40rem) and (max-aspect-ratio: 83/100) {
-    #hero .pin { min-height: calc(60vw + 29rem); }
-    .live #hero .pin { top: min(0px, 100vh - (60vw + 29rem)); top: min(0px, 100svh - (60vw + 29rem)); }
+    #hero .pin { min-height: calc(60vw + 30rem); }
+    .live #hero .pin { top: min(0px, 100vh - (60vw + 30rem)); top: min(0px, 100svh - (60vw + 30rem)); }
+    #hero-face .proof { font-size: var(--fs-body); }
+    #hero-face .roomy { display: inline; }
   }
 
   /* Scenes: words on the left, one board that stays on the right. */
@@ -232,6 +242,11 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .lead { max-width: var(--measure); }
   .scene .note, .scene .role { max-width: var(--measure); font-size: var(--fs-small); }
   .scene .note { color: var(--muted); }
+  .mine > div { display: grid; gap: 0.4rem; align-content: start; }
+  /* The released app beside what I did in it. */
+  .product { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 1.4rem; max-width: var(--measure); }
+  .product img { display: block; width: 100%; height: auto; border: 2px solid var(--text); border-radius: var(--radius-board); }
+  .product figcaption { margin-top: 0.35rem; font-size: var(--fs-small); line-height: 1.4; color: var(--muted); }
   .more { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 640; }
   .live .scene .still { display: none; }
   .live .show { padding-block: 0 4rem; }
@@ -260,12 +275,20 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 62vh) * 0.68 + 2rem) 0; }
   }
 
+  @media (min-width: 40rem) and (max-width: 61.99rem) {
+    /* A tablet has the width for a board that would leave little room below it. */
+    .live #slot { max-width: 54vh; }
+    .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 54vh) * 0.68 + 2rem) 0; }
+  }
+
   /* The words of a scene rise while the board turns to it. The scroll drives both (COMING in src/board/stage.ts), so stopping stops them. */
   @supports (animation-timeline: view()) {
     .live .scene { view-timeline: --scene block; }
     .live .scene > * { animation: rise linear both; animation-timeline: --scene; animation-range: entry 22vh entry 46vh; }
     .live .scene > :nth-child(3) { animation-range: entry 25vh entry 49vh; }
     .live .scene > :nth-child(n + 4) { animation-range: entry 28vh entry 52vh; }
+    /* The first heading comes in while the words of the first screen go. */
+    .live .intro > :nth-child(n) { animation-range: entry 8vh entry 28vh; }
     @keyframes rise { from { opacity: 0.12; transform: translateY(2.4rem); } }
   }
 
@@ -278,7 +301,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
   /* The months. The board fills the window behind the words; the full text of the career follows below, so this part is only for the eye. */
   #years { display: none; }
-  .live #years { display: block; height: 380vh; color: var(--on-board); background: var(--board); }
+  .live #years { display: block; height: 320vh; color: var(--on-board); background: var(--board); }
   #years .pin { position: sticky; z-index: 4; top: 0; display: grid; align-items: end; height: 100vh; height: 100svh; pointer-events: none; }
   #years .words { display: grid; padding-bottom: clamp(5.2rem, 11vh, 7rem); }
   #years .words > div { grid-area: 1 / 1; align-self: end; max-width: min(46rem, 47vw); opacity: 0; transform: translateY(0.8rem); transition: opacity 0.2s, transform 0.3s; }
@@ -299,6 +322,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   @media (hover: hover) { #rail a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; } }
   @media (max-aspect-ratio: 83/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
     #years .words > div { max-width: none; }
+  }
+  @media (max-width: 61.99rem) {
+    #rail.on.tucked:not(:focus-within) { transform: translate(-50%, 150%); }
   }
   /* Beside the words of the cases, not on them. */
   @media (min-width: 62rem) {
@@ -323,7 +349,11 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .others a { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem 2rem; align-content: start; height: 100%; padding-block: 1.8rem 2.2rem; text-decoration: none; }
   .others a > div { display: grid; gap: 0.3rem; align-content: start; max-width: 46rem; }
   .others li:not(:first-child) .dots { max-width: 12rem; }
-  @media (min-width: 62rem) { .others li:not(:first-child) a { grid-template-columns: 10.5rem minmax(0, 1fr); } }
+  .others li:first-child .dots { max-width: 22rem; }
+  @media (min-width: 62rem) {
+    .others a { grid-template-columns: 10.5rem minmax(0, 1fr); }
+    .others li:first-child a { grid-template-columns: 22rem minmax(0, 1fr); align-items: center; column-gap: 3.5rem; }
+  }
   .others a:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .others .try { font-size: var(--fs-small); font-weight: 640; }
   .others .where { font-size: var(--fs-small); color: var(--paper-muted); }
@@ -337,10 +367,10 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .contact > div { display: grid; gap: 1.2rem; }
   .contact h2 { font-size: var(--fs-title); font-weight: 800; line-height: 1.16; letter-spacing: -0.04em; }
   #mail { display: none; }
-  .live #contact { display: grid; grid-template-rows: 1fr auto; min-height: 100vh; min-height: 100svh; }
+  .live #contact { display: grid; grid-template-rows: 1fr auto auto; min-height: 100vh; min-height: 100svh; }
   .live #mail { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; }
-  .live .contact, .live .colophon { position: relative; z-index: 4; pointer-events: none; }
-  .live .contact :is(h2, p, ul, a, button), .live .colophon a { pointer-events: auto; }
+  .live :is(.contact, .site-check, .colophon) { position: relative; z-index: 4; pointer-events: none; }
+  .live .contact :is(h2, p, ul, a, button), .live :is(.colophon a, .site-check button) { pointer-events: auto; }
   .live .contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .live .contact .still { display: none; }
   .live .contact .draw { align-self: end; }
@@ -353,5 +383,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     .live .contact { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; align-content: end; padding-block: 46vh 1.6rem; padding-block: 46svh 1.6rem; }
     .live .contact > div { gap: 0.8rem; }
   }
+  .site-check { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: center; padding-bottom: 1.2rem; font-size: var(--fs-small); }
+  .site-check[hidden] { display: none; }
+  .site-check .site { flex-basis: 100%; }
   .colophon { padding-bottom: 2.6rem; font-size: var(--fs-small); color: var(--board-muted); }
 </style>

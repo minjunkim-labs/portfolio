@@ -2,6 +2,7 @@
 import { LANES, AnswerScene, AppScene, MapScene, QrScene, VERSIONS, type Chapter, type Links, type Question, type Rule } from "./live.ts";
 import { PLACES, REGIONS } from "./korea.ts";
 import { GateScene, HashScene, QueueScene, SessionsScene, SplashScene, TASK_AT, launch, type Scene } from "./scenes.ts";
+import { sha256, wireSiteCheck } from "./site.ts";
 import { OfferScene } from "./story.ts";
 
 export type Host = {
@@ -107,8 +108,9 @@ function code(): Panel {
       if (full && running) return links === "one" ? "연결이 하나뿐이라, 지금 확인이 끝나야 다시 스캔할 수 있습니다." : `이 그림에서는 한 번에 ${LANES}명까지 확인합니다.`;
       if (!last) return "";
       if (last.state === "cut") return "QR이 바뀌면서, 진행 중이던 확인이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다.";
-      if (running) return last.renewed ? "QR이 바뀌었지만, 먼저 시작한 확인은 자기 연결에서 이어집니다." : `신분을 확인하는 중입니다${running > 1 ? `(${running}명)` : ""}. 끝나기 전에 QR을 바꿔 보세요.`;
-      return last.renewed ? "QR이 중간에 바뀌었지만, 확인은 끝까지 끝났습니다. 확인마다 연결이 따로 있기 때문입니다." : "QR이 바뀌기 전에 확인이 끝났습니다.";
+      if (running) return last.renewed ? "QR이 바뀌었지만, 먼저 시작한 확인은 기존 연결에서 계속됩니다." : `신분을 확인하는 중입니다${running > 1 ? `(${running}명)` : ""}. 끝나기 전에 QR을 바꿔 보세요.`;
+      // Any of them, not only the last: one that began after the change says nothing about it.
+      return scene.checks.all.some((c) => c.state === "done" && c.renewed) ? "QR이 중간에 바뀌었지만, 신분 확인은 정상으로 끝났습니다. 확인마다 연결이 따로 있기 때문입니다." : "QR이 바뀌기 전에 확인이 끝났습니다.";
     },
     start: () => scene.restart(),
     // A check takes its time even with reduced motion, or the QR could never change in the middle of it.
@@ -139,7 +141,7 @@ function reply(): Panel {
       if (!scene.over) return "문의에 맞는 근거를 FAQ에서 찾는 중입니다.";
       const { question, answered } = scene;
       if (answered && question === "unknown") return "FAQ에 거의 없는 내용인데도 답이 나갑니다. 기준이 너무 낮습니다.";
-      if (answered) return "근거가 기준을 넘었습니다. 찾은 FAQ로 답합니다.";
+      if (answered) return "충분한 근거가 있습니다. 찾은 FAQ로 답합니다.";
       if (question === "known") return "FAQ에 답이 있는데도 사람에게 넘깁니다. 기준이 너무 높습니다.";
       return "근거가 기준에 못 미칩니다. 답하지 않고 운영자에게 넘깁니다.";
     },
@@ -170,7 +172,7 @@ function app(): Panel {
   const scene = new AppScene();
   const texts: Record<Chapter, () => string> = {
     mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 함께 있습니다. 홈에서 뒤로 가기를 밀면 화면이 멈추던 문제는, 돌아갈 화면이 있을 때만 허용하게 고쳤습니다.",
-    versions: () => (scene.shipped < VERSIONS ? `${scene.shipped}번째 버전까지 왔습니다.` : `2022년 6월부터 팀에서 iOS ${VERSIONS}개 버전을 출시했습니다. 심사 제출은 대부분 제가 했습니다.`),
+    versions: () => (scene.shipped < VERSIONS ? `${Math.max(1, scene.shipped)}번째 버전까지 왔습니다.` : `2022년 6월부터 팀에서 iOS ${VERSIONS}개 버전을 출시했습니다. 심사 제출은 대부분 제가 했습니다.`),
     update: () => "새 iOS가 나온 뒤 실기기로 점검하다, 앱이 시작 화면에서 멈추는 것을 발견했습니다. 고친 버전을 긴급 심사에 제출해 8시간 만에 배포했습니다.",
     image: () => "테스트 중에 공지 이미지 한 장이 계산상 653MB로 풀려, 앱이 종료되는 것을 발견했습니다. 화면에 맞게 줄여 풀게 고쳐, 계산상 약 3MB가 됐습니다.",
   };
@@ -255,8 +257,6 @@ function gate(): Panel {
   };
 }
 
-const sha256 = async (data: BufferSource) => new Uint8Array(await crypto.subtle.digest("SHA-256", data));
-const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 function hash(): Panel {
   const scene = new HashScene();
   let ready = false;
@@ -287,33 +287,7 @@ function hash(): Panel {
       });
       read().then(() => host.refresh());
 
-      // The same check on this very site: the build wrote down the hash of every file it made (see astro.config.mjs).
-      const button = $<HTMLButtonElement>("[data-act=site]", root);
-      const result = $("[data-site]", root);
-      button.addEventListener("click", async () => {
-        button.disabled = true;
-        result.textContent = "이 페이지의 파일을 다시 받아 비교하는 중입니다.";
-        try {
-          const get = async (path: string) => {
-            const response = await fetch(path, { cache: "no-store" });
-            if (!response.ok) throw new Error(`${path} ${response.status}`);
-            return response;
-          };
-          const manifest: Record<string, string> = await (await get("/build-hashes.json")).json();
-          const used = performance.getEntriesByType("resource").map((e) => new URL(e.name)).filter((u) => u.origin === location.origin).map((u) => u.pathname);
-          // Cloudflare adds /cdn-cgi/ files itself. Any other file that the list lacks comes from another build, so it counts as wrong.
-          const paths = [...new Set([location.pathname, ...used])].filter((p) => p !== "/build-hashes.json" && !p.startsWith("/cdn-cgi/"));
-          const wrong: string[] = [];
-          for (const path of paths) if (!manifest[path] || hex(await sha256(await (await get(path)).arrayBuffer())) !== manifest[path]) wrong.push(path);
-          result.textContent = wrong.length
-            ? `파일 ${paths.length}개 중 ${wrong.length}개가 지금 배포된 빌드의 것이 아닙니다: ${wrong.join(", ")}`
-            : `이 페이지가 쓰는 파일 ${paths.length}개를 다시 받았고, 모두 빌드할 때 적어 둔 해시와 같습니다.`;
-        } catch (error) {
-          result.textContent = "비교하지 못했습니다. 파일을 다시 받다가 실패했습니다.";
-          console.warn(error);
-        }
-        button.disabled = false;
-      });
+      wireSiteCheck($<HTMLButtonElement>("[data-act=site]", root), $("[data-site]", root));
     },
   };
 }

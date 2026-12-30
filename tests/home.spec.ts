@@ -76,7 +76,7 @@ async function tryMainScenes(page: Page) {
   await expect(qr.output).not.toContainText("끝나기 전에", { timeout: 15_000 });
   await qr.root.getByRole("button", { name: "QR 스캔하기" }).click();
   await qr.root.getByRole("button", { name: "지금 QR 바꾸기" }).click();
-  await expect(qr.output).toContainText("확인은 끝까지 끝났습니다", { timeout: 15_000 });
+  await expect(qr.output).toContainText("신분 확인은 정상으로 끝났습니다", { timeout: 15_000 });
 
   const answer = await scene(page, "cs-answer");
   await answer.root.getByRole("radio", { name: "FAQ에 있는 내용", exact: true }).check();
@@ -162,6 +162,79 @@ test("보드에서 장면의 조작이 결과 글로 이어진다", async ({ pag
   await tryMainScenes(page);
   await tryOtherScenes(page, true);
   expect(errors).toEqual([]);
+});
+
+test("바로 가기로 온 사례의 보드에 앞 사례의 그림이 남지 않는다", async ({ page }) => {
+  for (const [width, height] of [[820, 1180], [390, 844], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.evaluate(() => {
+      location.hash = "#myd-app";
+    });
+    await expect(page.locator("#myd-app output")).toContainText("87개 버전을", { timeout: 10_000 });
+    const board = async () => {
+      await page.waitForTimeout(700);
+      return page.locator("#slot").screenshot();
+    };
+    const stopped = await board();
+    // Further down the case is surely alone on the board. It must have been so at the stop already.
+    await page.mouse.wheel(0, height * 0.15);
+    expect(stopped.equals(await board()), `${width}x${height}`).toBe(true);
+  }
+});
+
+test("앞 사례가 아직 보드에 있을 때 누르면 그 사례가 올라와 끝까지 움직인다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await scene(page, "tbn-app");
+  await expect(page.locator("#tbn-app output")).toContainText("충북 방송이 나옵니다");
+  const qr = page.locator("#qr-session");
+  await qr.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - innerHeight * 0.6));
+  const at = await page.evaluate(() => scrollY);
+  await qr.locator("input[value=each]").dispatchEvent("click");
+  await expect(qr.locator("output")).toContainText("신분을 확인하는 중입니다");
+  await qr.locator("[data-act=renew]").dispatchEvent("click");
+  await expect(qr.locator("output")).toContainText("기존 연결에서 계속됩니다");
+  // One more check that begins after the change does not hide what happened to the first.
+  await qr.locator("[data-act=scan]").dispatchEvent("click");
+  await expect(qr.locator("output")).toContainText("신분 확인은 정상으로 끝났습니다", { timeout: 10_000 });
+  expect(await page.evaluate(() => scrollY)).toBe(at);
+});
+
+test("휴대폰의 연락 화면에서 봉투가 제목 뒤로 지나가지 않는다", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [360, 640], [430, 932], [820, 1180]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.evaluate(() => document.querySelector("#contact")!.scrollIntoView({ block: "end" }));
+    for (const open of [false, true]) {
+      if (open) await page.getByRole("button", { name: "이메일 주소 보기" }).click();
+      await page.waitForTimeout(1600);
+      const lit = await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
+        const ratio = canvas.width / canvas.clientWidth;
+        const count = (box: { left: number; top: number; width: number; height: number }) => {
+          const { data } = canvas.getContext("2d")!.getImageData(box.left * ratio, box.top * ratio, box.width * ratio, box.height * ratio);
+          let n = 0;
+          for (let i = 0; i < data.length; i += 4) if (data[i + 1]! > 120) n += 1;
+          return n;
+        };
+        const words = document.querySelector("#contact h2")!.getBoundingClientRect();
+        return { words: count(words), above: count({ left: 0, top: Math.max(0, words.top - 260), width: innerWidth, height: 260 }) };
+      });
+      expect(lit.words, `${width}x${height} ${open}`).toBe(0);
+      expect(lit.above, `${width}x${height} ${open}`).toBeGreaterThan(0);
+    }
+  }
+});
+
+test("휴대폰에서 아래로 읽는 동안 길잡이가 비키고, 위로 올리면 돌아온다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await scene(page, "qr-session");
+  await expect(page.locator("#rail")).toHaveClass(/tucked/);
+  await expect(page.locator("#rail")).not.toBeInViewport();
+  await page.mouse.wheel(0, -120);
+  await expect(page.locator("#rail")).toBeInViewport({ ratio: 1 });
 });
 
 test("보드가 넘어오기 전에 누른 것도 그대로 이어진다", async ({ page }) => {
@@ -321,6 +394,8 @@ test("보는 중에 움직임 줄이기를 켜면 보드가 멈추고 그림으�
   await expect(page.locator("html")).not.toHaveClass(/live/);
   await expect(page.locator("#board")).toBeHidden();
   await expect(root.locator(".still")).toBeVisible();
+  // The page got much shorter, and still shows what the visitor was reading.
+  await expect(root.locator("h2")).toBeInViewport();
   await root.getByRole("radio", { name: "FAQ에 없는 내용" }).check();
   await expect(output).toContainText("운영자에게 넘깁니다");
   // The words of the first screen had faded out by then. They are back, and they can be pressed.
@@ -347,6 +422,12 @@ test("첫 화면에서 가만히 있으면 보드를 다시 그리지 않는다"
     await page.waitForTimeout(400);
     expect(await frames()).toBe(before);
   }).toPass({ timeout: 15_000 });
+});
+
+test("홈의 마지막에서도 이 사이트를 검사할 수 있다", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "이 페이지 검사하기" }).click();
+  await expect(page.locator("#check-site [data-site]")).toContainText("모두 빌드할 때 적어 둔 해시와 같습니다", { timeout: 15_000 });
 });
 
 test("사이트 검사는 빌드 목록에 없는 파일을 성공으로 세지 않는다", async ({ page }) => {

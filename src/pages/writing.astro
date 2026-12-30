@@ -2,7 +2,7 @@
 import Dots from "../components/Dots.astro";
 import Base from "../layouts/Base.astro";
 
-// Titles, descriptions and dates are copied from the posts on the existing blog.
+// Titles and dates are copied from the posts on the existing blog. The descriptions say the same in the tone of this site.
 // shortcut: links go to the old blog, move the posts here when the custom domain is set.
 const blog = "https://minjunkim-dev.github.io/writing";
 const posts = [
@@ -12,7 +12,7 @@ const posts = [
     date: "2026-10-18",
     title: "HTTP 200은 배포 성공이 아니다: 공개 응답의 SHA-256으로 웹 배포 검증하기",
     description:
-      "웹 프론트 3종의 운영 배포 성공 기준을 '업로드 완료'에서 '사용자가 받는 파일이 빌드한 파일과 같음'으로 바꾼 이유, 구현, 결과와 한계를 정리한다. HTTP 200만으로 부족한 이유도 다룬다.",
+      "웹 프론트 3종의 운영 배포 성공 기준을 '업로드 완료'에서 '사용자가 받는 파일이 빌드한 파일과 같음'으로 바꾼 이유, 구현, 결과와 한계를 정리했습니다. HTTP 200만으로 부족한 이유도 다룹니다.",
   },
   {
     slug: "ios-startup-idempotent-initialization",
@@ -20,7 +20,7 @@ const posts = [
     date: "2026-07-13",
     title: "iOS 초기화 중복 호출 줄이기: actor에서 실행 중인 Task 공유하기",
     description:
-      "AppDelegate, Scene, 딥링크가 같은 초기화를 요청할 때 Task와 완료 결과를 공유하는 예제. 실패 후 재시도와 취소 정책도 정한다.",
+      "AppDelegate, Scene, 딥링크가 같은 초기화를 요청할 때 Task와 완료 결과를 공유하는 예제입니다. 실패 후 재시도와 취소 정책도 정합니다.",
   },
   {
     slug: "imageio-downsampling-memory-stability",
@@ -28,7 +28,7 @@ const posts = [
     date: "2026-07-09",
     title: "계산상 653MB가 되는 공지 이미지: ImageIO로 표시 크기만 디코딩하기",
     description:
-      "9432×17328px 이미지를 원본 크기로 디코딩하면 계산상 약 653MB가 되던 문제를, ImageIO로 표시 크기만큼만 디코딩하도록 고친 기록. fit/fill 크기 계산, 캐시 키, 동시 디코딩 수와 메모리 확인 항목을 정리한다.",
+      "9432×17328px 이미지를 원본 크기로 디코딩하면 계산상 약 653MB가 되던 문제를, ImageIO로 표시 크기만큼만 디코딩하도록 고친 기록입니다. fit/fill 크기 계산, 캐시 키, 동시 디코딩 수와 메모리 확인 항목을 정리했습니다.",
   },
   {
     slug: "react-native-force-update-fail-open",
@@ -36,7 +36,7 @@ const posts = [
     date: "2026-07-04",
     title: "정책 서버가 죽어도 앱은 열려야 한다: 라이브 방송 앱의 fail-open 강제 업데이트",
     description:
-      "운전 중 듣는 라이브 방송 앱에서 강제 업데이트를 설계한 기록. 정책 조회 실패와 업데이트 대상을 다른 상태로 나누고, 실패하면 진입을 허용한 이유와 결과를 정리한다.",
+      "운전 중 듣는 라이브 방송 앱에서 강제 업데이트를 설계한 기록입니다. 정책 조회 실패와 업데이트 대상을 다른 상태로 나누고, 실패하면 진입을 허용한 이유와 결과를 정리했습니다.",
   },
 ];
 ---

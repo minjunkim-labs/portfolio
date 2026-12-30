@@ -18,8 +18,17 @@ const scene = work.scene!;
   <p class="lead">{scene.lead}</p>
   <Still scene={stills[work.id]!} />
   <Controls id={work.id} />
-  {scene.key && <p class="note"><strong>보드 보는 법.</strong> {scene.key}</p>}
-  <p class="note">{scene.note}</p>
-  <p class="role"><strong>맡은 일.</strong> {work.role}</p>
-  <p><a class="more" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
+  <p class="note">{scene.key && <><strong>보드 보는 법.</strong> {scene.key} </>}{scene.note}</p>
+  <div class:list={["mine", { product: work.shot }]}>
+    {work.shot && (
+      <figure>
+        <img src={work.shot.src} width={work.shot.width} height={work.shot.height} alt={work.shot.alt} loading="lazy" decoding="async" />
+        <figcaption>App Store 공개 화면</figcaption>
+      </figure>
+    )}
+    <div>
+      <p class="role"><strong>맡은 일.</strong> {work.role}</p>
+      <p><a class="more" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
+    </div>
+  </div>
 </article>
