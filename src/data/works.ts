@@ -134,7 +134,6 @@ export const works: Work[] = [
       title: "모바일 신분증에서 맡은 다른 일",
       body: "직접 만든 모바일 신분증 모듈(DID·VC 발급 6단계)을 Swift·SwiftUI 앱에 통합하고, 온라인 검증과 QR 기반 오프라인 검증(영지식 증명 Groth16)을 구현했습니다. 앱 잠금, 화면 캡처 방지, 무효화·재발급 기능도 개발했습니다. 보안 SDK 2종을 통합하고 보안 취약점(CWE) 점검에 대응했습니다.",
     },
-    link: { href: "https://apps.apple.com/kr/app/id6744992032", label: "App Store에서 보기" },
   },
   {
     id: "cs-answer",
