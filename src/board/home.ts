@@ -54,7 +54,7 @@ function lastCut() {
   if (!cut) return "워커를 하나 꺼 보세요. 처리하던 작업이 어디로 가는지 여기에 적습니다.";
   const { job, worker } = cut;
   const name = (n: number) => `워커 ${["1이", "2가", "3이"][n]}`;
-  const added = queue.added ? `쉬던 워커라 작업 ${queue.added}개를 새로 넣었습니다. ` : "";
+  const added = queue.added ? `작업 ${queue.added}개를 새로 넣었습니다. ` : "";
   switch (queue.queue.where(job)) {
     case "returning":
       return `${added}${name(worker)} 작업 ${job.id}번을 처리하다 꺼졌습니다. 이 작업을 ${job.deliveries < limit ? "대기열" : "실패 큐"}로 옮깁니다.`;
@@ -65,7 +65,7 @@ function lastCut() {
     case "done":
       return `${added}작업 ${job.id}번은 워커가 ${job.cuts}번 꺼지는 바람에 끊겼지만, ${name(job.worker)} 다시 받아 끝냈습니다(전달 ${job.deliveries}번).`;
     case "failed":
-      return `${added}작업 ${job.id}번은 전달 ${limit}번을 다 써서 실패 큐로 갔습니다. 작업에는 잘못이 없었고, 워커가 ${job.cuts}번 꺼졌을 뿐입니다.`;
+      return `${added}작업 ${job.id}번은 전달 ${job.deliveries}번을 다 써서 실패 큐로 갔습니다. 작업에는 잘못이 없었고, 워커가 ${job.cuts}번 꺼졌을 뿐입니다.`;
   }
 }
 
@@ -259,7 +259,10 @@ const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart
     play(3);
   });
   // Only later deliveries see a new limit. Nothing that was accepted is thrown away.
-  choose(root, "limit", (value) => (queue.queue.limit = Number(value)));
+  choose(root, "limit", (value) => {
+    queue.queue.limit = Number(value);
+    refresh(3);
+  });
   queue.queue.limit = Number(chosen(root, "limit"));
 }
 {

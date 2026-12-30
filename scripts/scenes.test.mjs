@@ -192,3 +192,14 @@ test("작은 디스크 그림의 개수가 글의 숫자와 같다", () => {
   assert.equal(count(picture("smallnext"), OFF), 22 * 13 - Math.round(50.7) - Math.round(42.1));
   assert.equal(count(picture("repo-office"), ON), 20 * 4);
 });
+
+test("끊긴 적 없는 작업이 없으면, 3번 끊어 보기가 새 작업을 넣고 시작한다", () => {
+  const scene = new QueueScene();
+  while (scene.queue.done.length < 11) scene.step(0.05);
+  while (!scene.kill(scene.queue.workers.findIndex((w) => w.job))) scene.step(0.05);
+  while (!scene.queue.running) scene.step(0.05);
+  scene.cutThrice();
+  assert.equal(scene.added, 9);
+  for (let i = 0; i < 1200; i += 1) scene.step(0.05);
+  assert.equal(Math.max(...[...scene.queue.done, ...scene.queue.failed].map((job) => job.cuts)), 3);
+});

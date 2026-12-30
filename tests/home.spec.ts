@@ -98,6 +98,8 @@ async function tryEveryScene(page: Page, moving: boolean) {
   await thrice.click();
   await expect(queue.output).toContainText("전달 3번을 다 써서 실패 큐로 갔습니다", { timeout: 25_000 });
   await queue.root.getByRole("radio", { name: "10번" }).check();
+  // The text tells what the job used, not what the control says now.
+  await expect(queue.output).toContainText("전달 3번을 다 써서");
   await thrice.click();
   await expect(queue.output).toContainText(/3번 꺼지는 바람에 끊겼지만, 워커 \d[이가] 다시 받아 끝냈습니다\(전달 4번\)/, { timeout: 25_000 });
 
@@ -170,15 +172,32 @@ test("키보드만으로 사례를 만지고 연락처까지 갈 수 있다", as
 });
 
 test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 가는 안내가 보인다", async ({ page }) => {
-  for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
-    await page.setViewportSize(size);
+  for (const [width, height] of [[390, 844], [390, 664], [820, 1180], [768, 1024], [1024, 768], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
     await page.goto("/");
     const hero = page.locator("#hero");
+    const nav = (await page.locator("nav").boundingBox())!;
     for (const part of [page.locator("h1"), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /직접 고쳐 보세요/ })]) {
       const box = (await part.boundingBox())!;
-      expect(box.y).toBeGreaterThan(0);
-      expect(box.y + box.height, JSON.stringify(size)).toBeLessThanOrEqual(size.height);
+      expect(box.y, `${width}x${height}`).toBeGreaterThanOrEqual(nav.y + nav.height);
+      // Its middle: on a phone with the browser bars open the last line may touch the edge.
+      expect(box.y + box.height / 2, `${width}x${height}`).toBeLessThanOrEqual(height - 8);
     }
+  }
+});
+
+test("창이 첫 화면보다 낮으면 끝까지 내려 본 뒤에 보드가 물러난다", async ({ page }) => {
+  for (const [width, height] of [[375, 553], [844, 390], [640, 400]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const nav = (await page.locator("nav").boundingBox())!;
+    const title = (await page.locator("h1").boundingBox())!;
+    expect(title.y, `${width}x${height}`).toBeGreaterThanOrEqual(nav.y + nav.height);
+    expect(title.y + title.height, `${width}x${height}`).toBeLessThanOrEqual(height);
+    const cue = page.locator("#hero").getByRole("link", { name: /직접 고쳐 보세요/ });
+    await page.evaluate(() => scrollTo(0, document.querySelector("#hero .pin")!.clientHeight - innerHeight));
+    await expect(cue).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("#hero .act")).toHaveCSS("opacity", "1");
   }
 });
 
@@ -222,6 +241,10 @@ test("보는 중에 움직임 줄이기를 켜면 보드가 멈추고 그림으�
   await expect(root.locator(".still")).toBeVisible();
   await root.getByRole("button", { name: "고친 뒤 2,400번" }).click();
   await expect(output).toContainText("실패 0번");
+  // The words of the first screen had faded out by then. They are back, and they can be pressed.
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.locator("#hero .act")).toHaveCSS("opacity", "1");
+  await page.locator("#hero").getByRole("link", { name: "연락하기" }).click({ trial: true });
 });
 
 test("첫 화면에서 가만히 있으면 보드를 다시 그리지 않는다", async ({ page }) => {

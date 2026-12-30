@@ -86,8 +86,11 @@ export function mountStage(parts: StageParts) {
   /** Frames in a row that were quick enough for more pixels, and whether that was tried before. */
   let quick = 0;
   let retried = false;
-  /** When the show of the first screen began. 0 before it, Infinity once a scroll ended it. */
-  let show = 0;
+  /** The show of the first screen: when it began, and whether a scroll ended it. */
+  let began = 0;
+  let ended = false;
+  /** How far the first screen scrolls before it is pinned, when it is taller than the window. */
+  let over = 0;
   let stopped = false;
   let pose: Pose | null = null;
   const light = { x: -0.4, y: -0.7, tx: -0.4, ty: -0.7 };
@@ -100,7 +103,8 @@ export function mountStage(parts: StageParts) {
 
   const measure = () => {
     [width, height] = [canvas.clientWidth, canvas.clientHeight];
-    heroLayout = width / height < 0.62 ? TALL : GRID;
+    heroLayout = getComputedStyle(parts.face.querySelector(".tall")!).display === "none" ? GRID : TALL;
+    over = Math.max(0, -Number.parseFloat(getComputedStyle(parts.face.parentElement!).top) || 0);
     renderer.resize(width, height, ratio);
   };
 
@@ -113,17 +117,17 @@ export function mountStage(parts: StageParts) {
     const heroBox = hero.getBoundingClientRect();
     const slotBox = slot.getBoundingClientRect();
     const mailBox = mail.getBoundingClientRect();
-    const recede = clamp((-heroBox.top - height * 0.12) / (heroBox.height - height * 0.12));
+    const gone = Math.max(0, -heroBox.top - over);
+    const recede = clamp((gone - height * 0.12) / (heroBox.height - over - height * 0.12));
     for (const text of parts.heroText) {
-      text.style.opacity = String(1 - clamp(-heroBox.top / (height * 0.2)));
-      text.style.pointerEvents = -heroBox.top > height * 0.2 ? "none" : "";
+      text.style.opacity = String(1 - clamp(gone / (height * 0.2)));
+      text.style.pointerEvents = gone > height * 0.2 ? "none" : "";
     }
     const base = { from: heroLayout, to: GRID, lightX: light.x, lightY: light.y };
     if (heroBox.bottom > 0) {
       const t = smooth(recede);
       const face = parts.face.clientHeight;
-      // On a phone the name is as wide as the board, so the board is only a hair wider than the screen.
-      const cover = heroLayout === TALL ? width / (TALL.cols - 0.6) : Math.max(width / heroLayout.cols, face / heroLayout.rows) * 1.02;
+      const cover = Math.max(width / heroLayout.cols, face / heroLayout.rows) * 1.02;
       const sway = heroLayout === TALL ? smooth(t) : 1;
       const pinned = Number.parseFloat(getComputedStyle(slot).top) || 0;
       const end = { x: slotBox.left + slotBox.width / 2, y: Math.max(pinned, 0) + slotBox.height / 2, cell: slotBox.width / (COLS + 1.4) };
@@ -133,8 +137,7 @@ export function mountStage(parts: StageParts) {
         zone: "hero" as const,
         t,
         x: mix(width / 2, end.x, t),
-        // A face taller than the window scrolls to its end before it is pinned.
-        y: mix(face / 2 - Math.min(-heroBox.top, Math.max(0, face - height)), end.y, t),
+        y: mix(face / 2 - Math.min(-heroBox.top, over), end.y, t),
         cell: cover * (end.cell / cover) ** t,
         morph: heroLayout === GRID ? 1 : smooth(clamp((t - 0.1) / 0.8)),
         tiltX: swing * 0.42 + light.y * 0.05 * sway,
@@ -162,6 +165,20 @@ export function mountStage(parts: StageParts) {
     const continuous = last !== 0;
     last = now;
 
+    // Before the drawing, because a canvas that changes size is empty. A device that cannot keep up gets fewer pixels before it gets a slower page.
+    if (continuous) slow = dt > 0.034 ? slow + 1 : Math.max(0, slow - 0.5);
+    if (slow > 24 && ratio > 0.75) {
+      ratio = ratio > 1 ? 1 : 0.75;
+      slow = 0;
+      measure();
+    }
+    // A short jam, such as the page still loading, must not blur the board for good. One retry only, or it would swing.
+    quick = continuous && dt < 0.02 ? quick + 1 : 0;
+    if (quick > 180 && ratio < sharp && !retried) {
+      retried = true;
+      ratio = sharp;
+      measure();
+    }
     light.x += (light.tx - light.x) * Math.min(1, dt * 7);
     light.y += (light.ty - light.y) * Math.min(1, dt * 7);
     const at = place();
@@ -205,9 +222,9 @@ export function mountStage(parts: StageParts) {
     const after = at.zone === "mail" ? mailFrame : index < 1 ? name : frames[index - 1]!;
     // The first screen. Once the board leaves, its small name grows into the centred one.
     const first = at.zone === "hero" && index === 0;
-    if (first && !show) show = now;
-    if (at.t > 0.02) show = -Infinity;
-    const played = now - show;
+    if (first && !began) began = now;
+    if (scrollY > 4) ended = true;
+    const played = ended ? Infinity : now - began;
     if (first && played < SHOW_END) busy = true;
     const tall = heroLayout === TALL;
     const pictures = tall ? heroes.tall : heroes.wide;
@@ -243,21 +260,6 @@ export function mountStage(parts: StageParts) {
       state[i * 4 + 3] = Math.exp(-near * near) * 5 + Math.sin(turn[i]! * Math.PI) * 0.35;
     }
     renderer!.draw(at, width, height);
-
-    // A device that cannot keep up gets fewer pixels before it gets a slower page.
-    if (continuous) slow = dt > 0.034 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 24 && ratio > 0.75) {
-      ratio = ratio > 1 ? 1 : 0.75;
-      slow = 0;
-      measure();
-    }
-    // A short jam, such as the page still loading, must not blur the board for good. One retry only, or it would swing.
-    quick = continuous && dt < 0.02 ? quick + 1 : 0;
-    if (quick > 180 && ratio < sharp && !retried) {
-      retried = true;
-      ratio = sharp;
-      measure();
-    }
     if (busy || moving) wake();
     else last = 0;
   }
@@ -295,7 +297,7 @@ export function mountStage(parts: StageParts) {
   });
 
   // The words fade out but stay reachable. Moving the focus to them brings the first screen back.
-  for (const text of parts.heroText) text.addEventListener("focusin", () => scrollY > height * 0.1 && scrollTo(0, 0));
+  for (const text of parts.heroText) text.addEventListener("focusin", () => !stopped && scrollY > over + height * 0.1 && scrollTo(0, over));
 
   // Drawing on the last board. A mouse draws at once. A finger draws only after the visitor asks, so it still scrolls the page.
   let drawing = false;
@@ -317,6 +319,7 @@ export function mountStage(parts: StageParts) {
   for (const type of ["pointerup", "pointercancel"] as const) mail.addEventListener(type, () => (brush = null));
 
   mail.addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLS, ArrowDown: COLS }[e.key];
     if (step === undefined && e.key !== " ") return;
     e.preventDefault();
@@ -362,6 +365,7 @@ export function mountStage(parts: StageParts) {
       stopped = true;
       cancelAnimationFrame(queued);
       renderer!.clear();
+      for (const text of parts.heroText) text.removeAttribute("style");
     },
     openMail() {
       openMailScene.draw(mailFrame.clear());

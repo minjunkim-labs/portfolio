@@ -346,7 +346,7 @@ export const CUTS = 3;
 
 export class QueueScene implements Scene {
   queue = new Queue();
-  /** Jobs that the last kill had to add because its worker was idle. The text says so. */
+  /** Jobs that the last press had to add because there was nothing to interrupt. The text says so. */
   added = 0;
   /** The job that `cutThrice` keeps interrupting. */
   private target: Job | null = null;
@@ -374,9 +374,9 @@ export class QueueScene implements Scene {
   more() {
     this.queue.add(BATCH);
   }
-  /** Adds work only when there is nothing to interrupt. */
-  private fill(idle: boolean) {
-    this.added = idle && !this.queue.waiting.length ? BATCH : 0;
+  /** Adds work when there is nothing to interrupt. */
+  private fill(nothing: boolean) {
+    this.added = nothing ? BATCH : 0;
     this.queue.add(this.added);
     this.queue.step(0);
   }
@@ -384,13 +384,14 @@ export class QueueScene implements Scene {
   kill(n: number) {
     const w = this.queue.workers[n]!;
     if (w.down > 0) return false;
-    this.fill(!w.job);
+    this.fill(!w.job && !this.queue.waiting.length);
     return this.queue.kill(n);
   }
   /** Interrupts one job again and again, whoever has it: what the delivery limit cannot tell from a poisoned job. */
   cutThrice() {
-    this.fill(!this.queue.running);
-    this.target = this.queue.workers.find((w) => w.job && !w.job.cuts)?.job ?? this.queue.waiting.find((j) => !j.cuts) ?? null;
+    const whole = () => [...this.queue.workers.flatMap((w) => w.job ?? []), ...this.queue.waiting].find((job) => !job.cuts);
+    this.fill(!whole());
+    this.target = whole()!;
   }
   /** Where the story of the interrupted job is, or "" when there is none to follow. */
   get chapter() {

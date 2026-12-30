@@ -20,17 +20,21 @@
       copy.type = "button";
       copy.className = "button quiet";
       copy.textContent = "주소 복사";
+      const said = document.createElement("span");
+      said.className = "sr";
+      said.role = "status";
       copy.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(address);
           copy.textContent = "복사했습니다";
-          copy.setAttribute("aria-pressed", "true");
+          copy.classList.add("chosen");
           pop(copy, { transform: "scale(0.94)" });
         } catch {
           copy.textContent = "복사하지 못했습니다";
         }
+        said.textContent = copy.textContent;
       });
-      button.replaceWith(link, copy);
+      button.replaceWith(link, copy, said);
       pop(link, { transform: "scale(0.94)", opacity: 0.4 });
       pop(copy, { transform: "scale(0.94)", opacity: 0 });
       link.focus();

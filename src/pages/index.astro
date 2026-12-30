@@ -27,9 +27,9 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
           <div class="wrap hero-fade">
             <h1>iOS·React Native <br />모바일 엔지니어</h1>
             <p class="motto">성공이라고 떠도, 직접 확인합니다.</p>
-            <p>4년 4개월 동안 앱을 개발하고, 출시하고, 운영했습니다. 배포와 서버까지 다룹니다.</p>
+            <p class="brief">4년 4개월 동안 앱을 개발하고, 출시하고, 운영했습니다. 배포와 서버까지 다룹니다.</p>
             <ul class="proof">
-              <li>MyD: 2022년 6월부터 iOS 87개 버전 출시, 심사 제출은 대부분 직접</li>
+              <li>MyD: 2022년 6월부터 팀에서 iOS 87개 버전 출시, 심사 제출은 대부분 직접</li>
               <li>tbn교통방송: 서명과 심사를 맡아 iOS·Android 정식 출시</li>
             </ul>
           </div>
@@ -175,18 +175,19 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   .live #board { display: block; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  /* First screen. The board covers #hero-face; the words lie on it. */
-  .live #hero { height: 140vh; height: 140svh; }
-  #hero .pin { position: relative; display: grid; }
-  .live #hero .pin { position: sticky; z-index: 4; top: 0; height: 100vh; height: 100svh; align-content: start; }
-  #hero-face { position: relative; height: 100vh; height: 100svh; min-height: 30rem; overflow: hidden; color: var(--on-board); background: var(--board); }
+  /* First screen. The board covers #hero-face; the words lie on it.
+     It is as high as the window, or as the words need (min-height). When that is more, it scrolls to its end before it is pinned (top). */
+  .live #hero::after { content: ""; display: block; height: 40vh; height: 40svh; }
+  #hero .pin { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100svh; min-height: 38rem; }
+  .live #hero .pin { position: sticky; z-index: 4; top: min(0px, 100vh - 38rem); top: min(0px, 100svh - 38rem); }
+  #hero-face { position: relative; overflow: hidden; color: var(--on-board); background: var(--board); }
   .live #hero-face { background: none; }
   #hero-face .still { position: absolute; inset: 0; height: 100%; border-radius: 0; }
   #hero-face .tall { display: none; }
   .live #hero-face .still { visibility: hidden; }
   #hero-face .hero-fade { position: absolute; inset: auto 0 0; padding-bottom: 7.6rem; }
   #hero h1 { font-size: var(--fs-title); font-weight: 800; line-height: 1.12; letter-spacing: -0.04em; }
-  #hero-face .hero-fade > * { max-width: min(38rem, 46vw); }
+  #hero-face .hero-fade > * { max-width: min(38rem, max(46vw, 21rem)); }
   #hero-face p { margin-top: 0.7rem; font-size: var(--fs-heading); line-height: 1.6; }
   #hero-face .motto { margin-top: 1rem; font-weight: 700; }
   #hero-face .proof { display: grid; gap: 0.15rem; margin-top: 0.9rem; font-size: var(--fs-body); font-weight: 580; line-height: 1.6; }
@@ -201,27 +202,30 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   .live .cue path + path { animation-delay: 0.18s; }
   @keyframes cue { 0%, 100% { opacity: 1; } 45% { opacity: 0.1; } }
   @media (max-aspect-ratio: 7/5) {
-    #hero-face { height: 72vw; min-height: 0; }
+    #hero .pin { grid-template-rows: minmax(0, max(72vw, 34rem)) auto; align-content: start; min-height: 42.6rem; }
+    .live #hero .pin { top: min(0px, 100vh - 42.6rem); top: min(0px, 100svh - 42.6rem); }
     #hero-face .hero-fade { padding-bottom: 1.8rem; }
-    #hero .act { position: static; padding-top: 1.1rem; }
+    /* The board may be a little higher than its place. The buttons lie on the page, not on the board. */
+    #hero .act { position: static; padding-top: 1.1rem; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
     .cue { flex-basis: 100%; margin: 0; padding: 0; color: var(--text); background: none; }
     .cue svg { stroke: var(--text); }
     #hero .act .button { color: var(--bg); background: var(--text); border-color: var(--text); }
     #hero .act .quiet { color: var(--text); background: transparent; }
   }
-  @media (max-aspect-ratio: 62/100) {
-    #hero-face { height: calc(100vh - 8.6rem); height: calc(100svh - 8.6rem); min-height: 37rem; }
-    #hero-face .hero-fade > * { max-width: none; }
+  /* Words below the picture instead of beside it. src/board/stage.ts looks which picture is here. */
+  @media (max-aspect-ratio: 72/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
+    #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: 42.2rem; }
+    .live #hero .pin { top: min(0px, 100vh - 42.2rem); top: min(0px, 100svh - 42.2rem); }
+    #hero-face .hero-fade { padding-bottom: 1.1rem; }
+    #hero-face .hero-fade > * { max-width: 38rem; }
+    #hero .act { padding-block: 0.9rem 0.2rem; }
+    .cue { min-height: 2.75rem; }
     #hero-face .proof { font-size: var(--fs-small); }
     #hero-face .wide { display: none; }
     #hero-face .tall { display: block; }
   }
-
-  /* A phone on its side: the first screen is taller than the window and scrolls a little before the board leaves. */
-  @media (min-aspect-ratio: 7/5) and (max-height: 35rem) {
-    .live #hero { height: calc(40rem + 50vh); }
-    #hero-face, .live #hero .pin { height: 40rem; }
-    .live #hero .pin { top: calc(100vh - 40rem); }
+  @media (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
+    #hero-face .brief { font-size: var(--fs-small); }
   }
 
   /* Scenes: words on the left, one board that stays on the right. */
@@ -234,8 +238,15 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   .controls[hidden] { display: none; }
   .scene output { display: block; min-height: 3.5em; padding-left: 1rem; border-left: 4px solid var(--text); font-weight: 640; font-variant-numeric: tabular-nums; white-space: pre-line; }
   .scene output span { display: inline-block; }
-  #queue-lab output { min-height: 6.9em; }
-  #sdk-flaky output { min-height: 0; }
+  /* Room for the longest answer, so nothing below moves. */
+  #queue-lab output { min-height: 8.6em; }
+  @media (min-width: 80rem) {
+    #queue-lab output { min-height: 6.9em; }
+    #sdk-flaky output { min-height: 0; }
+  }
+  @media (max-width: 29.99rem) {
+    #queue-lab output { min-height: 10.3em; }
+  }
   .scene .note, .scene .role { max-width: var(--measure); font-size: var(--fs-small); }
   .scene .note { color: var(--muted); }
   .more { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 640; }
@@ -259,7 +270,6 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
     .live .side { order: -1; position: sticky; top: 0; z-index: 2; margin-inline: calc(-1 * clamp(1.15rem, 4vw, 3.5rem)); padding: 0.6rem 0.6rem 0.9rem; background: var(--bg); }
     .live #slot { position: relative; top: 0; max-width: 62vh; margin-inline: auto; }
     .live .scene { min-height: 100vh; align-content: start; padding-block: 1.6rem 5rem; }
-    .live #hero { height: 130vh; height: 130svh; }
     .live .intro { min-height: 45vh; padding-top: 0.6rem; }
     /* Anchors and the keyboard focus stop below the board, not behind it. */
     .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 62vh) * 0.68 + 2rem) 1rem; }
