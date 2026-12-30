@@ -16,7 +16,7 @@ const NUMBER = /\d(?:[\d,.]*\d)?/g;
 /** The moving board: it runs the scene on show from its current state. */
 export type Board = {
   play(): void;
-  /** Brings up a scene that is not on the board. False when it cannot. */
+  /** Brings a scene up on the board in full. False when it cannot. */
   show?(index: number): boolean;
 };
 
@@ -83,6 +83,7 @@ export function makeDesk(roots: HTMLElement[]) {
     item.touched = true;
     if (board && i === active) {
       item.begun = true;
+      board.show?.(i);
       board.play();
       refresh(i);
       return;

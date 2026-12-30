@@ -294,10 +294,12 @@ export function mountStage(parts: StageParts) {
     if (at.zone !== "mail") {
       if (!inYears) blocks.forEach((block, i) => {
         if (i === 0) return;
-        // Complete at the latest where a jump to the case stops, or two pictures would stand mixed.
-        const ends = Math.max(height * (COMING - TAKES), jumpTop + 8);
-        const comes = Math.max(height * COMING, ends + height * 0.3);
-        const p = clamp((comes - block.getBoundingClientRect().top) / (comes - ends));
+        // Complete at the latest where a jump to the case, or to the whole section, stops, or two pictures would stand mixed.
+        const { top } = block.getBoundingClientRect();
+        const section = i === 1 ? top - blocks[0]!.closest("section")!.getBoundingClientRect().top : 0;
+        const ends = Math.max(height * (COMING - TAKES), jumpTop + 8, section + 8);
+        const comes = Math.max(height * COMING, ends + height * (i === 1 ? 0.15 : 0.3));
+        const p = clamp((comes - top) / (comes - ends));
         if (p > 0) [index, part] = [i, p];
       });
       // The scroll takes over again only between two changes, or the board would turn back to a mixed picture.
@@ -487,7 +489,7 @@ export function mountStage(parts: StageParts) {
       moving = true;
       wake();
     },
-    /** The visitor pressed a control of a case that is not on the board. Brings it up if its words are in the window. */
+    /** The visitor pressed a control of a case. Brings it up if its words are in the window, also when the board is still turning to or from it. */
     show(index: number) {
       const box = blocks[index + 1]!.getBoundingClientRect();
       if (pose?.zone !== "stage" || box.bottom < 0 || box.top > height) return false;

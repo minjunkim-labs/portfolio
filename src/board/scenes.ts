@@ -1,5 +1,5 @@
 // The scenes of the works below the main cases, and the big name. The main cases are in live.ts.
-// to the facts in src/data/works.ts.
+// Their rules and numbers follow the facts in src/data/works.ts.
 import { ALERT, COUNT, Frame, NAME, OFF, ON, PAPER, type Face } from "./frame.ts";
 
 export interface Scene {
