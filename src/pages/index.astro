@@ -336,7 +336,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   }
 
   /* Reading part. */
-  .paper { background: var(--paper); }
+  /* Over the board: that of the months is higher than a wide window and would lie on the first heading here. */
+  .paper { position: relative; z-index: 4; background: var(--paper); }
   .band { padding-block: clamp(4rem, 9vw, 8rem) 0; }
   .band:last-child { padding-bottom: clamp(4rem, 9vw, 8rem); }
   .others { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0 clamp(2rem, 5vw, 5rem); margin-top: 1.6rem; }
