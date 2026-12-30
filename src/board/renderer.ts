@@ -1,7 +1,7 @@
 // Draws the board on a 2D canvas: a panel and 2,400 discs, each placed in space, turned, lit and projected here.
 // Not WebGL on purpose: a flat disc under perspective is one affine image, so the plain canvas draws the same picture,
 // also on machines whose browser has the GPU switched off.
-import { COUNT } from "./frame.ts";
+import { ALERT, COUNT } from "./frame.ts";
 
 export type Layout = { cols: number; rows: number };
 export type Pose = {
@@ -19,7 +19,7 @@ export type Pose = {
   lightX: number;
   lightY: number;
 };
-export type Colors = { panel: string; off: string; on: string; alert: string; paper: string };
+export type Colors = { panel: string; off: string; on: string; alert: string; paper: string; edge: string };
 
 const SHADES = 12;
 const SPRITE = 96;
@@ -34,7 +34,7 @@ const rgb = (hex: string): Rgb => {
 };
 const css = (c: Rgb, k: number, plus = 0) => `rgb(${c.map((v) => Math.round(Math.min(255, v * k + plus))).join(" ")})`;
 
-function sprite(color: Rgb, light: number) {
+function sprite(color: Rgb, light: number, hole?: Rgb) {
   const image = document.createElement("canvas");
   image.width = image.height = SPRITE;
   const ctx = image.getContext("2d")!;
@@ -47,6 +47,12 @@ function sprite(color: Rgb, light: number) {
   ctx.beginPath();
   ctx.arc(half, half, half - 1, 0, Math.PI * 2);
   ctx.fill();
+  if (hole) {
+    ctx.fillStyle = css(hole, 1);
+    ctx.beginPath();
+    ctx.arc(half, half, half * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+  }
   return image;
 }
 
@@ -59,6 +65,7 @@ export class Renderer {
   private faces: HTMLCanvasElement[][] = [];
   private hole: HTMLCanvasElement | null = null;
   private panel: Rgb = [0, 0, 0];
+  private edge: Rgb = [0, 0, 0];
 
   static create(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
@@ -72,9 +79,11 @@ export class Renderer {
 
   setColors(colors: Colors) {
     this.panel = rgb(colors.panel);
+    this.edge = rgb(colors.edge);
     this.hole = sprite(this.panel, 0.55);
-    this.faces = [colors.off, colors.on, colors.alert, colors.paper].map((c) =>
-      Array.from({ length: SHADES }, (_, i) => sprite(rgb(c), 0.62 + (i / (SHADES - 1)) * 0.52)),
+    // A failure is also a different shape, a ring, for eyes that do not tell the two colors apart.
+    this.faces = [colors.off, colors.on, colors.alert, colors.paper].map((c, face) =>
+      Array.from({ length: SHADES }, (_, i) => sprite(rgb(c), 0.62 + (i / (SHADES - 1)) * 0.52, face === ALERT ? this.panel : undefined)),
     );
   }
 
@@ -132,7 +141,7 @@ export class Renderer {
     ctx.fillStyle = css(this.panel, 1);
     ctx.fill();
     ctx.lineWidth = Math.max(1, cell * 0.12 * ratio);
-    ctx.strokeStyle = css(this.panel, 1, 22);
+    ctx.strokeStyle = css(this.edge, 1);
     ctx.stroke();
 
     const scale = (RADIUS * cell * ratio) / (SPRITE / 2);

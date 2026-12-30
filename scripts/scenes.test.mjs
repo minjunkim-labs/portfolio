@@ -102,10 +102,49 @@ test("큐: 일이 끝난 뒤에 워커를 꺼도 끌 작업이 있다", () => {
   settle(scene);
   assert.equal(scene.queue.waiting.length, 0);
   for (let i = 0; i < 12; i += 1) {
+    const before = scene.queue.accepted;
     assert.equal(scene.kill(0), true);
     assert.equal(scene.queue.orphans.length, 1);
+    // The added work is on the record, and nothing accepted before is dropped.
+    assert.equal(scene.queue.accepted, before + scene.added);
+    settle(scene);
+    assert.equal(scene.queue.done.length, scene.queue.accepted);
+  }
+});
+
+test("큐: 바쁜 워커를 끌 때는 작업을 넣지 않는다", () => {
+  const scene = new QueueScene();
+  scene.step(0.05);
+  assert.equal(scene.kill(1), true);
+  assert.deepEqual([scene.added, scene.queue.accepted], [0, 12]);
+});
+
+test("큐: 같은 작업을 세 번 끊으면 제한 3에서는 실패 큐로, 10에서는 완료로 간다", () => {
+  const scene = new QueueScene();
+  const result = (limit) => {
+    scene.queue.limit = limit;
+    scene.cutThrice();
+    settle(scene);
+    const { job } = scene.queue.cut;
+    return [scene.queue.where(job), job.cuts, job.deliveries, scene.queue.lost];
+  };
+  assert.deepEqual(result(3), ["failed", 3, 3, 0]);
+  assert.deepEqual(result(10), ["done", 3, 4, 0]);
+});
+
+test("큐: 끝난 작업이 많아져도 완료와 실패 큐의 디스크가 겹치지 않는다", () => {
+  const scene = new QueueScene();
+  scene.queue.limit = 3;
+  for (let i = 0; i < 6; i += 1) {
+    scene.more();
+    scene.cutThrice();
     settle(scene);
   }
+  assert.ok(scene.queue.done.length > 38);
+  assert.equal(scene.queue.failed.length, 6);
+  const frame = new Frame();
+  scene.draw(frame);
+  for (let y = 36; y < 40; y += 1) for (let x = 0; x < 60; x += 1) assert.notEqual(frame.get(x, y), ON);
 });
 
 test("테스트 2,400번: 고치기 전은 15번, 고친 뒤는 0번 실패한다", () => {

@@ -4,7 +4,8 @@ import { GateScene, HashScene, QueueScene, SessionsScene, settle, SplashScene, T
 import { mountStage, type Stage } from "./stage.ts";
 
 const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) => root.querySelector<T>(selector)!;
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let calm = reduced.matches;
 
 const splash = new SplashScene();
 const gate = new GateScene();
@@ -27,19 +28,20 @@ let stage: Stage | null = null;
 function lastCut() {
   const { cut, limit } = queue.queue;
   if (!cut) return "워커를 하나 꺼 보세요. 처리하던 작업이 어디로 가는지 여기에 적습니다.";
-  const { job } = cut;
+  const { job, worker } = cut;
   const name = (n: number) => `워커 ${["1이", "2가", "3이"][n]}`;
+  const added = queue.added ? `쉬던 워커라 작업 ${queue.added}개를 새로 넣었습니다. ` : "";
   switch (queue.queue.where(job)) {
     case "returning":
-      return `${name(cut.worker)} 꺼졌습니다. 처리하던 작업 ${job.id}번을 ${job.deliveries < limit ? "대기열" : "실패 큐"}로 보내는 중입니다.`;
+      return `${added}${name(worker)} 작업 ${job.id}번을 처리하다 꺼졌습니다. 이 작업을 ${job.deliveries < limit ? "대기열" : "실패 큐"}로 옮깁니다.`;
     case "waiting":
-      return `${name(cut.worker)} 꺼져 끊긴 작업 ${job.id}번이 대기열로 돌아와, 다음 워커를 기다립니다.`;
+      return `${added}작업 ${job.id}번이 대기열로 돌아와, 다음 워커를 기다립니다.`;
     case "running":
-      return `${name(job.worker)} 작업 ${job.id}번을 이어받아 다시 처리합니다(${job.deliveries}번째 전달).`;
+      return `${added}${name(job.worker)} 작업 ${job.id}번을 다시 받아 처리합니다(${job.deliveries}번째 전달).`;
     case "done":
-      return `${name(cut.worker)} 꺼져 끊겼던 작업 ${job.id}번을 ${name(job.worker)} 다시 처리해 끝냈습니다. 보드에 두 색으로 남은 작업입니다.`;
+      return `${added}작업 ${job.id}번은 워커가 ${job.cuts}번 꺼지는 바람에 끊겼지만, ${name(job.worker)} 다시 받아 끝냈습니다(전달 ${job.deliveries}번).`;
     case "failed":
-      return `작업 ${job.id}번은 전달 ${limit}번을 다 써서 실패 큐로 갔습니다. 작업은 정상이었고, 워커가 꺼졌을 뿐입니다.`;
+      return `${added}작업 ${job.id}번은 전달 ${limit}번을 다 써서 실패 큐로 갔습니다. 작업에는 잘못이 없었고, 워커가 ${job.cuts}번 꺼졌을 뿐입니다.`;
   }
 }
 
@@ -64,7 +66,7 @@ const report = [
       : `응답은 200이지만, 해시 256비트 중 ${hash.distance}비트가 다릅니다. 배포 실패입니다.`,
   () => {
     const { accepted, done, failed, lost, waiting, running, orphans } = queue.queue;
-    return `접수 ${accepted}, 완료 ${done.length}, 처리 중 ${running}, 대기 ${waiting.length + orphans.length}, 실패\u00a0큐\u00a0${failed.length}, 유실\u00a0${lost}\n${lastCut()}`;
+    return `접수 ${accepted}, 완료 ${done.length}, 처리 중 ${running}, 대기 ${waiting.length}, 되찾는\u00a0중\u00a0${orphans.length}, 실패\u00a0큐\u00a0${failed.length}, 유실\u00a0${lost}\n${lastCut()}`;
   },
   () => {
     const { finished, failures } = sessions;
@@ -89,7 +91,7 @@ function redraw(i: number) {
   const frame = new Frame();
   scenes[i]!.draw(frame);
   const paths = toPaths(frame);
-  for (const [face, d] of Object.entries(paths)) $(`.${face}`, svg).setAttribute("d", d);
+  for (const [face, d] of Object.entries({ ...paths, hole: paths.alert })) $(`.${face}`, svg).setAttribute("d", d);
   refresh(i);
 }
 
@@ -102,15 +104,17 @@ function play(i: number) {
     return;
   }
   clearInterval(stills.get(i)?.timer);
-  // With reduced motion only the queue keeps time: killing a worker needs one that is busy.
-  const live = !calm || scenes[i] === queue;
+  // With reduced motion only the story of an interrupted job keeps time, and its picture changes only when the job moves on.
+  const live = !calm || (scenes[i] === queue && queue.chapter !== "");
   if (!live) settle(scenes[i]!);
   redraw(i);
   if (!live) return settled(i);
-  const every = calm ? 0.4 : 0.06;
+  const every = 0.06;
+  let shown = queue.chapter;
   const timer = window.setInterval(() => {
     const running = scenes[i]!.step(every);
-    redraw(i);
+    if (!calm || !running || queue.chapter !== shown) redraw(i);
+    shown = queue.chapter;
     if (running) return;
     clearInterval(timer);
     settled(i);
@@ -139,7 +143,11 @@ const chosen = (root: HTMLElement, name: string) => $<HTMLInputElement>(`input[n
     splash.restart();
     play(0);
   };
-  range.addEventListener("input", start);
+  range.addEventListener("input", () => {
+    read();
+    splash.finish();
+    play(0);
+  });
   choose(root, "splash-code", start);
   $("[data-act=launch]", root).addEventListener("click", start);
   read();
@@ -219,20 +227,23 @@ const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart
     queue.more();
     play(3);
   });
-  choose(root, "limit", (value) => {
-    queue.restart(Number(value));
+  $("[data-act=thrice]", root).addEventListener("click", () => {
+    queue.cutThrice();
     play(3);
   });
-  queue.restart(Number(chosen(root, "limit")));
+  // Only later deliveries see a new limit. Nothing that was accepted is thrown away.
+  choose(root, "limit", (value) => (queue.queue.limit = Number(value)));
+  queue.queue.limit = Number(chosen(root, "limit"));
 }
 {
   const root = panel(4);
-  root.querySelectorAll<HTMLElement>("[data-run]").forEach((b) =>
+  const buttons = [...root.querySelectorAll<HTMLElement>("[data-run]")];
+  for (const b of buttons)
     b.addEventListener("click", () => {
+      for (const other of buttons) other.setAttribute("aria-pressed", String(other === b));
       sessions.run(b.dataset.run === "fixed");
       play(4);
-    }),
-  );
+    });
 }
 
 // ---------------------------------------------------------------- the big board
@@ -278,10 +289,24 @@ if (!calm) {
 function slotLabel(i: number) {
   $("#slot").classList.toggle("pressable", i === 3);
 }
-if (!stage) {
+function stillPictures() {
   for (const s of [splash, gate, sessions]) settle(s);
   scenes.forEach((_, i) => redraw(i));
 }
+if (!stage) stillPictures();
+
+// Turned on while the page is open: the board stops at once and the pictures take over where it was.
+// Turned off again, the still page stays until the next visit.
+reduced.addEventListener("change", () => {
+  if (!reduced.matches || calm) return;
+  calm = true;
+  stage?.stop();
+  stage = null;
+  root.classList.remove("live");
+  $("#draw-tools").hidden = true;
+  if (queue.queue.running) settle(queue);
+  stillPictures();
+});
 
 // ---------------------------------------------------------------- contact
 
@@ -295,6 +320,7 @@ if (!stage) {
   toggle!.addEventListener("click", () => {
     const on = toggle!.getAttribute("aria-pressed") !== "true";
     toggle!.setAttribute("aria-pressed", String(on));
+    toggle!.textContent = on ? "그리기 끝내기" : "손가락으로 그리기";
     $("#mail").classList.toggle("drawing", on);
     stage?.touchDraws(on);
   });

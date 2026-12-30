@@ -60,6 +60,11 @@ const side = [
     href: "https://github.com/minjunkim-labs/smallnext",
     body: "LLM 호출을 생성기와 검사기로 나누고, 비용을 예약·정산 원장으로 통제하는 플래너입니다(SwiftUI + Rust API, 미출시).",
   },
+  {
+    title: "queue-lab",
+    href: "/#queue-lab",
+    body: "LLM 호출처럼 느린 작업을 처리하는 큐를 단계마다 만들고 깨뜨려 재는 프로젝트입니다(모의 LLM, 비공개 저장소). 링크는 이 사이트의 사례로 갑니다.",
+  },
 ];
 
 const skills = [
@@ -71,9 +76,9 @@ const skills = [
 ];
 ---
 
-<Base title="소개 · 김민준" description="엔지니어 김민준의 일하는 방식, 경력, 개인 프로젝트, 사용 기술입니다.">
+<Base title="경력과 소개 · 김민준" description="엔지니어 김민준의 일하는 방식, 경력, 개인 프로젝트, 사용 기술입니다.">
   <main id="main" class="wrap">
-    <header>
+    <header class="top">
       <h1>앱에서 시작해, 앱이 돌아가게 하는 일까지 합니다</h1>
       <p>
         주로 iOS 앱을 개발하고 심사·출시·운영까지 맡았습니다. React Native 앱도 함께 만들었습니다(경력 4년 4개월).
@@ -139,7 +144,8 @@ const skills = [
 <style>
   .button { color: var(--paper); }
   .button.quiet { color: var(--text); }
-  header { max-width: 50rem; padding-block: clamp(2.5rem, 7vw, 6rem) 1rem; }
+  header { padding-block: clamp(1.5rem, 4vw, 3.5rem) 2.8rem; }
+  header > * { max-width: 50rem; }
   header p { margin-top: 1.2rem; }
   section { padding-top: clamp(3rem, 6vw, 5.5rem); }
   h2 { margin-bottom: 1.5rem; }

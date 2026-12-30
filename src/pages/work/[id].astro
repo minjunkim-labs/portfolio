@@ -20,10 +20,11 @@ const small = dots[work.id];
 
 <Base title={`${work.title} · 김민준`} description={work.summary}>
   <main id="main" class="wrap">
-    <header>
+    <header class="top">
       <h1>{work.title}</h1>
       <p class="where">{work.context}</p>
       <p>{work.background}</p>
+      <p><strong>맡은 일.</strong> {work.role}</p>
     </header>
     <div class="body">
       <div class="story">
@@ -34,8 +35,6 @@ const small = dots[work.id];
         <h2>결과</h2>
         <p>{work.result}</p>
         {work.note && <p class="where">{work.note}</p>}
-        <h2>맡은 일</h2>
-        <p>{work.role}</p>
         {work.link && <p><a class="button quiet" href={work.link.href}>{work.link.label}</a></p>}
       </div>
       {(picture || small || work.shot) && (
@@ -66,7 +65,8 @@ const small = dots[work.id];
 </Base>
 
 <style>
-  header { max-width: 50rem; padding-top: clamp(2.5rem, 7vw, 6rem); }
+  header { padding-block: clamp(1.5rem, 4vw, 3.5rem) 2.6rem; }
+  header > * { max-width: 50rem; }
   header p { margin-top: 0.7rem; }
   .where { font-size: var(--fs-small); color: var(--paper-muted); }
   .body { display: grid; grid-template-columns: minmax(0, 42rem) minmax(0, 26rem); gap: 3rem clamp(2.5rem, 7vw, 7rem); padding-block: 1.5rem 2rem; }
@@ -75,7 +75,7 @@ const small = dots[work.id];
   aside { display: grid; gap: 2rem; align-content: start; padding-top: 2.6rem; }
   .try { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .small { display: grid; gap: 0.8rem; max-width: 26rem; }
-  .shot { width: 13rem; }
+  .shot { width: min(100%, 18rem); }
   img { display: block; width: 100%; height: auto; border: 1px solid var(--paper-line); border-radius: var(--radius-shot); }
   figcaption { margin-top: 0.6rem; }
   .next { padding-block: 1.6rem 1rem; border-top: 1px solid var(--paper-line); }

@@ -22,14 +22,17 @@ const all = Array.from({ length: rows }, (_, y) => `M0 ${y}h${cols - 1 + 0.01}`)
   <path class="off" d={all}></path>
   <path class="on" d={paths.on}></path>
   <path class="alert" d={paths.alert}></path>
+  <path class="hole" d={paths.alert}></path>
   <path class="paper" d={paths.paper}></path>
 </svg>
 
 <style is:global>
   .still { display: block; width: 100%; height: auto; background: var(--board); border-radius: var(--radius-board); }
+  .still:not([preserveAspectRatio]) { box-shadow: inset 0 0 0 1px var(--board-edge); }
   .still path { fill: none; stroke-width: 0.86; stroke-linecap: round; stroke-dasharray: 0 1; }
   .still .off { stroke: var(--disc-off); }
   .still .on { stroke: var(--brand); }
   .still .alert { stroke: var(--disc-alert); }
+  .still .hole { stroke: var(--board); stroke-width: 0.31; }
   .still .paper { stroke: var(--disc-paper); }
 </style>

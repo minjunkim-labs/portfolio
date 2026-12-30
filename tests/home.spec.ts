@@ -47,7 +47,7 @@ test("작업 12개가 첫 화면에서 모두 이어지고, 저마다 역할을 
   for (const link of links) {
     await page.goto(link);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "맡은 일" })).toBeVisible();
+    await expect(page.locator("header").getByText("맡은 일.")).toBeVisible();
   }
 });
 
@@ -88,15 +88,23 @@ async function tryEveryScene(page: Page, moving: boolean) {
   // The big board starts the queue when it comes into view. The still picture waits for the visitor.
   await expect(queue.output).toContainText(moving ? "접수 12, 완료 12" : "접수 12, 완료 0", { timeout: 15_000 });
   await queue.root.getByRole("button", { name: "워커 1 끄기" }).click();
-  await expect(queue.output).toContainText(/워커 1이 꺼졌습니다\. 처리하던 작업 \d+번을 대기열로/);
-  await expect(queue.output).toContainText(/꺼져 끊겼던 작업 \d+번을 워커 \d[이가] 다시 처리해 끝냈습니다/, { timeout: 20_000 });
+  await expect(queue.output).toContainText(/워커 1이 작업 \d+번을 처리하다 꺼졌습니다/);
+  // An idle worker gets new work first, and the text says so. A busy one is just stopped.
+  await expect(queue.output).toContainText(moving ? "작업 9개를 새로 넣었습니다" : "접수 12");
+  await expect(queue.output).toContainText(/1번 꺼지는 바람에 끊겼지만, 워커 \d[이가] 다시 받아 끝냈습니다/, { timeout: 20_000 });
   await expect(queue.output).toContainText(moving ? "접수 21, 완료 21" : "접수 12, 완료 12", { timeout: 20_000 });
   await expect(queue.output).toContainText(/유실\s0/);
+  const thrice = queue.root.getByRole("button", { name: "작업 하나를 3번 끊어 보기" });
+  await thrice.click();
+  await expect(queue.output).toContainText("전달 3번을 다 써서 실패 큐로 갔습니다", { timeout: 25_000 });
+  await queue.root.getByRole("radio", { name: "10번" }).check();
+  await thrice.click();
+  await expect(queue.output).toContainText(/3번 꺼지는 바람에 끊겼지만, 워커 \d[이가] 다시 받아 끝냈습니다\(전달 4번\)/, { timeout: 25_000 });
 
   const sessions = await scene(page, "sdk-flaky");
-  await sessions.root.getByRole("button", { name: "고친 코드로" }).click();
+  await sessions.root.getByRole("button", { name: "고친 뒤 2,400번" }).click();
   await expect(sessions.output).toContainText("2,400번 실행, 실패 0번");
-  await sessions.root.getByRole("button", { name: "고치기 전 코드로" }).click();
+  await sessions.root.getByRole("button", { name: "고치기 전 2,400번" }).click();
   await expect(sessions.output).toContainText("2,400번 실행, 실패 15번");
 }
 
@@ -149,6 +157,48 @@ test("키보드만으로 사례를 만지고 연락처까지 갈 수 있다", as
   await expect(output).toContainText("다시 실행했습니다");
 });
 
+test("좁은 화면에서 초점이 고정된 보드 뒤에 숨지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await scene(page, "sdk-flaky");
+  await page.locator("#sdk-flaky .more").focus();
+  for (let i = 0; i < 22; i += 1) {
+    await page.keyboard.press("Shift+Tab");
+    const at = await page.evaluate(() => {
+      const [focus, board] = [document.activeElement!.getBoundingClientRect(), document.querySelector("#slot")!.getBoundingClientRect()];
+      return { name: document.activeElement!.outerHTML.slice(0, 90), inside: !!document.activeElement!.closest(".scene"), top: focus.top, bottom: focus.bottom, board: board.bottom };
+    });
+    if (!at.inside) break;
+    expect(at.top, at.name).toBeGreaterThanOrEqual(at.board);
+    expect(at.bottom, at.name).toBeLessThanOrEqual(844);
+  }
+});
+
+test("작업 구역에 도착했을 때 보드의 이름이 온전하고, 첫 화면의 단추는 바로 만질 수 있는 사례로 간다", async ({ page }) => {
+  for (const size of [{ width: 360, height: 740 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/#work");
+    // The change to the first scene begins when its top passes 74% of the window (src/board/stage.ts).
+    const top = await page.locator("#ios-26-4").evaluate((e) => e.getBoundingClientRect().top / window.innerHeight);
+    expect(top, JSON.stringify(size)).toBeGreaterThanOrEqual(0.74);
+  }
+  await page.goto("/");
+  await page.getByRole("link", { name: "사례 다섯 개 만져 보기" }).click();
+  await expect(page.locator("#ios-26-4 output")).toContainText("멈췄습니다");
+});
+
+test("보는 중에 움직임 줄이기를 켜면 보드가 멈추고 그림으로 바뀐다", async ({ page }) => {
+  await page.goto("/");
+  const { root, output } = await scene(page, "sdk-flaky");
+  await expect(output).toContainText("2,400번 실행");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("html")).not.toHaveClass(/live/);
+  await expect(page.locator("#board")).toBeHidden();
+  await expect(root.locator(".still")).toBeVisible();
+  await root.getByRole("button", { name: "고친 뒤 2,400번" }).click();
+  await expect(output).toContainText("실패 0번");
+});
+
 test("첫 화면에서 가만히 있으면 보드를 다시 그리지 않는다", async ({ page }) => {
   await page.addInitScript(() => {
     const request = window.requestAnimationFrame.bind(window);
@@ -197,6 +247,9 @@ test("이메일 주소는 눌러야 나오고, 마지막 보드에 그린 그림
   expect(await page.content()).not.toContain("minjunkim.dev@");
   await page.getByRole("button", { name: "이메일 주소 보기" }).click();
   await expect(page.locator("#contact .email")).toHaveAttribute("href", /^mailto:/);
+  await page.getByRole("button", { name: "주소 복사" }).click();
+  await expect(page.getByRole("button", { name: "복사했습니다" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^\S+@\S+$/);
 
   const mail = page.locator("#mail");
   await mail.scrollIntoViewIfNeeded();

@@ -6,6 +6,9 @@ import { mailScene, nameScene, openMailScene, type Scene } from "./scenes.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
 const TALL: Layout = { cols: 40, rows: 60 };
+/** A scene starts to come up when its top is this far down the window, and is complete this much further. In window heights. */
+const COMING = 0.74;
+const TAKES = 0.44;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -60,7 +63,8 @@ export function mountStage(parts: StageParts) {
   const turn = new Float32Array(COUNT).fill(1);
   const { state } = renderer;
 
-  let [width, height, ratio] = [0, 0, Math.min(devicePixelRatio || 1, 2)];
+  const sharp = Math.min(devicePixelRatio || 1, 2);
+  let [width, height, ratio] = [0, 0, sharp];
   let heroLayout = GRID;
   let active = -1;
   /** The disc the keyboard is on while it draws, or -1. */
@@ -69,13 +73,17 @@ export function mountStage(parts: StageParts) {
   let queued = 0;
   let last = 0;
   let slow = 0;
+  /** Frames in a row that were quick enough for more pixels, and whether that was tried before. */
+  let quick = 0;
+  let retried = false;
+  let stopped = false;
   let pose: Pose | null = null;
   const light = { x: -0.4, y: -0.7, tx: -0.4, ty: -0.7 };
 
   const colors = () => {
     const css = getComputedStyle(document.documentElement);
     const v = (n: string) => css.getPropertyValue(n);
-    renderer.setColors({ panel: v("--board"), off: v("--disc-off"), on: v("--brand"), alert: v("--disc-alert"), paper: v("--disc-paper") });
+    renderer.setColors({ panel: v("--board"), off: v("--disc-off"), on: v("--brand"), alert: v("--disc-alert"), paper: v("--disc-paper"), edge: v("--board-edge") });
   };
 
   const measure = () => {
@@ -85,7 +93,7 @@ export function mountStage(parts: StageParts) {
   };
 
   const wake = () => {
-    if (!queued) queued = requestAnimationFrame(tick);
+    if (!queued && !stopped) queued = requestAnimationFrame(tick);
   };
 
   /** Where the board is, and how far the page is into each scene change. */
@@ -157,7 +165,7 @@ export function mountStage(parts: StageParts) {
     if (at.zone !== "mail") {
       blocks.forEach((block, i) => {
         if (i === 0) return;
-        const p = clamp((height * 0.82 - block.getBoundingClientRect().top) / (height * 0.5));
+        const p = clamp((height * COMING - block.getBoundingClientRect().top) / (height * TAKES));
         if (p > 0) [index, part] = [i, p];
       });
       const swing = Math.sin(part * Math.PI) * (index > 0 ? 1 : 0);
@@ -213,6 +221,13 @@ export function mountStage(parts: StageParts) {
     if (slow > 24 && ratio > 0.75) {
       ratio = ratio > 1 ? 1 : 0.75;
       slow = 0;
+      measure();
+    }
+    // A short jam, such as the page still loading, must not blur the board for good. One retry only, or it would swing.
+    quick = continuous && dt < 0.02 ? quick + 1 : 0;
+    if (quick > 180 && ratio < sharp && !retried) {
+      retried = true;
+      ratio = sharp;
       measure();
     }
     if (busy || moving) wake();
@@ -282,6 +297,11 @@ export function mountStage(parts: StageParts) {
     else if (Math.abs(step) === 1 ? Math.floor((cursor + step) / COLS) === Math.floor(cursor / COLS) : cursor + step >= 0 && cursor + step < COUNT) cursor += step;
     wake();
   });
+  mail.addEventListener("focus", () => {
+    if (!mail.matches(":focus-visible")) return;
+    cursor = COUNT / 2 + COLS / 2;
+    wake();
+  });
   mail.addEventListener("blur", () => {
     cursor = -1;
     wake();
@@ -308,6 +328,12 @@ export function mountStage(parts: StageParts) {
     play() {
       moving = true;
       wake();
+    },
+    /** For good: the page shows still pictures from here on. */
+    stop() {
+      stopped = true;
+      cancelAnimationFrame(queued);
+      renderer!.clear();
     },
     openMail() {
       openMailScene.draw(mailFrame.clear());

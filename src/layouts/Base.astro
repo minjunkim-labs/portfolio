@@ -9,11 +9,11 @@ interface Props {
   /** The home page starts on the dark board; every other page starts on paper. */
   onBoard?: boolean;
 }
-const { noindex = false, onBoard = false, title, description = "성공이라고 떠도 직접 확인하는 엔지니어 김민준. iOS·React Native 앱을 출시·운영하고, 그 배포와 서버까지 다뤄 왔습니다." } = Astro.props;
+const { noindex = false, onBoard = false, title, description = "성공이라고 떠도 직접 확인하는 엔지니어 김민준. iOS·React Native 앱을 4년 4개월 동안 개발하고 출시·운영했고, 배포와 서버까지 다룹니다." } = Astro.props;
 
 const menu = [
   { href: "/#work", label: "작업" },
-  { href: "/about/", label: "소개" },
+  { href: "/about/", label: "경력" },
   { href: "/writing/", label: "글" },
   { href: "/#contact", label: "연락" },
 ];
@@ -77,8 +77,10 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
       .button:active { transform: translateY(1px); }
       .button:disabled { opacity: 0.6; cursor: default; }
       .button.quiet { color: var(--text); background: transparent; }
+      .button[aria-pressed="true"] { color: var(--bg); background: var(--text); }
       .on-board .button { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
       .on-board .button.quiet { color: var(--on-board); background: transparent; }
+      .on-board .button[aria-pressed="true"] { color: var(--board); background: var(--on-board); }
       .site-nav { display: flex; align-items: center; gap: 0 clamp(0.9rem, 2.4vw, 2rem); min-height: 4.5rem; font-size: var(--fs-small); font-weight: 580; }
       .site-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.15rem; text-decoration: none; }
       .site-nav a:hover, .site-nav [aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.4em; }
@@ -86,6 +88,10 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
       .site-nav.over { position: absolute; z-index: 5; inset: 0 0 auto; color: var(--on-board); }
       .skip { position: absolute; z-index: 9; left: 1rem; top: -6rem; }
       .skip:focus { top: 0.75rem; }
+      .skip.over { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
+      /* The first part of a reading page keeps the colour of the scenes, edge to edge. */
+      .site-nav:not(.over), .top { background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
+      .top .where { color: var(--muted); }
       .list-links { display: flex; flex-wrap: wrap; gap: 0 1.6rem; }
       .list-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
       .site-footer { padding-block: 2.5rem 3rem; font-size: var(--fs-small); color: var(--paper-muted); }
@@ -98,7 +104,7 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
     <PostHog />
   </head>
   <body>
-    <a class="skip button" href="#main">본문으로 가기</a>
+    <a class:list={["skip", "button", { over: onBoard }]} href="#main">본문으로 가기</a>
     <nav class:list={["wrap", "site-nav", { over: onBoard }]} aria-label="사이트">
       <a class="home" href="/" aria-current={here === "/" ? "page" : undefined}>김민준</a>
       {menu.map((m) => (

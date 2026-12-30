@@ -14,7 +14,19 @@
       link.className = button.className;
       link.href = `mailto:${address}`;
       link.textContent = address;
-      button.replaceWith(link);
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "button quiet";
+      copy.textContent = "주소 복사";
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(address);
+          copy.textContent = "복사했습니다";
+        } catch {
+          copy.textContent = "복사하지 못했습니다";
+        }
+      });
+      button.replaceWith(link, copy);
       link.focus();
     });
   }
