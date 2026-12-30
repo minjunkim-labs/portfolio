@@ -13,23 +13,23 @@ import Base from "../layouts/Base.astro";
 const others = works.filter((w) => !MAIN.includes(w.id));
 const resume = links.find((l) => l.href.endsWith(".pdf"))!;
 
-/** What a team can hand over, each with the case that shows it. In the order of MAIN, like the pictures in src/board/story.ts. */
-const offers = [
-  { title: "새 앱을 만들어 스토어에 출시합니다", proof: "tbn교통방송, 전국 13개 지역 라디오 앱" },
-  { title: "신분증처럼 보안이 중요한 기능을 만듭니다", proof: "국방부 장병e음 앱의 모바일 신분증" },
-  { title: "AI를 실제 업무에 연결합니다", proof: "MyD 고객 문의에 답하는 사내 서버" },
-  { title: "한 앱의 기능을 오래 개발하고 운영합니다", proof: "MyD, 4년 4개월" },
-];
+/** What a team can hand over, by the case that shows it. */
+const offers: Record<string, { title: string; proof: string; short: string }> = {
+  "tbn-app": { title: "앱을 다시 만들어 스토어에 출시합니다", proof: "tbn교통방송, 13개 지역의 라디오 앱", short: "라디오 앱" },
+  "qr-session": { title: "신분증처럼 보안이 중요한 기능을 만듭니다", proof: "국방부 장병e음 앱의 모바일 신분증", short: "신분증" },
+  "cs-answer": { title: "AI를 실제 업무에 연결합니다", proof: "데이터 지갑 앱 MyD의 고객 문의에 답하는 서버", short: "AI 답변" },
+  "myd-app": { title: "한 앱의 기능을 오래 개발하고 운영합니다", proof: "데이터 지갑 앱 MyD, 4년 4개월", short: "MyD" },
+};
 /** What the board of the years says, from which month on. */
 const years = [
   { at: [2022, 6], title: "2022년 6월, MyD에서 시작했습니다", body: "데이터를 기업에 제공하고 포인트를 받는 iOS 앱입니다." },
-  { at: [2024, 11], title: "국방부 앱의 모바일 신분증을 맡았습니다", body: "장병e음 앱에 들어간 신분증의 iOS 코드를 직접 만들어 통합했습니다." },
-  { at: [2025, 9], title: "tbn교통방송 앱을 만들기 시작했습니다", body: "공동 개발 중 주력 개발자로 React Native 앱을 새로 만들었습니다." },
+  { at: [2024, 11], title: "국방부 앱 모바일 신분증의 iOS 개발을 맡았습니다", body: "장병e음 앱에 들어간 신분증의 iOS 코드를 직접 만들어 통합했습니다." },
+  { at: [2025, 9], title: "tbn교통방송 앱을 다시 만들기 시작했습니다", body: "공동 개발 중 주력 개발자로, React Native로 만들었습니다." },
   { at: [2026, 5], title: "tbn교통방송을 iOS·Android에 출시했습니다", body: "앱 서명과 스토어 심사를 직접 했습니다." },
-  { at: [2026, 6], title: "앱 밖의 일까지 맡았습니다", body: "AI 답변 서버, 고객사용 SDK와 인증 서버, 사내 배포입니다. 구현은 AI 코딩 에이전트 위주로 했습니다." },
-  { at: [2026, 10], title: "이제 다음 팀을 찾고 있습니다", body: "바로 시작할 수 있습니다." },
+  { at: [2026, 6], title: "앱 밖의 일까지 맡았습니다", body: "AI 답변 서버, 고객사용 SDK(전달 전에 중단)와 인증 서버, 사내 배포입니다. 구현은 AI 코딩 에이전트 위주로 했습니다." },
+  { at: [2026, 10], title: "새 기회에 열려 있습니다", body: "서울·경기에서 출근, 하이브리드, 원격 모두 가능합니다." },
 ] as const;
-const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-answer", "AI 답변"], ["myd-app", "MyD"], ["career", "경력"]];
+const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"]];
 ---
 
 <Base title="김민준, 성공이라고 떠도 직접 확인하는 엔지니어" onBoard>
@@ -43,11 +43,11 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
           <div class="wrap hero-fade">
             <h1>iOS·React Native <br />모바일 엔지니어</h1>
             <p class="motto">성공이라고 떠도, 직접 확인합니다.</p>
-            <p class="brief">4년 4개월 동안 앱을 개발하고, 출시하고, 운영했습니다. 배포와 서버까지 다룹니다.</p>
+            <p class="brief">4년 4개월 동안 앱을 개발하고, 출시하고, 운영했습니다. 새 기회에 열려 있습니다.</p>
             <ul class="proof">
-              <li>tbn교통방송: 주력 개발자로 만들고, 서명과 심사를 맡아 정식 출시</li>
-              <li>장병e음: 국방부 앱에 들어간 모바일 신분증의 iOS 코드를 직접 개발</li>
-              <li>MyD: 4년 4개월 개발·운영, 팀에서 iOS 87개 버전 출시</li>
+              <li>tbn교통방송: 공동 개발 중 주력 개발자로 정식 출시</li>
+              <li>장병e음: 국방부 앱 모바일 신분증의 iOS 코드 개발</li>
+              <li>MyD: 4년 4개월 개발·운영, 팀에서 87개 버전 출시</li>
             </ul>
           </div>
         </div>
@@ -71,8 +71,8 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
         </div>
         <div class="scene offer" data-block data-scene="offer">
           <ol>
-            {offers.map((o, i) => (
-              <li><a href={`#${MAIN[i]}`}><strong>{o.title}</strong><span>{o.proof}</span></a></li>
+            {MAIN.map((id) => (
+              <li><a href={`#${id}`}><strong>{offers[id]!.title}</strong><span>{offers[id]!.proof}</span></a></li>
             ))}
           </ol>
         </div>
@@ -130,7 +130,7 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
       <div class="wrap contact">
         <div>
           <h2 id="contact-title">함께 일하고 싶으시면 <br />연락 주세요</h2>
-          <p class="lead">새 기회에 열려 있고, 바로 시작할 수 있습니다. 서울이나 경기에서 출근, 하이브리드, 원격 모두 가능합니다.</p>
+          <p class="lead">새 기회에 열려 있습니다. 서울·경기에서 출근, 하이브리드, 원격 모두 가능합니다.</p>
           <p class="buttons"><Email /></p>
           <ul class="list-links">{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
         </div>
@@ -166,7 +166,6 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
   html:has(#board) { background: var(--bg); }
   #board { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; display: none; }
   .live #board { display: block; }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* First screen. The board covers #hero-face; the words lie on it.
      It is as high as the window, or as the words need (min-height). When that is more, it scrolls to its end before it is pinned (top). */
@@ -207,8 +206,8 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
   }
   /* Words below the picture instead of beside it. src/board/stage.ts looks which picture is here. */
   @media (max-aspect-ratio: 72/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
-    #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: max(45.4rem, 60vw + 30.4rem); }
-    .live #hero .pin { top: min(0px, 100vh - max(45.4rem, 60vw + 30.4rem)); top: min(0px, 100svh - max(45.4rem, 60vw + 30.4rem)); }
+    #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: max(42.2rem, 60vw + 27.2rem); }
+    .live #hero .pin { top: min(0px, 100vh - max(42.2rem, 60vw + 27.2rem)); top: min(0px, 100svh - max(42.2rem, 60vw + 27.2rem)); }
     #hero-face .hero-fade { padding-bottom: 1.1rem; }
     #hero-face .hero-fade > * { max-width: 38rem; }
     #hero .act { padding-block: 0.6rem 0.5rem; }
@@ -254,7 +253,7 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
     .live .intro { min-height: 0; padding: 0.6rem 0 1.2rem; }
     .live .offer { min-height: 76vh; padding-top: 0; }
     /* Anchors and the keyboard focus stop below the board, not behind it. */
-    .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 62vh) * 0.68 + 2rem) 5.5rem; }
+    .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 62vh) * 0.68 + 2rem) 0; }
   }
 
   /* The words of a scene rise while the board turns to it. The scroll drives both (COMING in src/board/stage.ts), so stopping stops them. */
@@ -284,6 +283,7 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
   #years .title + p { margin-top: 0.4rem; font-size: var(--fs-heading); line-height: 1.55; }
 
   /* The way through the page, from the end of the first screen to the letter. */
+  html { scroll-padding-bottom: 5.5rem; }
   #rail { position: fixed; z-index: 6; left: 50%; bottom: 0.9rem; display: flex; align-items: center; gap: 0.1rem; padding: 0.25rem; color: var(--on-board); background: var(--board); border: 2px solid var(--board-edge); border-radius: var(--radius-board); transform: translate(-50%, 150%); visibility: hidden; transition: transform 0.28s ease-in, visibility 0.28s; }
   #rail.on { transform: translate(-50%, 0); visibility: visible; transition-timing-function: ease-out; }
   #rail[hidden] { display: none; }

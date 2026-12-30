@@ -1,4 +1,4 @@
-// Small disc pictures for the works without a scene. Each one is drawn from the numbers or the structure in its own text.
+// Small disc pictures for the lists. Each one is drawn from the numbers or the structure in its own text.
 import { COLS, COUNT, Frame, ON, PAPER, ROWS } from "./frame.ts";
 import type { Scene } from "./scenes.ts";
 

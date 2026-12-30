@@ -4,6 +4,9 @@ import { Renderer } from "./renderer.ts";
 import type { Scene } from "./scenes.ts";
 
 const GRID = { cols: COLS, rows: ROWS };
+/** How long the picture takes to turn up, in milliseconds, and after which part of it the scene starts. */
+export const TURN_UP = 700;
+export const STARTS = 0.3;
 const smooth = (v: number) => v * v * (3 - 2 * v);
 
 export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(done: boolean): unknown; press(x: number, y: number): unknown }) {
@@ -33,10 +36,10 @@ export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(do
     light.x += (light.tx - light.x) * Math.min(1, dt * 7);
     light.y += (light.ty - light.y) * Math.min(1, dt * 7);
     let busy = Math.abs(light.tx - light.x) + Math.abs(light.ty - light.y) > 0.01;
-    // The picture turns up from the left first; the scene starts after that.
-    const shown = (now - born) / 700;
+    // The picture turns up from the left, and the scene starts under way. All of it must end within five seconds.
+    const shown = (now - born) / TURN_UP;
     if (shown < 1.2) busy = true;
-    else if (moving) {
+    if (moving && shown > STARTS) {
       moving = scene.step(dt);
       on.step(!moving);
     }

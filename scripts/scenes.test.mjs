@@ -9,6 +9,7 @@ import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, 
 import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { answers, AnswerScene, AppScene, Checks, LANES, MapScene, QrScene, stationFor } from "../src/board/live.ts";
 import { FIRST, heroScenes, OfferScene, yearsScene } from "../src/board/story.ts";
+import { STARTS, TURN_UP } from "../src/board/solo.ts";
 import { MAIN, works } from "../src/data/works.ts";
 
 const run = (queue, seconds) => {
@@ -179,7 +180,9 @@ test("테스트 2,400번: 고치기 전은 15번, 고친 뒤는 0번 실패한�
 test("저절로 움직이는 장면은 5초 안에 멈춘다", () => {
   for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), new MapScene(), new QrScene(), new AnswerScene(), new AppScene()]) {
     let seconds = 0;
-    while (scene.step(0.02)) assert.ok((seconds += 0.02) < 5, scene.constructor.name);
+    // On the page of a work the scene starts while the picture is still turning up.
+    const wait = (TURN_UP * STARTS) / 1000;
+    while (scene.step(0.02)) assert.ok((seconds += 0.02) + wait < 5, scene.constructor.name);
   }
 });
 

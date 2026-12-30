@@ -16,6 +16,8 @@ export type Board = { play(): void };
 
 export function makeDesk(roots: HTMLElement[]) {
   let board: Board | null = null;
+  /** The scene on the moving board. */
+  let active = -1;
   const items: { panel: Panel; root: HTMLElement; words?: string; timer?: number; touched?: boolean; begun?: boolean }[] = roots.map((root) => ({
     root,
     panel: panels[root.dataset.scene ?? root.id]!(),
@@ -63,15 +65,23 @@ export function makeDesk(roots: HTMLElement[]) {
     item.touched = false;
   };
 
+  const finish = (i: number) => {
+    settle(items[i]!.panel.scene);
+    say(i);
+    settled(i);
+  };
+
   const play = (i: number) => {
     const item = items[i]!;
     const { scene, chapter } = item.panel;
     item.touched = item.begun = true;
-    if (board) {
+    if (board && i === active) {
       board.play();
       refresh(i);
       return;
     }
+    // Another scene is on the board. This one goes to its end, so that its words are right.
+    if (board) return finish(i);
     clearInterval(item.timer);
     // With reduced motion only a story that must be followed keeps time, and its picture changes only when it moves on.
     let shown = chapter?.() ?? "";
@@ -97,6 +107,8 @@ export function makeDesk(roots: HTMLElement[]) {
     /** The scene comes up on the board. It starts over the first time; later visits keep what the visitor left, and so does a press that came first. */
     arrive(i: number) {
       const item = items[i]!;
+      if (active >= 0 && active !== i) finish(active);
+      active = i;
       if (!item.begun) item.panel.start?.();
       item.begun = true;
       say(i);
@@ -114,8 +126,9 @@ export function makeDesk(roots: HTMLElement[]) {
       board = next;
       if (next) return;
       items.forEach(({ panel, begun }, i) => {
-        if (begun || !panel.chapter) settle(panel.scene);
+        if (begun || !panel.waits) settle(panel.scene);
         redraw(i);
+        settled(i);
       });
     },
     /** Calls back once when the visitor asks for less motion while the page is open. */

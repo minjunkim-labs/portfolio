@@ -1,6 +1,6 @@
-// What each case shows on the board. Rules (`launch`, `admit`, `Queue`) are separate from drawing so tests can hold them
+// The scenes of the works below the main cases, and the big name. The main cases are in live.ts.
 // to the facts in src/data/works.ts.
-import { ALERT, COLS, COUNT, Frame, NAME, NAME_SMALL, OFF, ON, PAPER, type Face } from "./frame.ts";
+import { ALERT, COUNT, Frame, NAME, OFF, ON, PAPER, type Face } from "./frame.ts";
 
 export interface Scene {
   /** Advances the clock. Returns false once nothing moves any more. */
@@ -21,8 +21,7 @@ const RING = [[0, -4], [3, -3], [4, 0], [3, 3], [0, 4], [-3, 3], [-4, 0], [-3, -
 export const nameScene: Scene = {
   step: () => false,
   draw(f) {
-    if (f.cols < COLS) NAME_SMALL.forEach((glyph, i) => f.art(1 + i * 13, 8, glyph, ON));
-    else NAME.forEach((glyph, i) => f.art(4 + i * 18, 8, glyph, ON));
+    NAME.forEach((glyph, i) => f.art(4 + i * 18, 8, glyph, ON));
   },
 };
 

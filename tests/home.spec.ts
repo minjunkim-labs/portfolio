@@ -73,6 +73,7 @@ async function tryMainScenes(page: Page) {
   const qr = await scene(page, "qr-session");
   await expect(qr.output).not.toBeEmpty();
   await qr.root.getByRole("radio", { name: /확인마다 따로/ }).check();
+  await expect(qr.output).not.toContainText("끝나기 전에", { timeout: 15_000 });
   await qr.root.getByRole("button", { name: "QR 스캔하기" }).click();
   await qr.root.getByRole("button", { name: "지금 QR 바꾸기" }).click();
   await expect(qr.output).toContainText("확인은 끝까지 끝났습니다", { timeout: 15_000 });
@@ -206,6 +207,11 @@ test("키보드만으로 사례를 만질 수 있다", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await expect(root.getByRole("radio", { name: /시도 경계/ })).toBeChecked();
   await expect(output).not.toContainText("충북 방송이 나옵니다");
+  // On to the contact, and past the months that are only for the eye.
+  await page.locator("#rail a[href='#career']").press("Enter");
+  await expect(page.locator("#career h2")).toBeInViewport();
+  await page.locator("#rail a[href='#contact']").press("Enter");
+  await expect(page.locator("#contact h2")).toBeInViewport();
 });
 
 test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 가는 안내가 보인다", async ({ page }) => {
@@ -214,7 +220,7 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
     await page.goto("/");
     const hero = page.locator("#hero");
     const nav = (await page.locator(".site-nav").boundingBox())!;
-    for (const part of [page.locator("h1"), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /직접 만져 보세요/ })]) {
+    for (const part of [page.locator("h1"), hero.locator(".proof"), hero.getByRole("link", { name: "연락하기" }), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /직접 만져 보세요/ })]) {
       const box = (await part.boundingBox())!;
       expect(box.y, `${width}x${height}`).toBeGreaterThanOrEqual(nav.y + nav.height);
       // Its middle: on a phone with the browser bars open the last line may touch the edge.
@@ -285,6 +291,15 @@ test("맡길 수 있는 일을 고르면 그 사례로 가고, 아래 길잡이�
   await expect(page.locator("#rail")).toBeHidden();
 });
 
+test("앞 사례의 조작도 보드가 다음 사례로 넘어간 뒤에 끝까지 간다", async ({ page }) => {
+  await page.goto("/");
+  await scene(page, "cs-answer");
+  await expect(page.locator("#cs-answer output")).toContainText("답합니다");
+  await page.locator("#tbn-app").getByRole("radio", { name: "강릉" }).dispatchEvent("click");
+  await expect(page.locator("#tbn-app output")).toContainText("강원 방송이 나옵니다");
+  await expect(page.locator("#tbn-app [data-done]")).toContainText("강원 방송이 나옵니다");
+});
+
 test("지나온 달에 맞춰 경력의 글이 바뀐다", async ({ page }) => {
   await page.goto("/");
   const at = (part: number) => page.evaluate((v) => {
@@ -294,7 +309,7 @@ test("지나온 달에 맞춰 경력의 글이 바뀐다", async ({ page }) => {
   await at(0);
   await expect(page.locator("#years .now")).toContainText("2022년 6월");
   await at(1);
-  await expect(page.locator("#years .now")).toContainText("다음 팀");
+  await expect(page.locator("#years .now")).toContainText("새 기회");
   await expect(page.locator("#years .now")).toHaveCount(1);
 });
 

@@ -481,4 +481,3 @@ export function mountStage(parts: StageParts) {
     },
   };
 }
-export type Stage = NonNullable<ReturnType<typeof mountStage>>;

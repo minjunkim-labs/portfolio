@@ -57,12 +57,15 @@ desk.onCalm(() => {
   const [hero, contact] = [$("#hero"), $("#contact")];
   // With the big board the career begins in the months that it shows.
   const career = marks.find(({ link }) => link.hash === "#career")!;
-  const begin = () => {
-    career.target = $(stage ? "#years" : "#career");
-    career.link.setAttribute("href", `#${career.target.id}`);
-  };
+  const begin = () => (career.target = $(stage ? "#years" : "#career"));
   begin();
   toStill.push(begin);
+  // A pointer goes to the months. The keyboard and screen readers go on to the text, because the months are only for the eye.
+  career.link.addEventListener("click", (e) => {
+    if (!stage || !e.detail) return;
+    e.preventDefault();
+    career.target.scrollIntoView();
+  });
   let queued = 0;
   const update = () => {
     queued = 0;

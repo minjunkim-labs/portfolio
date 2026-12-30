@@ -12,12 +12,14 @@ export type Host = {
 };
 export type Panel = {
   scene: Scene;
-  /** What the board shows, in words. Made from the state of the scene, never written by hand. */
+  /** What the board shows, in words. Made from the state of the scene. Only the four records of MyD are fixed sentences. */
   report?(): string;
   /** From the beginning, when it comes up for the first time. */
   start?(): void;
   /** Changes that keep their own time even with reduced motion. "" when there is none. */
   chapter?(): string;
+  /** Its still picture shows the beginning, and the story runs only when the visitor starts it. */
+  waits?: boolean;
   /** Numbers that change on their own move a little. */
   counts?: boolean;
   /** A disc of the board was pressed. */
@@ -42,8 +44,9 @@ function offer(): Panel {
       items.forEach((item, n) => {
         for (const type of ["pointerenter", "focusin"]) item.addEventListener(type, () => show(n));
       });
-      // Without a pointer the one in the middle of the window is being read.
+      // While none is pointed at or focused, the one in the middle of the window is being read.
       addEventListener("scroll", () => {
+        if (root.querySelector("li:is(:hover, :focus-within)")) return;
         const box = root.getBoundingClientRect();
         if (box.bottom < 0 || box.top > innerHeight) return;
         const far = items.map((item) => {
@@ -101,13 +104,15 @@ function code(): Panel {
     scene,
     report() {
       const { last, running, links } = scene.checks;
-      if (full) return links === "one" ? "연결이 하나뿐이라, 지금 확인이 끝나야 다시 스캔할 수 있습니다." : `이 그림에서는 한 번에 ${LANES}명까지 확인합니다.`;
+      if (full && running) return links === "one" ? "연결이 하나뿐이라, 지금 확인이 끝나야 다시 스캔할 수 있습니다." : `이 그림에서는 한 번에 ${LANES}명까지 확인합니다.`;
       if (!last) return "";
       if (last.state === "cut") return "QR이 바뀌면서, 진행 중이던 확인이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다.";
       if (running) return last.renewed ? "QR이 바뀌었지만, 먼저 시작한 확인은 자기 연결에서 이어집니다." : `신분을 확인하는 중입니다${running > 1 ? `(${running}명)` : ""}. 끝나기 전에 QR을 바꿔 보세요.`;
-      return last.renewed ? "QR이 중간에 바뀌었지만, 확인은 끝까지 끝났습니다. 거래마다 연결이 따로 있기 때문입니다." : "QR이 바뀌기 전에 확인이 끝났습니다.";
+      return last.renewed ? "QR이 중간에 바뀌었지만, 확인은 끝까지 끝났습니다. 확인마다 연결이 따로 있기 때문입니다." : "QR이 바뀌기 전에 확인이 끝났습니다.";
     },
     start: () => scene.restart(),
+    // A check takes its time even with reduced motion, or the QR could never change in the middle of it.
+    chapter: () => (scene.checks.running ? `${scene.checks.qr}/${scene.checks.running}` : ""),
     wire(root, host) {
       const act = (run: () => void) => () => {
         full = false;
@@ -164,10 +169,10 @@ function reply(): Panel {
 function app(): Panel {
   const scene = new AppScene();
   const texts: Record<Chapter, () => string> = {
-    mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 함께 있습니다. 화면을 오간 뒤 뒤로 가기가 멈추던 문제는, 돌아갈 화면이 있을 때만 움직이게 고쳤습니다.",
+    mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 함께 있습니다. 홈에서 뒤로 가기를 밀면 화면이 멈추던 문제는, 돌아갈 화면이 있을 때만 허용하게 고쳤습니다.",
     versions: () => (scene.shipped < VERSIONS ? `${scene.shipped}번째 버전까지 왔습니다.` : `2022년 6월부터 팀에서 iOS ${VERSIONS}개 버전을 출시했습니다. 심사 제출은 대부분 제가 했습니다.`),
     update: () => "새 iOS가 나온 뒤 실기기로 점검하다, 앱이 시작 화면에서 멈추는 것을 발견했습니다. 고친 버전을 긴급 심사에 제출해 8시간 만에 배포했습니다.",
-    image: () => "공지 이미지 한 장이 계산상 653MB로 풀려 앱이 종료됐습니다. 화면에 맞게 줄여 풀게 고쳐, 계산상 약 3MB가 됐습니다.",
+    image: () => "테스트 중에 공지 이미지 한 장이 계산상 653MB로 풀려, 앱이 종료되는 것을 발견했습니다. 화면에 맞게 줄여 풀게 고쳐, 계산상 약 3MB가 됐습니다.",
   };
   return {
     scene,
@@ -254,10 +259,13 @@ const sha256 = async (data: BufferSource) => new Uint8Array(await crypto.subtle.
 const hex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
 function hash(): Panel {
   const scene = new HashScene();
+  let ready = false;
   return {
     scene,
     report: () =>
-      scene.same
+      !ready
+        ? ""
+        : scene.same
         ? "응답은 200이고, 해시도 같습니다. 배포 성공입니다."
         : `응답은 200이지만, 해시 256비트 중 ${scene.distance}비트가 다릅니다. 배포 실패입니다.`,
     wire(root, host) {
@@ -266,6 +274,7 @@ function hash(): Panel {
       const read = async () => {
         const encode = new TextEncoder();
         [scene.built, scene.served] = await Promise.all([sha256(encode.encode(built)), sha256(encode.encode(field.value))]);
+        ready = true;
       };
       const update = async () => {
         await read();
@@ -334,6 +343,7 @@ function queue(): Panel {
   return {
     scene,
     counts: true,
+    waits: true,
     report() {
       const { accepted, done, failed, lost, waiting, running, orphans } = scene.queue;
       return `접수 ${accepted}, 완료 ${done.length}, 처리 중 ${running}, 대기 ${waiting.length}, 되찾는\u00a0중\u00a0${orphans.length}, 실패\u00a0큐\u00a0${failed.length}, 유실\u00a0${lost}\n${lastCut()}`;
