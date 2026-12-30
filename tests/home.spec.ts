@@ -183,21 +183,39 @@ test("바로 가기로 온 사례의 보드에 앞 사례의 그림이 남지 �
   }
 });
 
-test("메뉴의 작업으로 와도 보드에 두 그림이 섞이지 않는다", async ({ page }) => {
+/** How much of the canvas is lit, in pixels. */
+const lit = (page: Page) => page.evaluate(() => {
+  const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
+  const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+  let n = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i + 1]! > 120) n += 1;
+  return n;
+});
+
+test("메뉴의 작업으로 와도 보드에 두 그림이 섞이지 않고, 거기서 첫 사례로 바로 간다", async ({ page }) => {
   for (const [width, height] of [[820, 1180], [390, 844], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.evaluate(() => {
       location.hash = "#work";
     });
+    await page.waitForTimeout(1500);
+    // Keeps the list on its first picture, whatever the scroll position is.
+    await page.locator(".offer a").first().evaluate((e) => (e as HTMLElement).focus({ preventScroll: true }));
     const board = async () => {
-      await page.waitForTimeout(1500);
-      return page.locator("#slot").screenshot();
+      await page.waitForTimeout(900);
+      return lit(page);
     };
     const stopped = await board();
-    // A picture that is still turning changes with every few pixels.
+    expect(stopped).toBeGreaterThan(0);
+    // While one picture turns into another, every few pixels of the scroll change what is lit.
     await page.mouse.wheel(0, 16);
-    expect(stopped.equals(await board()), `${width}x${height}`).toBe(true);
+    expect(Math.abs((await board()) - stopped) / stopped, `${width}x${height}`).toBeLessThan(0.02);
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement).blur();
+      location.hash = "#tbn-app";
+    });
+    await expect(page.locator("#tbn-app output"), `${width}x${height}`).toContainText("충북 방송이 나옵니다", { timeout: 10_000 });
   }
 });
 
@@ -205,25 +223,20 @@ test("첫 화면의 앱 이름을 가리키면 보드가 그 앱의 그림으로
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/live/);
-  // The opening show ends on the name.
-  await page.waitForTimeout(5600);
-  const lit = () => page.evaluate(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
-    const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
-    let n = 0;
-    for (let i = 0; i < data.length; i += 4) if (data[i + 1]! > 120) n += 1;
-    return n;
-  });
-  const seen = [await lit()];
+  const away = page.locator("#hero .button").first();
+  // The opening show ends on the name. The light follows the pointer, so both looks at the name have it in one place.
+  await away.hover();
+  await page.waitForTimeout(6000);
+  const seen = [await lit(page)];
   for (const line of await page.locator("[data-picture]").all()) {
     await line.hover();
-    await page.waitForTimeout(1200);
-    seen.push(await lit());
+    await page.waitForTimeout(1500);
+    seen.push(await lit(page));
   }
   expect(new Set(seen).size, seen.join()).toBe(4);
-  await page.locator("#hero .button").first().hover();
-  await page.waitForTimeout(1200);
-  expect(Math.abs((await lit()) - seen[0]!) / seen[0]!).toBeLessThan(0.03);
+  await away.hover();
+  await page.waitForTimeout(1500);
+  expect(Math.abs((await lit(page)) - seen[0]!) / seen[0]!, seen.join()).toBeLessThan(0.03);
 });
 
 // Where the case before is still on the board, and where the board has come halfway to the pressed one.

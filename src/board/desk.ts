@@ -83,7 +83,8 @@ export function makeDesk(roots: HTMLElement[]) {
     item.touched = true;
     if (board && i === active) {
       item.begun = true;
-      board.show?.(i);
+      // Only for the controls of a case. The list of cases also changes its picture while the page scrolls past it.
+      if (item.panel.report) board.show?.(i);
       board.play();
       refresh(i);
       return;
