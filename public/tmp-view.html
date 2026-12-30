@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><title>view</title><style>body{margin:0;background:#777;display:flex;gap:12px;align-items:flex-start}iframe{border:0;background:#fff}</style>
+<script>
+// ?p=/path&w=390&h=780&js=0&calm=1&y=0,900,1800&dark=1
+const q=new URLSearchParams(location.search),p=q.get("p")||"/",w=q.get("w")||390,h=q.get("h")||780;
+(async()=>{let t=await(await fetch(p,{cache:"no-store"})).text();
+if(q.get("calm")||q.get("dark")){for(const m of [...t.matchAll(/<link rel="stylesheet" href="([^"]+)"[^>]*>/g)]){t=t.replace(m[0],"<style>"+await(await fetch(m[1])).text()+"</style>")}
+if(q.get("calm"))t=t.replace(/\(prefers-reduced-motion: ?reduce\)/g,"all");if(q.get("dark"))t=t.replace(/\(prefers-color-scheme: ?dark\)/g,"all")}
+const inj=`<base href="${location.origin}${p}">`+(q.get("calm")?`<script>const mm=matchMedia.bind(window);window.matchMedia=s=>/reduced-motion/.test(s)?{matches:true,addEventListener(){}}:mm(s)<\/script>`:"")+(q.get("nogl")?`<script>HTMLCanvasElement.prototype.getContext=()=>null<\/script>`:"");
+t=t.replace("<head>","<head>"+inj);
+for(const y of (q.get("y")||"0").split(",")){const f=document.createElement("iframe");f.width=w;f.height=h;if(q.get("js")==="0")f.sandbox="allow-same-origin";f.srcdoc=t;document.body.append(f);f.onload=()=>setTimeout(()=>f.contentWindow.scrollTo(0,isNaN(y)?f.contentDocument.querySelector(y).getBoundingClientRect().top:+y),600)}
+})()</script>
