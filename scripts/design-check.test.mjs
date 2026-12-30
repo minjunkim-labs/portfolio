@@ -84,8 +84,8 @@ test("색이 아닌 값이나 없는 이름을 대비 줄에 쓰면 실패한다
 
 test("읽지 못하는 줄과 빈 표는 건너뛰지 않고 멈춘다", () => {
   const md = readFileSync(DESIGN_PATH, "utf8");
-  assert.throws(() => parseDesign(md.replace("| `--brand` | `--disc-off` | 3 |", "| --brand | --disc-off | 3 |")), /첫 칸은/);
-  const row = "| `--brand` | `--disc-off` | 3 |";
+  assert.throws(() => parseDesign(md.replace("| `--disc-alert` | `--disc-off` | 3 |", "| --disc-alert | --disc-off | 3 |")), /첫 칸은/);
+  const row = "| `--disc-alert` | `--disc-off` | 3 |";
   assert.throws(() => parseDesign(md.replace(row, row.slice(2))), /표의 줄은/);
   assert.throws(() => parseDesign(md.replace(row, `\n${row}`)), /표의 줄은/);
   assert.throws(() => parseDesign(md.replace(/(## 대비[\s\S]*?)\|.*\|\n(\| ---)/, "$1$2")), /둘째 줄은/);

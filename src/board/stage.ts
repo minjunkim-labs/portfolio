@@ -104,6 +104,8 @@ export function mountStage(parts: StageParts) {
   /** The case that a press brought up, or -1, and where the page was then. */
   let held = -1;
   let heldAt = 0;
+  /** How far the board leans in a scene change, -1..1. */
+  let lean = 0;
   /** The picture of the first screen that the visitor points at, or 0. */
   let peek = 0;
   let active = -1;
@@ -305,9 +307,13 @@ export function mountStage(parts: StageParts) {
         if (arrived || at.zone !== "stage" || box.bottom < 0 || box.top > height) held = -1;
         else [index, part] = [held + 1, 1];
       }
-      const swing = inYears ? 0 : Math.sin(part * Math.PI) * (index > 0 ? 1 : 0);
-      at.tiltY += swing * 0.34 * (index % 2 ? 1 : -1);
-      at.tiltX += swing * 0.16;
+      const swing = inYears || index === 0 ? 0 : Math.sin(part * Math.PI) * (index % 2 ? 1 : -1);
+      // It follows the scroll at once, and a press, which jumps, with a short move.
+      const jump = swing - lean;
+      lean = Math.abs(jump) < 0.15 ? swing : lean + jump * Math.min(1, dt * 9);
+      if (lean !== swing) busy = true;
+      at.tiltY += lean * 0.34;
+      at.tiltX += Math.abs(lean) * 0.16;
       const showing = index > 0 && part > 0.55 ? index - 1 : index - 2;
       if (showing !== active && !(showing >= scenes.length && active < 0)) {
         active = showing < scenes.length ? showing : -1;
