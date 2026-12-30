@@ -5,6 +5,8 @@ import * as desks from "./desk.ts";
 import { wireSiteCheck } from "./site.ts";
 import { mountStage } from "./stage.ts";
 
+/** How long the bar over a control waits for a finger after the scroll has stopped, in milliseconds. */
+const REST = 2500;
 const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) => root.querySelector<T>(selector)!;
 const root = document.documentElement;
 const blocks = [...document.querySelectorAll<HTMLElement>("[data-block]")];
@@ -83,14 +85,28 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
     career.target.scrollIntoView();
   });
   let queued = 0;
+  let resting = 0;
+  const covers = () => {
+    const bar = innerHeight - rail.offsetHeight - 16;
+    return [...document.querySelectorAll("#work .controls")].some((e) => {
+      const box = e.getBoundingClientRect();
+      return box.top < innerHeight && box.bottom > bar;
+    });
+  };
   /** Where the page was when it last turned round. On a phone the bar makes room for the words while the page goes down. */
   let turned = scrollY;
   let down = false;
+  /** A jump to a part of the page has just been asked for. The bar then goes out of the way, or it would lie on the controls there. */
+  let jumped = !!location.hash;
   const update = () => {
     queued = 0;
+    if (jumped) [turned, down, jumped] = [scrollY, true, false];
     if (down ? scrollY > turned : scrollY < turned) turned = scrollY;
     else if (Math.abs(scrollY - turned) > 24) [turned, down] = [scrollY, !down];
     rail.classList.toggle("tucked", down);
+    // Nobody is scrolling any more: what can be pressed comes first.
+    clearTimeout(resting);
+    if (!down) resting = window.setTimeout(() => covers() && rail.classList.add("tucked"), REST);
     const between = hero.getBoundingClientRect().bottom < innerHeight * 0.6 && contact.getBoundingClientRect().top > innerHeight * 0.7;
     rail.classList.toggle("on", between);
     rail.inert = !between;
@@ -100,6 +116,11 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
       else mark.link.removeAttribute("aria-current");
     }
   };
+  document.addEventListener("click", (e) => {
+    if (!(e.target as Element).closest?.("a[href^='#']")) return;
+    jumped = true;
+    queued ||= requestAnimationFrame(update);
+  });
   addEventListener("scroll", () => (queued ||= requestAnimationFrame(update)), { passive: true });
   addEventListener("resize", update);
   rail.hidden = false;

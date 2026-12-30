@@ -317,6 +317,34 @@ test("휴대폰에서 아래로 읽는 동안 길잡이가 비키고, 위로 올
   await expect(page.locator("#rail")).toBeInViewport({ ratio: 1 });
 });
 
+test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 칸을 그대로 누를 수 있다", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [820, 1180]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await scene(page, "qr-session");
+    const rail = page.locator("#rail");
+    for (const id of ["cs-answer", "tbn-app", "myd-app"]) {
+      await page.mouse.wheel(0, -160);
+      await expect(rail).toBeInViewport({ ratio: 1 });
+      await rail.locator(`a[href="#${id}"]`).click();
+      await expect(rail).not.toBeInViewport();
+      const hidden = await page.locator(`#${id} .choice label`).evaluateAll((labels) => labels.filter((label) => {
+        const box = label.getBoundingClientRect();
+        const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+        return y < innerHeight && !label.contains(document.elementFromPoint(x, y));
+      }).map((label) => label.textContent));
+      expect(hidden, `${width}x${height} ${id}`).toEqual([]);
+    }
+    // Back in view after a look upwards, it does not stay on a control.
+    const over = (gap: number) => page.evaluate((gap) => scrollBy(0, document.querySelector("#myd-app .controls")!.getBoundingClientRect().bottom - innerHeight + gap), gap);
+    await over(200);
+    await page.waitForTimeout(200);
+    await over(10);
+    await expect(rail).toBeInViewport({ ratio: 1 });
+    await expect(rail).not.toBeInViewport({ timeout: 6000 });
+  }
+});
+
 test("보드가 넘어오기 전에 누른 것도 그대로 이어진다", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/live/);

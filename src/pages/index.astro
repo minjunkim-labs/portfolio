@@ -270,7 +270,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     .live #slot { position: relative; top: 0; max-width: 62vh; margin-inline: auto; }
     .live .scene { min-height: 100vh; align-content: start; padding-block: 1.6rem 5rem; }
     .live .intro { min-height: 0; padding: 0.6rem 0 1.2rem; }
-    .live .offer { min-height: 76vh; padding-top: 0; }
+    .live .offer { min-height: 0; padding-block: 0 3.2rem; }
     /* Anchors and the keyboard focus stop below the board, not behind it. */
     .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 62vh) * 0.68 + 2rem) 0; }
   }
@@ -333,6 +333,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   }
   @media (max-width: 47.99rem) {
     #rail a:not([href="#contact"]) { padding-inline: 0; }
+    #rail a[aria-current]:not([href="#contact"]) { padding-inline: 0.45rem; }
     #rail a:not([href="#contact"], [aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
   @media (max-width: 23.99rem) {

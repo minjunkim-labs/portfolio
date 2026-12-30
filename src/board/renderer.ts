@@ -20,9 +20,13 @@ export type Pose = {
   lightY: number;
   /** How clearly the edge and the shadow of the board show, 0..1. */
   rim?: number;
+  /** Blank rows below the board, for a window that is higher than it, and how clearly they show, 0..1. */
+  more?: { rows: number; alpha: number };
 };
 export type Colors = { panel: string; off: string; on: string; alert: string; paper: string; edge: string };
 
+/** The most blank discs below the board. */
+const SPARE = COUNT;
 const SHADES = 12;
 const SPRITE = 96;
 const RADIUS = 0.43;
@@ -59,8 +63,8 @@ function sprite(color: Rgb, light: number, hole?: Rgb) {
 }
 
 export class Renderer {
-  /** Per disc: turn 0..1, face before, face after, lift in cells. */
-  readonly state = new Float32Array(COUNT * 4);
+  /** Per disc: turn 0..1, face before, face after, lift in cells. The spare ones stay 0: blank and at rest. */
+  readonly state = new Float32Array((COUNT + SPARE) * 4);
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private ratio = 1;
@@ -187,6 +191,11 @@ export class Renderer {
       ctx.drawImage(image, -SPRITE / 2, -SPRITE / 2);
     };
 
+    if (pose.more) {
+      ctx.globalAlpha = pose.more.alpha;
+      for (let i = COUNT; i < COUNT + Math.min(SPARE, pose.more.rows * to.cols); i += 1) one(i, false);
+      ctx.globalAlpha = 1;
+    }
     const loose: number[] = [];
     for (let i = 0; i < COUNT; i += 1) {
       if (fly > 0.02 || state[i * 4 + 3]! > 0.05 || state[i * 4]! < 1) {

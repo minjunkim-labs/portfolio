@@ -218,6 +218,7 @@ export function mountStage(parts: StageParts) {
         cell: small * (cell / small) ** t,
         // The section has the color of the board, so its edge would only be a line behind the words.
         rim: 1 - t,
+        more: { rows: Math.max(0, Math.ceil(height / cell) - ROWS), alpha: clamp(t * 4 - 3) },
         tiltX: swing * 0.3 + light.y * 0.03,
         tiltY: swing * 0.45 + light.x * 0.04,
       };

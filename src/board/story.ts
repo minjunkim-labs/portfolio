@@ -91,12 +91,14 @@ export const YEARS_ROWS = 28.5;
 export function drawYears(f: Frame, month: number, view: { left: number; small: boolean; down?: number }) {
   const { left, small, down = 0 } = view;
   const m = Math.min(MONTHS - 1, Math.max(0, Math.floor(month)));
+  // On a phone the board passes under the window. The year and the lines keep the same distance from its edge.
+  const edge = small ? Math.ceil(left) + 1 : 0;
   const year = START[0] + Math.floor((START[1] - 1 + m) / 12);
-  if (small) f.text(Math.round(left) + 1, 2, String(year), ON);
+  if (small) f.text(edge, 2, String(year), ON);
   else f.text(FIRST, 1 + down, String(year), ON, 2);
   const top = small ? 12 : 17 + down;
   spans.forEach(([from, to], lane) => {
-    for (let i = from; i <= Math.min(to, m); i += 1) f.rect(FIRST + i, top + lane * 3, 1, 2, i === m ? PAPER : ON);
+    for (let i = Math.max(from, edge - FIRST); i <= Math.min(to, m); i += 1) f.rect(FIRST + i, top + lane * 3, 1, 2, i === m ? PAPER : ON);
   });
   // The months to come, so that the end is in sight.
   for (let i = m + 1; i < MONTHS; i += 1) if (i % 3 === 0) f.set(FIRST + i, top, PAPER);

@@ -4,11 +4,11 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { dots } from "../src/board/dots.ts";
 import { BUILT, SERVED } from "../src/board/hash.ts";
-import { ALERT, COUNT, Frame, OFF, ON } from "../src/board/frame.ts";
+import { ALERT, COLS, COUNT, Frame, OFF, ON } from "../src/board/frame.ts";
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { answers, AnswerScene, AppScene, Checks, LANES, MapScene, QrScene, stationFor } from "../src/board/live.ts";
-import { FIRST, heroScenes, OfferScene, yearsScene } from "../src/board/story.ts";
+import { drawYears, FIRST, heroScenes, OfferScene, yearsScene } from "../src/board/story.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
 import { MAIN, works } from "../src/data/works.ts";
 
@@ -264,6 +264,15 @@ test("경력: 마지막 달에는 제품마다 한 줄이 있고, 첫 줄은 전
   yearsScene.draw(frame);
   for (const y of [23, 26, 29, 32]) assert.ok(Array.from({ length: 53 }, (_, i) => frame.get(FIRST + i, y)).some((face) => face !== OFF), String(y));
   for (let i = 0; i < 53; i += 1) assert.notEqual(frame.get(FIRST + i, 23), OFF);
+});
+
+test("경력: 휴대폰에서는 창 왼쪽 끝에 걸친 칸에 아무것도 켜지 않는다", () => {
+  for (const [month, left] of [[0, 0], [20, 13.4], [52, 34.9]]) {
+    const frame = new Frame();
+    drawYears(frame, month, { left, small: true });
+    const lit = Array.from(frame.data, (face, i) => (face === OFF ? COLS : i % COLS));
+    assert.ok(Math.min(...lit) >= left + 1, `${month}`);
+  }
 });
 
 test("작업: 메인 사례에는 장면이 있고, 나머지에는 목록에 쓸 그림이 있다", () => {
