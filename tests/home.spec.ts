@@ -482,7 +482,7 @@ test("이메일 주소는 눌러야 나오고, 마지막 보드에 그린 그림
 
   // The same picture tool from the keyboard: the first key shows the cursor, then arrows move and Space turns a disc.
   await mail.focus();
-  for (const key of [...Array(9).fill("ArrowDown"), "ArrowRight", "Space"]) await page.keyboard.press(key);
+  for (const key of [...Array(13).fill("ArrowDown"), "ArrowRight", "Space"]) await page.keyboard.press(key);
   expect(await copy()).not.toBe(before);
 });
 
