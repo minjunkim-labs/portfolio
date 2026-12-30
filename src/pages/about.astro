@@ -9,18 +9,18 @@ import Base from "../layouts/Base.astro";
 const habits = [
   {
     title: "OS가 업데이트되면 실제 기기에서 앱을 다시 점검합니다.",
-    body: "iOS 26.4가 나온 뒤 이 점검에서 앱이 스플래시에서 멈추는 것을 발견했습니다. 고친 버전을 긴급 심사로 제출해 8시간 만에 배포했습니다.",
-    link: { href: "/work/ios-26-4/", label: "직접 해 보기" },
+    body: "iOS 26.4가 나온 뒤 이 점검에서 앱이 스플래시에서 멈추는 것을 발견했습니다. 긴급 심사 제출 8시간 만에 고친 버전을 배포했습니다.",
+    link: { href: "/work/ios-26-4/", label: "멈춘 순간 재현해 보기" },
   },
   {
     title: "빌드 통과나 배포 완료 신호가 와도 실제 결과를 한 번 더 확인합니다.",
     body: "웹 프론트 배포는 공개 응답의 SHA-256이 빌드 결과물과 같을 때만 성공으로 판정하도록 재설계했습니다.",
-    link: { href: "/work/web-deploy/", label: "직접 해 보기" },
+    link: { href: "/work/web-deploy/", label: "파일을 바꿔 판정해 보기" },
   },
   {
     title: "제가 한 일과 에이전트·동료가 한 일을 나눠 적습니다.",
     body: "Android SDK 테스트가 2,400세션 중 15건 간헐적으로 실패했습니다. 원인(제품 코드의 실행 순서 경합)은 에이전트가 찾아 고쳤고, 저는 같은 2,400세션 반복에서 실패가 0건임을 확인했습니다.",
-    link: { href: "/work/sdk-flaky/", label: "직접 해 보기" },
+    link: { href: "/work/sdk-flaky/", label: "2,400번의 결과 보기" },
   },
   {
     title: "결정과 근거는 문서로 남깁니다.",
@@ -85,7 +85,7 @@ const skills = [
 <Base title="경력과 소개 · 김민준" description="엔지니어 김민준의 일하는 방식, 경력, 개인 프로젝트, 사용 기술입니다.">
   <main id="main" class="wrap">
     <header class="top">
-      <h1>앱에서 시작해, 앱이 돌아가게 하는 일까지 합니다</h1>
+      <h1>앱을 만들고 서버와 배포도 다룹니다</h1>
       <p>
         주로 iOS 앱을 개발하고 심사·출시·운영까지 맡았습니다. React Native 앱도 함께 만들었습니다(경력 4년 4개월).
         2026년 6~10월에는 사내 고객 문의 답변 서버를 운영에 연결하고, B2B 데이터 수집 SDK와 인증 서버를 설계하고, 사내 CI/CD를 맡았습니다.
@@ -148,7 +148,7 @@ const skills = [
       <p>세종대학교 데이터사이언스학과 학사, 2018.03 – 2022.02. 소프트웨어융합대학 수석 졸업, 학점 4.42/4.5</p>
     </section>
 
-    <p class="next"><a class="button" href="/#contact">연락하기</a> <a class="button quiet" href="/#work">사례 만져 보기</a></p>
+    <p class="next"><a class="button" href="/#contact">연락하기</a> <a class="button quiet" href="/#work">사례 보기</a></p>
   </main>
 </Base>
 

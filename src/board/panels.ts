@@ -172,9 +172,9 @@ function app(): Panel {
   const scene = new AppScene();
   const texts: Record<Chapter, () => string> = {
     mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 함께 있습니다. 홈에서 뒤로 가기를 밀면 화면이 멈추던 문제는, 돌아갈 화면이 있을 때만 허용하게 고쳤습니다.",
-    versions: () => (scene.shipped < VERSIONS ? `${Math.max(1, scene.shipped)}번째 버전까지 왔습니다.` : `2022년 6월부터 팀에서 iOS ${VERSIONS}개 버전을 출시했습니다. 심사 제출은 대부분 제가 했습니다.`),
-    update: () => "새 iOS가 나온 뒤 실기기로 점검하다, 앱이 시작 화면에서 멈추는 것을 발견했습니다. 고친 버전을 긴급 심사에 제출해 8시간 만에 배포했습니다.",
-    image: () => "테스트 중에 공지 이미지 한 장이 계산상 653MB로 풀려, 앱이 종료되는 것을 발견했습니다. 화면에 맞게 줄여 풀게 고쳐, 계산상 약 3MB가 됐습니다.",
+    versions: () => (scene.shipped < VERSIONS ? `${scene.shipped}번째 버전을 출시했습니다.` : `2022년 6월부터 팀에서 iOS ${VERSIONS}개 버전을 출시했습니다. 심사 제출은 대부분 제가 했습니다.`),
+    update: () => "새 iOS가 나온 뒤 실기기로 점검하다가 앱이 시작 화면에서 멈추는 것을 발견했습니다. 고친 버전을 긴급 심사에 제출해 8시간 만에 배포했습니다.",
+    image: () => "테스트 중에 공지 이미지 한 장이 계산상 653MB로 풀려, 앱이 종료되는 것을 발견했습니다. 화면 크기에 맞춰 줄여서 풀게 고쳤고, 계산상 약 3MB가 됐습니다.",
   };
   return {
     scene,

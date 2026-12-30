@@ -276,7 +276,7 @@ test("경력: 휴대폰에서는 창 왼쪽 끝에 걸친 칸에 아무것도 �
 });
 
 test("작업: 메인 사례에는 장면이 있고, 나머지에는 목록에 쓸 그림이 있다", () => {
-  for (const id of MAIN) assert.ok(works.find((w) => w.id === id)?.scene, id);
+  for (const id of MAIN) assert.ok(works.find((w) => w.id === id && w.home)?.scene, id);
   for (const work of works) if (!MAIN.includes(work.id)) assert.ok(dots[work.id], work.id);
   for (const id of LISTED) assert.ok(works.some((w) => w.id === id) && !MAIN.includes(id), id);
 });

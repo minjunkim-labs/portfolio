@@ -310,7 +310,8 @@ export class AppScene implements Scene {
     return this.clock < 3.6;
   }
   get shipped() {
-    return Math.min(VERSIONS, Math.round((this.clock / 2.6) * VERSIONS));
+    // From the first one on: the board and the text begin with the same number.
+    return Math.min(VERSIONS, Math.max(1, Math.round((this.clock / 2.6) * VERSIONS)));
   }
   draw(f: Frame) {
     if (this.chapter === "update") return this.splash.draw(f);

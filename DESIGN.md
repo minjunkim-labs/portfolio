@@ -96,6 +96,12 @@
   pyftsubset PretendardVariable.woff2 --text-file=chars.txt --flavor=woff2 --name-IDs=0,13,14 --output-file=public/fonts/minjun-sans.woff2
   ```
 
+## 글
+
+- 서술어까지 갖춘 문장으로 적는다. 쉼표로 끊은 구호, 「A가 아니라 B」 꼴의 대비, 같은 꼴의 문장을 거듭 쓰지 않는다. 첫 화면의 다짐 문장만 예외다.
+- 「직접」은 동료나 AI 코딩 에이전트가 한 일과 가를 때만 쓴다.
+- 수에는 측정 조건을 붙이고, 계산한 값은 계산값이라고 적는다.
+
 ## 모양
 
 | 이름 | 값 | 쓰는 곳 |

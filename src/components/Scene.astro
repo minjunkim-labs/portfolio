@@ -9,13 +9,13 @@ interface Props {
   id: string;
 }
 const work = works.find((w) => w.id === Astro.props.id)!;
-const scene = work.scene!;
+const { home, scene } = { home: work.home!, scene: work.scene! };
 ---
 
 <article class="scene" id={work.id} data-block aria-labelledby={`${work.id}-title`}>
-  <h2 id={`${work.id}-title`}>{scene.title}</h2>
+  <h2 id={`${work.id}-title`}>{home.title}</h2>
   <p class="where">{work.context}</p>
-  <p class="lead">{scene.lead}</p>
+  <p class="lead">{home.lead}</p>
   <Still scene={stills[work.id]!} />
   <Controls id={work.id} />
   <p class="note">{scene.key && <><strong>보드 보는 법.</strong> {scene.key} </>}{scene.note}</p>
@@ -28,7 +28,7 @@ const scene = work.scene!;
     )}
     <div>
       <p class="role"><strong>맡은 일.</strong> {work.role}</p>
-      {scene.fact && <p class="role"><strong>시험 결과.</strong> {scene.fact}</p>}
+      {home.fact && <p class="role"><strong>시험 결과.</strong> {home.fact}</p>}
       <p><a class="more" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
     </div>
   </div>
