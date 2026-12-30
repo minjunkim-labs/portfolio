@@ -29,7 +29,7 @@ test("404는 noindex이고 canonical·공유 카드가 없다", async ({ page })
 test("따로 놓인 링크와 버튼의 누르는 영역이 44px 이상이다", async ({ page }) => {
   for (const [path, count] of [["/", 25], ["/about/", 8], ["/writing/", 8], ["/work/ios-26-4/", 6], ["/none", 5]] as const) {
     await page.goto(path);
-    const targets = await page.locator(".site-nav a, .button:visible, .choice label:visible, .range input, .file input, .more, .list-links a, .out, .next a, #rail a:visible, .offer a, h2 > a, h3 > a").all();
+    const targets = await page.locator(".site-nav a, .button:visible, .choice label:visible, .range input:visible, .file input:visible, #guest input, .more, .list-links a, .out, .next a, #rail a:visible, .offer a, h2 > a, h3 > a").all();
     expect(targets.length, path).toBeGreaterThanOrEqual(count);
     for (const target of targets) {
       const box = await target.boundingBox();
@@ -376,17 +376,18 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
   const middle = () => page.evaluate(() => {
     const [canvas, slot] = [document.querySelector<HTMLCanvasElement>("#board")!, document.querySelector("#slot")!.getBoundingClientRect()];
     const ratio = canvas.width / canvas.clientWidth;
-    // The map of the case before is a large white area on the left half. The card there is not white.
+    // The map of the case before has many more white discs on the left half than the finished card.
     const { data } = canvas.getContext("2d")!.getImageData(slot.left * ratio, slot.top * ratio, (slot.width / 2) * ratio, slot.height * ratio);
     let white = 0;
     for (let i = 0; i < data.length; i += 4) if (data[i]! > 200 && data[i + 1]! > 200) white += 1;
     return white / (data.length / 4);
   });
-  expect(await middle(), "before the scroll").toBeLessThan(0.02);
+  const card = await middle();
+  expect(card, "before the scroll").toBeLessThan(0.04);
   for (let i = 0; i < 6; i += 1) {
     await page.mouse.wheel(0, 50);
     await page.waitForTimeout(500);
-    expect(await middle(), `step ${i}`).toBeLessThan(0.02);
+    expect(Math.abs((await middle()) - card), `step ${i}`).toBeLessThan(0.008);
   }
 });
 
