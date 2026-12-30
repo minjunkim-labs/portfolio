@@ -115,7 +115,7 @@ const envelope = (f: Frame, x: number, y: number, w: number, h: number, flap: -1
 };
 /** Where the letter lies: beside the words on a wide board, above them on a tall one. */
 const place = (f: Frame) => (f.cols < COLS ? { x: 7, y: 10 } : { x: 32, y: 9 });
-export const mailCentre = (cols: number) => (cols < COLS ? { x: 20, y: 18 } : { x: 45, y: 17 });
+export const mailCentre = (cols: number) => (cols < COLS ? { x: 20, y: 13 } : { x: 45, y: 17 });
 export const mailScene: Scene = still((f) => {
   const { x, y } = place(f);
   envelope(f, x, y, 26, 17, 1);

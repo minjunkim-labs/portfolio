@@ -59,7 +59,7 @@ desk.onCalm(() => {
   const career = marks.find(({ link }) => link.hash === "#career")!;
   const begin = () => {
     career.target = $(stage ? "#years" : "#career");
-    career.link.hash = career.target.id;
+    career.link.setAttribute("href", `#${career.target.id}`);
   };
   begin();
   toStill.push(begin);

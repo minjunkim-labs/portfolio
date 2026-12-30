@@ -101,7 +101,7 @@ export const works: Work[] = [
     title: "4년 넘게 개발하고 출시한 데이터 지갑 앱, MyD",
     context: "MyD, iOS, 2022.06 – 2026.10",
     background:
-      "MyD는 데이터를 기업에 제공하고 포인트를 받는 앱입니다. Swift 앱에 Flutter·React Native 모듈이 섞인 구조이고, 저는 iOS 기능 개발, 데이터·인증 연동, 심사·배포, 운영을 맡았습니다.",
+      "MyD는 데이터를 기업에 제공하고 포인트를 받는 앱입니다. Swift 앱에 Flutter·React Native 모듈이 섞인 구조입니다.",
     summary: "4년 4개월 동안 iOS 기능 개발, 데이터·인증 연동, 심사·배포, 운영을 맡음",
     role: "iOS 기능 개발, 데이터·인증 연동, 심사·배포, 운영을 맡았습니다. 공지 이미지 문제의 원인은 AI 코딩 에이전트가 찾았고, 발견과 수정 코드 작성은 제가 했습니다.",
     scene: {

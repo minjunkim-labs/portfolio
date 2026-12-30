@@ -303,7 +303,10 @@ const stops = [["tbn-app", "라디오 앱"], ["qr-session", "신분증"], ["cs-a
   }
   @media (max-width: 47.99rem) {
     #rail a:not([href="#contact"]) { padding-inline: 0; }
-    #rail a:not([href="#contact"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #rail a:not([href="#contact"], [aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  @media (max-width: 23.99rem) {
+    #rail a[aria-current]:not([href="#contact"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
 
   /* Reading part. */
