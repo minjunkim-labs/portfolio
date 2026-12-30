@@ -191,6 +191,13 @@ test("보드에서 장면의 조작이 결과 글로 이어진다", async ({ pag
   await expect(page.locator("html")).toHaveClass(/live/);
   await expect(page.locator("#board")).toBeVisible();
   await tryMainScenes(page);
+  expect(errors).toEqual([]);
+});
+
+test("작업 페이지의 보드에서도 조작이 결과 글로 이어진다", async ({ page }) => {
+  test.slow();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
   await tryOtherScenes(page, true);
   expect(errors).toEqual([]);
 });
@@ -376,7 +383,7 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
     const over = (gap: number) => page.evaluate((gap) => scrollBy(0, document.querySelector("#myd-app .controls")!.getBoundingClientRect().bottom - innerHeight + gap), gap);
     await over(200);
     await page.waitForTimeout(200);
-    for (const gap of [150, 100, 50, 10]) {
+    for (const gap of [60, 10, -60, -200]) {
       await over(gap);
       await page.waitForTimeout(150);
       await expect(rail, `${width} ${gap}`).toHaveClass(/tucked/);
