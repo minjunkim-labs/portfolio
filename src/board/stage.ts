@@ -10,10 +10,11 @@ const GRID: Layout = { cols: COLS, rows: ROWS };
 const TALL: Layout = { cols: 40, rows: 60 };
 /** The words of the menu end about here, in pixels from the top (Base.astro). */
 const MENU = 58;
-/** A scene starts to come up when its top is this far down the window, and is complete this much further. In window heights. */
+/** A scene starts to come up when its top is this far down the window, and is complete this much further. In window heights.
+    Below a pinned board it is complete sooner, where a jump to it stops. */
 const COMING = 0.74;
 const TAKES = 0.44;
-/** A press on a case that is not on the board brings it up. It stays until the page scrolls this far, in window heights. */
+/** A press on a case that is not on the board brings it up. It stays until the scroll has come to it, or gone this far, in window heights. */
 const HOLD = 0.25;
 /** The rings of the last screen end this many discs from the letter, before they reach the words. */
 const RING = 22;
@@ -99,7 +100,7 @@ export function mountStage(parts: StageParts) {
   let [width, height, ratio] = [0, 0, sharp];
   let heroLayout = GRID;
   /** How far down the window a jump to a case stops, in pixels: below the pinned board, or 0 where the board is beside the words. */
-  let stop = 0;
+  let jumpTop = 0;
   /** The case that a press brought up, or -1, and where the page was then. */
   let held = -1;
   let heldAt = 0;
@@ -140,9 +141,16 @@ export function mountStage(parts: StageParts) {
     if (layout !== heroLayout) paint.fill(0);
     heroLayout = layout;
     over = Math.max(0, -Number.parseFloat(getComputedStyle(parts.face.parentElement!).top) || 0);
-    stop = Number.parseFloat(getComputedStyle(blocks[1]!).scrollMarginTop) || 0;
+    jumpTop = Number.parseFloat(getComputedStyle(blocks[1]!).scrollMarginTop) || 0;
+    sizeLetter(mail.getBoundingClientRect().height);
     renderer.resize(width, height, ratio);
   };
+  /** How large a disc of the last board is, and which letter fits on it. */
+  function sizeLetter(high: number) {
+    const cover = Math.max(width / heroLayout.cols, high / heroLayout.rows) * 1.02;
+    letterSize = heroLayout === GRID ? "wide" : cover * LETTER_COLS > width * 0.92 ? "small" : "tall";
+    return cover;
+  }
 
   const wake = () => {
     if (!queued && !stopped) queued = requestAnimationFrame(tick);
@@ -224,8 +232,7 @@ export function mountStage(parts: StageParts) {
       };
     }
     if (mailBox.top > height || mailBox.bottom < 0) return null;
-    const cover = Math.max(width / heroLayout.cols, mailBox.height / heroLayout.rows) * 1.02;
-    letterSize = heroLayout === GRID ? "wide" : cover * LETTER_COLS > width * 0.92 ? "small" : "tall";
+    const cover = sizeLetter(mailBox.height);
     return {
       ...flat,
       zone: "mail" as const,
@@ -286,18 +293,22 @@ export function mountStage(parts: StageParts) {
       if (!inYears) blocks.forEach((block, i) => {
         if (i === 0) return;
         // Complete at the latest where a jump to the case stops, or two pictures would stand mixed.
-        const ends = Math.max(height * (COMING - TAKES), stop + 8);
+        const ends = Math.max(height * (COMING - TAKES), jumpTop + 8);
         const comes = Math.max(height * COMING, ends + height * 0.3);
         const p = clamp((comes - block.getBoundingClientRect().top) / (comes - ends));
         if (p > 0) [index, part] = [i, p];
       });
-      const swing = inYears || held >= 0 ? 0 : Math.sin(part * Math.PI) * (index > 0 ? 1 : 0);
+      // The scroll takes over again only between two changes, or the board would turn back to a mixed picture.
+      if (held >= 0) {
+        const box = blocks[held + 1]!.getBoundingClientRect();
+        const arrived = part === 1 && (index === held + 1 || Math.abs(scrollY - heldAt) > height * HOLD);
+        if (arrived || at.zone !== "stage" || box.bottom < 0 || box.top > height) held = -1;
+        else [index, part] = [held + 1, 1];
+      }
+      const swing = inYears ? 0 : Math.sin(part * Math.PI) * (index > 0 ? 1 : 0);
       at.tiltY += swing * 0.34 * (index % 2 ? 1 : -1);
       at.tiltX += swing * 0.16;
-      let showing = index > 0 && part > 0.55 ? index - 1 : index - 2;
-      // The scroll takes over again when it comes to the pressed case itself, or leaves it.
-      if (held === showing || at.zone !== "stage" || Math.abs(scrollY - heldAt) > height * HOLD) held = -1;
-      if (held >= 0) [index, part, showing] = [held + 1, 1, held];
+      const showing = index > 0 && part > 0.55 ? index - 1 : index - 2;
       if (showing !== active && !(showing >= scenes.length && active < 0)) {
         active = showing < scenes.length ? showing : -1;
         if (active >= 0) {

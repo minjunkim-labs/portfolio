@@ -199,6 +199,21 @@ test("앞 사례가 아직 보드에 있을 때 누르면 그 사례가 올라�
   await qr.locator("[data-act=scan]").dispatchEvent("click");
   await expect(qr.locator("output")).toContainText("신분 확인은 정상으로 끝났습니다", { timeout: 10_000 });
   expect(await page.evaluate(() => scrollY)).toBe(at);
+  // Scrolling on to the case leaves its picture alone. It must not turn back on the way.
+  const middle = () => page.evaluate(() => {
+    const [canvas, slot] = [document.querySelector<HTMLCanvasElement>("#board")!, document.querySelector("#slot")!.getBoundingClientRect()];
+    const ratio = canvas.width / canvas.clientWidth;
+    // The map of the case before is a large white area on the left half. The QR there is not white.
+    const { data } = canvas.getContext("2d")!.getImageData(slot.left * ratio, slot.top * ratio, (slot.width / 2) * ratio, slot.height * ratio);
+    let white = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i]! > 200 && data[i + 1]! > 200) white += 1;
+    return white / (data.length / 4);
+  });
+  for (let i = 0; i < 6; i += 1) {
+    await page.mouse.wheel(0, 50);
+    await page.waitForTimeout(500);
+    expect(await middle(), `step ${i}`).toBeLessThan(0.02);
+  }
 });
 
 test("연락 화면에서 봉투가 글 뒤로 지나가지 않는다", async ({ page }) => {

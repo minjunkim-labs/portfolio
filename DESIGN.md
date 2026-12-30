@@ -48,7 +48,7 @@
 | `--on-board` | #f3f7f6 | #f3f7f6 | 보드 위의 글 |
 | `--board-muted` | #a9bcbf | #a9bcbf | 보드 위의 보조 글 |
 | `--disc-off` | #232d30 | #1b2427 | 꺼진 디스크 |
-| `--brand` | #85ced1 | #85ced1 | 켜진 디스크, 파비콘 |
+| `--brand` | #85ced1 | #85ced1 | 켜진 디스크, 파비콘, 첫 화면에서 가리킨 줄의 글 |
 | `--disc-alert` | #ff6b45 | #ff6b45 | 실패를 뜻하는 디스크. 글자에 쓰지 않는다. 연락 보드에서만 키보드가 고른 자리도 이 색이다 |
 | `--disc-paper` | #f3f7f6 | #f3f7f6 | 판단 전이거나 사람이 만든 디스크 |
 
@@ -72,7 +72,8 @@
 | `--board-muted` | `--board` | 4.5 |
 | `--line` | `--paper` | 3 |
 | `--board-muted` | `--disc-off` | 4.5 |
-| `--brand` | `--disc-off` | 3 |
+| `--brand` | `--disc-off` | 4.5 |
+| `--brand` | `--board` | 4.5 |
 | `--disc-alert` | `--disc-off` | 3 |
 
 ## 글자

@@ -141,7 +141,7 @@ function reply(): Panel {
       if (!scene.over) return "문의에 맞는 근거를 FAQ에서 찾는 중입니다.";
       const { question, answered } = scene;
       if (answered && question === "unknown") return "FAQ에 거의 없는 내용인데도 답이 나갑니다. 기준이 너무 낮습니다.";
-      if (answered) return "충분한 근거가 있습니다. 찾은 FAQ로 답합니다.";
+      if (answered) return "근거 점수가 기준을 넘었습니다. 찾은 FAQ로 답합니다.";
       if (question === "known") return "FAQ에 답이 있는데도 사람에게 넘깁니다. 기준이 너무 높습니다.";
       return "근거가 기준에 못 미칩니다. 답하지 않고 운영자에게 넘깁니다.";
     },

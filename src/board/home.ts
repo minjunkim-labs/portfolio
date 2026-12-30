@@ -43,14 +43,20 @@ desk.use(stage);
 const toStill: (() => void)[] = [];
 desk.onCalm(() => {
   // The page gets shorter without the board. What the visitor was reading stays in the window.
-  const reading = [$("#hero"), ...blocks, $("#years"), $("#career"), $("#contact")].filter((e) => e.getBoundingClientRect().top < innerHeight * 0.5).at(-1)!;
+  const reading = [...document.querySelectorAll<HTMLElement>("#hero, [data-block], #years, #career, .career li, .others li, #contact")].filter((e) => e.getBoundingClientRect().top < innerHeight * 0.5).at(-1)!;
+  const { top } = reading.getBoundingClientRect();
   stage?.stop();
   stage = null;
   root.classList.remove("live");
   $("#draw-tools").hidden = true;
   desk.use(null);
   for (const run of toStill) run();
-  if (reading.id !== "hero") (reading.id === "years" ? $("#career") : reading).scrollIntoView();
+  if (reading.id === "years") $("#career").scrollIntoView();
+  else if (reading.id !== "hero") {
+    // At most its lower half is above the window: without the board it may be shorter than before.
+    const now = reading.getBoundingClientRect();
+    scrollBy({ top: now.top - Math.max(top, -now.height / 2), behavior: "instant" });
+  }
 });
 
 // On the first screen a line about a product turns the board to its picture.

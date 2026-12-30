@@ -113,6 +113,8 @@ export class Checks {
     const lanes = this.links === "one" ? 1 : LANES;
     const lane = Array.from({ length: lanes }, (_, n) => n).find((n) => !this.all.some((c) => c.lane === n && c.state === "running"));
     if (lane === undefined) return false;
+    // With none under way a new round begins, and the last change of the QR is history.
+    if (!this.running) for (const c of this.all) c.renewed = false;
     this.all = this.all.filter((c) => c.lane !== lane);
     this.all.push({ id: (this.count += 1), lane, progress: 0, state: "running", renewed: false });
     return true;

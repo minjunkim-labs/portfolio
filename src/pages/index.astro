@@ -147,7 +147,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
         </div>
       </div>
       <div class="wrap site-check" id="check-site" hidden>
-        <p>이 사이트도 직접 확인해 보세요. 받은 파일이 배포한 파일과 같은지 지금 비교합니다.</p>
+        <p>이 사이트도 직접 확인해 보세요. 받은 파일이 빌드한 파일과 같은지 지금 비교합니다.</p>
         <button type="button" class="button quiet">이 페이지 검사하기</button>
         <p class="site" data-site aria-live="polite"></p>
       </div>
@@ -245,7 +245,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .mine > div { display: grid; gap: 0.4rem; align-content: start; }
   /* The released app beside what I did in it. */
   .product { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 1.4rem; max-width: var(--measure); }
-  .product img { display: block; width: 100%; height: auto; border: 2px solid var(--text); border-radius: var(--radius-board); }
+  .product img { display: block; width: 100%; height: auto; border: 2px solid var(--text); border-radius: var(--radius-shot); }
   .product figcaption { margin-top: 0.35rem; font-size: var(--fs-small); line-height: 1.4; color: var(--muted); }
   .more { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 640; }
   .live .scene .still { display: none; }
@@ -324,7 +324,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #years .words > div { max-width: none; }
   }
   @media (max-width: 61.99rem) {
-    #rail.on.tucked:not(:focus-within) { transform: translate(-50%, 150%); }
+    #rail.on.tucked:not(:has(:focus-visible)) { transform: translate(-50%, 150%); }
   }
   /* Beside the words of the cases, not on them. */
   @media (min-width: 62rem) {
@@ -386,5 +386,6 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .site-check { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: center; padding-bottom: 1.2rem; font-size: var(--fs-small); }
   .site-check[hidden] { display: none; }
   .site-check .site:nth-child(n) { display: block; flex-basis: 100%; min-height: 1.7em; }
+  @media (max-width: 61.99rem) { .site-check .site:nth-child(n) { min-height: 3.4em; } }
   .colophon { padding-bottom: 2.6rem; font-size: var(--fs-small); color: var(--board-muted); }
 </style>
