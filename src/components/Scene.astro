@@ -28,6 +28,7 @@ const scene = work.scene!;
     )}
     <div>
       <p class="role"><strong>맡은 일.</strong> {work.role}</p>
+      {scene.fact && <p class="role"><strong>시험 결과.</strong> {scene.fact}</p>}
       <p><a class="more" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
     </div>
   </div>
