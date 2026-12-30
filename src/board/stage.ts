@@ -14,6 +14,8 @@ const MENU = 58;
     Below a pinned board it is complete sooner, where a jump to it stops. */
 const COMING = 0.74;
 const TAKES = 0.44;
+/** How much sooner a change is over where the board is pinned above the words, in window heights. */
+const EARLY = 0.15;
 /** A press on a case that is not on the board brings it up. It stays until the scroll has come to it, or gone this far, in window heights. */
 const HOLD = 0.25;
 /** The rings of the last screen end this many discs from the letter, before they reach the words. */
@@ -302,7 +304,9 @@ export function mountStage(parts: StageParts) {
         // Complete at the latest where a jump to the case, or to the whole section, stops, or two pictures would stand mixed.
         const { top } = block.getBoundingClientRect();
         const section = i === 1 ? top - blocks[0]!.closest("section")!.getBoundingClientRect().top : 0;
-        const ends = Math.max(height * (COMING - TAKES), jumpTop + 8, section + 8);
+        // Below a pinned board the next case is in full view well before its heading gets that far, so the change is over sooner.
+        const early = jumpTop && i > 1 ? height * EARLY : 0;
+        const ends = Math.max(height * (COMING - TAKES), jumpTop + 8 + early, section + 8);
         const comes = Math.max(height * COMING, ends + height * (i === 1 ? 0.15 : 0.3));
         const p = clamp((comes - top) / (comes - ends));
         if (p > 0) [index, part] = [i, p];

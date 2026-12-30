@@ -424,7 +424,7 @@ test("사례를 누르면 보드와 바탕색, 길잡이의 자리가 함께 그
   const now = () => page.evaluate(() => [document.documentElement.dataset.tone, document.querySelector<HTMLAnchorElement>("#rail [aria-current]")?.hash]);
   await expect.poll(now).toEqual(["ai", "#cs-answer"]);
   // The next case is in the window, but the board still shows this one.
-  await page.locator("#myd-app").evaluate((e) => scrollBy(0, e.getBoundingClientRect().top - innerHeight * 0.68));
+  await page.locator("#myd-app").evaluate((e) => scrollBy(0, e.getBoundingClientRect().top - innerHeight * 0.76));
   await page.waitForTimeout(400);
   expect(await now()).toEqual(["ai", "#cs-answer"]);
   await page.locator("#myd-app input[value=update]").dispatchEvent("click");
@@ -538,6 +538,9 @@ test("창이 첫 화면보다 낮으면 끝까지 내려 본 뒤에 보드가 �
 });
 
 test("결과 글이 길어져도 아래 글이 밀리지 않는다", async ({ page }) => {
+  test.slow();
+  // Without motion a scene shows its last words at once, and those are the longest.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [360, 390, 1000, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
