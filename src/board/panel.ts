@@ -24,8 +24,6 @@ export type Panel = {
   come?(): void;
   /** True when it goes on by itself, so that nobody runs it to its end. */
   leave?(): boolean;
-  /** Whether there is a moving board at all. */
-  moves?(on: boolean): void;
   /** What a hand can take on the board. */
   grip?: Grip;
   /** A disc of the board was pressed. */

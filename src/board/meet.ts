@@ -14,7 +14,17 @@ export function meet(links: Links, on: { news(message: ToBoard): void; lost(read
   let [ready, over] = [false, false];
   let unseen = 0;
   let renewal = 0;
-  const say = (message: FromBoard) => ws.readyState === WebSocket.OPEN && ws.send(JSON.stringify(message));
+  let patience = 0;
+  /** A code was asked for. A connection that is half dead never answers, and nothing else would tell. */
+  const wait = () => {
+    clearTimeout(patience);
+    patience = window.setTimeout(lost, PATIENCE);
+  };
+  const say = (message: FromBoard) => {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify(message));
+    if (message.t === "next") wait();
+  };
   const stop = () => {
     over = true;
     clearTimeout(renewal);
@@ -26,7 +36,7 @@ export function meet(links: Links, on: { news(message: ToBoard): void; lost(read
     stop();
     on.lost(ready);
   };
-  const patience = window.setTimeout(lost, PATIENCE);
+  wait();
   const renewLater = () => {
     clearTimeout(renewal);
     renewal = window.setTimeout(() => ((unseen += 1) > UNSEEN ? lost() : say({ t: "next" })), QR_LASTS * 1000);

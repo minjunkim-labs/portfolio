@@ -1,6 +1,6 @@
 // The visitor's own pass: a QR that a phone can scan, the field for a name, and a check that goes on, or not, when the QR changes.
 import { ALERT, Frame, OFF, ON, PAPER, type Face } from "./frame.ts";
-import type { Label } from "./labels.ts";
+import { reach, type Label } from "./labels.ts";
 import { survives, type Links } from "./link.ts";
 import { blank, PAD_COLS, PAD_ROWS, type Bits } from "./pad.ts";
 import type { Scene } from "./scenes.ts";
@@ -31,6 +31,9 @@ export class PassScene implements Scene {
   here = false;
   links: Links = "each";
   name: Bits = blank();
+  /** Touch is the main way to press this screen. A finger draws only once it has pressed the board, or it could not scroll past it. */
+  finger = false;
+  armed = false;
   /** The dark modules of the QR code. */
   code: boolean[][] | null = null;
   /** Counts the QR codes, so that the small one of the picture changes with them. */
@@ -93,13 +96,13 @@ export class PassScene implements Scene {
   labels(): Label[] {
     switch (this.phase) {
       case "idle":
-        return [{ x: 30, y: 20.5, text: this.here ? "눌러서 이름 쓰기" : "QR 띄우기" }];
+        return [{ x: 30, y: 20.5, text: !reach.hands ? "신분증" : this.here ? "눌러서 이름 쓰기" : "QR 띄우기" }];
       case "opening":
         return [];
       case "qr":
         return [{ x: 49.5, y: 4, text: "휴대폰으로 찍기" }];
       case "write":
-        return [{ x: 30, y: 5.5, text: this.here ? "여기에 이름을 쓰세요" : "휴대폰과 연결됨" }];
+        return [{ x: 30, y: 5.5, text: !this.here ? "휴대폰과 연결됨" : !reach.hands ? "신분증" : this.finger && !this.armed ? "눌러서 이름 쓰기" : "여기에 이름을 쓰세요" }];
       case "check":
         return [{ x: 30, y: 5.5, text: this.changed ? "QR이 바뀜" : "확인하는 중" }];
       case "done":

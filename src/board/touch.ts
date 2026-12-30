@@ -10,7 +10,8 @@ export type Grip = {
 
 /** `at` turns a place in the window into discs, or null while the board shows something else. */
 export function wireTouch(el: HTMLElement, at: (clientX: number, clientY: number) => Point | null, grip: () => Grip | undefined, press: (x: number, y: number) => void) {
-  let held: number | null = null;
+  /** The finger that holds something, and what it took. The board may show another scene before it lets go. */
+  let held: { id: number; by: Grip } | null = null;
   let dragged = false;
   const free = (e: PointerEvent, x: number, y: number) => !!grip()?.grabs(x, y, e.pointerType === "touch");
   // Only here can the page be kept from scrolling, and only when the finger is on something that can be taken.
@@ -22,11 +23,12 @@ export function wireTouch(el: HTMLElement, at: (clientX: number, clientY: number
   el.addEventListener("pointerdown", (e) => {
     dragged = false;
     const p = e.isPrimary && e.button === 0 && at(e.clientX, e.clientY);
-    if (!p || !free(e, p.x, p.y)) return;
-    [held, dragged] = [e.pointerId, true];
+    const by = grip();
+    if (!p || !by || !free(e, p.x, p.y)) return;
+    [held, dragged] = [{ id: e.pointerId, by }, true];
     el.setPointerCapture(e.pointerId);
     el.classList.add("holding");
-    grip()!.drag(p.x, p.y, true);
+    by.drag(p.x, p.y, true);
   });
   el.addEventListener("pointermove", (e) => {
     if (held === null) {
@@ -34,19 +36,20 @@ export function wireTouch(el: HTMLElement, at: (clientX: number, clientY: number
       el.classList.toggle("grab", !!p && free(e, p.x, p.y));
       return;
     }
-    if (e.pointerId !== held) return;
+    if (e.pointerId !== held.id) return;
     // A fast stroke has more places than frames.
     const all = e.getCoalescedEvents?.() ?? [];
     for (const one of all.length ? all : [e]) {
       const p = at(one.clientX, one.clientY);
-      if (p) grip()?.drag(p.x, p.y, false);
+      if (p) held.by.drag(p.x, p.y, false);
     }
   });
   const drop = (e: PointerEvent) => {
-    if (e.pointerId !== held) return;
+    if (e.pointerId !== held?.id) return;
+    const { by } = held;
     held = null;
     el.classList.remove("holding");
-    grip()?.release?.();
+    by.release?.();
   };
   el.addEventListener("pointerup", drop);
   el.addEventListener("pointercancel", drop);

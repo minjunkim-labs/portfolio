@@ -3,18 +3,21 @@ import { pack, textBits, unpack } from "./pad.ts";
 
 /** Where the name of the visitor stays until the tab is closed. Only this browser has it. */
 const NAME = "visitor-name";
+/** For a browser that keeps nothing: the name then lives as long as the page. */
+let spoken: Uint8Array | null = null;
 export const visitor = () => {
   try {
-    return unpack(sessionStorage.getItem(NAME));
+    return unpack(sessionStorage.getItem(NAME)) ?? spoken;
   } catch {
-    return null;
+    return spoken;
   }
 };
 export const remember = (name: Uint8Array) => {
+  spoken = null;
   try {
     sessionStorage.setItem(NAME, pack(name));
   } catch {
-    // A browser that keeps nothing. The name then lives as long as the page.
+    spoken = name.slice();
   }
   dispatchEvent(new Event("visitor"));
 };

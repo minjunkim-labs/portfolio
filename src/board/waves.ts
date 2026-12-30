@@ -24,18 +24,22 @@ export class Waves {
   /** Pushes the surface down around a place, in discs. */
   push(x: number, y: number, force: number, radius: number) {
     const reach = Math.ceil(radius * 2);
+    let felt = 0;
     for (let r = Math.max(0, Math.floor(y) - reach); r <= Math.min(this.rows - 1, y + reach); r += 1) {
       for (let c = Math.max(0, Math.floor(x) - reach); c <= Math.min(this.cols - 1, x + reach); c += 1) {
-        this.speed[r * this.cols + c]! -= force * Math.exp(-((c + 0.5 - x) ** 2 + (r + 0.5 - y) ** 2) / radius ** 2);
+        const share = force * Math.exp(-((c + 0.5 - x) ** 2 + (r + 0.5 - y) ** 2) / radius ** 2);
+        this.speed[r * this.cols + c]! -= share;
+        felt = Math.max(felt, share);
       }
     }
-    this.still = false;
+    // A hand beside the board, or one that rests, wakes nothing.
+    if (felt > 0.001) this.still = false;
   }
   step(seconds: number) {
     if (this.still) return;
     const { cols, rows, height, speed } = this;
     const keep = KEEPS ** (1 / STEPS);
-    let most = 0;
+    let most = Infinity;
     for (this.rest += seconds; this.rest >= 1 / STEPS; this.rest -= 1 / STEPS) {
       for (let r = 0, i = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1, i += 1) {
         const here = height[i]!;
@@ -48,7 +52,7 @@ export class Waves {
         most = Math.max(most, Math.abs(height[i]!) + Math.abs(speed[i]!) * 4);
       }
     }
-    if (most > 0 && most < 0.03) {
+    if (most < 0.03) {
       height.fill(0);
       speed.fill(0);
       this.still = true;

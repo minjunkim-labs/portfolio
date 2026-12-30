@@ -19,7 +19,8 @@ const TRIES = 10;
 const CODES = 60;
 
 type BoardNote = { room: string; links: Links; codes: { code: string; until: number }[]; made: number; wrong: number };
-type PhoneNote = { code: string; until: number };
+/** `over`: this phone was sent away. It may still be closing, and nothing that it says counts any more. */
+type PhoneNote = { until: number; over?: boolean };
 
 const say = (ws: WebSocket, message: ToBoard | ToPhone) => {
   try {
@@ -43,8 +44,20 @@ export class Board extends DurableObject<Env> {
   private get board() {
     return this.ctx.getWebSockets("board")[0];
   }
+  /** The phones that belong to the board now: one, or none. */
   private get phones() {
-    return this.ctx.getWebSockets("phone");
+    return this.ctx.getWebSockets("phone").filter((phone) => !(phone.deserializeAttachment() as PhoneNote).over);
+  }
+  /** Sends a phone away. Its close event is no news then, so who does it tells the board. */
+  private dismiss(phone: WebSocket, code: number) {
+    phone.serializeAttachment({ ...(phone.deserializeAttachment() as PhoneNote), over: true } satisfies PhoneNote);
+    end(phone, code);
+  }
+  /** The phone has gone, or did something that it must not do. The board needs another QR. */
+  private lose(phone: WebSocket, code: number) {
+    this.dismiss(phone, code);
+    const { board } = this;
+    if (board) say(board, { t: "out" });
   }
 
   override async fetch(request: Request) {
@@ -63,14 +76,15 @@ export class Board extends DurableObject<Env> {
     const known = note && note.wrong < TRIES && note.codes.find((c) => c.code === code && c.until > now);
     if (!board || !known) {
       if (board && note) board.serializeAttachment({ ...note, wrong: note.wrong + 1 });
-      server.accept();
-      server.close(ENDS.late);
+      // Accepted like the others, so that the object can sleep even if the other side never answers the close.
+      this.ctx.acceptWebSocket(server, ["late"]);
+      end(server, ENDS.late);
       return new Response(null, { status: 101, webSocket: client });
     }
     // One phone at a time is on the board. A page that was loaded again takes over from itself.
-    for (const phone of this.phones) end(phone, ENDS.busy);
+    for (const phone of this.phones) this.dismiss(phone, ENDS.busy);
     this.ctx.acceptWebSocket(server, ["phone"]);
-    server.serializeAttachment({ code, until: now + VISIT_LASTS * 1000 } satisfies PhoneNote);
+    server.serializeAttachment({ until: now + VISIT_LASTS * 1000 } satisfies PhoneNote);
     say(server, { t: "in" });
     say(board, { t: "in" });
     return new Response(null, { status: 101, webSocket: client });
@@ -82,57 +96,56 @@ export class Board extends DurableObject<Env> {
     const now = Date.now();
     const code = secret(CODE_LONG);
     const codes = survives(note.links) ? note.codes.filter((c) => c.until > now) : [];
-    board.serializeAttachment({ ...note, made: note.made + 1, codes: [...codes, { code, until: now + CODE_LASTS * 1000 }].slice(-4) } satisfies BoardNote);
+    board.serializeAttachment({ ...note, made: note.made + 1, wrong: 0, codes: [...codes, { code, until: now + CODE_LASTS * 1000 }].slice(-4) } satisfies BoardNote);
     if (!survives(note.links)) for (const phone of this.phones) {
       say(board, { t: "cut" });
-      end(phone, ENDS.cut);
+      this.dismiss(phone, ENDS.cut);
     }
     say(board, { t: "qr", token: note.room + code });
   }
 
   override webSocketMessage(ws: WebSocket, data: string | ArrayBuffer) {
+    const [side] = this.ctx.getTags(ws);
+    if (side === "late" || (side === "phone" && (ws.deserializeAttachment() as PhoneNote).over)) return;
+    const refused = (code: number) => (side === "phone" ? this.lose(ws, code) : end(ws, code));
     const now = Date.now();
     const pace = this.pace.get(ws);
     if (!pace || now - pace.since > 10_000) this.pace.set(ws, { since: now, count: 1 });
-    else if ((pace.count += 1) > MANY) return end(ws, ENDS.bad);
-    if (typeof data !== "string" || data.length > LONG) return end(ws, ENDS.bad);
+    else if ((pace.count += 1) > MANY) return refused(ENDS.bad);
+    if (typeof data !== "string" || data.length > LONG) return refused(ENDS.bad);
     let message: { t?: unknown; name?: unknown; links?: unknown } | null;
     try {
       message = JSON.parse(data);
     } catch {
-      return end(ws, ENDS.bad);
+      return refused(ENDS.bad);
     }
     const { board } = this;
-    if (ws === board) {
+    if (side === "board") {
       const note = ws.deserializeAttachment() as BoardNote;
       if (message?.t === "next") this.renew(ws, note);
       else if (message?.t === "links" && (message.links === "one" || message.links === "each")) ws.serializeAttachment({ ...note, links: message.links });
       else if (message?.t === "done") for (const phone of this.phones) say(phone, { t: "done" });
-      else if (message?.t === "drop") for (const phone of this.phones) end(phone, ENDS.left);
+      else if (message?.t === "drop") for (const phone of this.phones) this.dismiss(phone, ENDS.left);
       else end(ws, ENDS.bad);
       return;
     }
-    if ((ws.deserializeAttachment() as PhoneNote).until < now) return end(ws, ENDS.time);
+    if ((ws.deserializeAttachment() as PhoneNote).until < now) return refused(ENDS.time);
     // Only a picture of 40 x 20 discs gets through, never a text.
-    if (!board || (message?.t !== "draw" && message?.t !== "check") || !unpack(message.name)) return end(ws, ENDS.bad);
+    if (!board || (message?.t !== "draw" && message?.t !== "check") || !unpack(message.name)) return refused(ENDS.bad);
     say(board, { t: message.t, name: message.name as string });
   }
 
-  override webSocketClose(ws: WebSocket, code: number) {
-    this.gone(ws, code);
+  override webSocketClose(ws: WebSocket) {
+    this.gone(ws);
   }
   override webSocketError(ws: WebSocket) {
-    this.gone(ws, 0);
+    this.gone(ws);
   }
-  private gone(ws: WebSocket, code: number) {
+  private gone(ws: WebSocket) {
     this.pace.delete(ws);
-    if (this.ctx.getTags(ws).includes("board")) {
-      for (const phone of this.phones) end(phone, ENDS.left);
-      return;
-    }
-    // A phone that another one replaced, or that a new QR cut, is no news for the board.
-    const { board } = this;
-    if (board && code !== ENDS.busy && code !== ENDS.cut && !this.phones.some((phone) => phone !== ws)) say(board, { t: "out" });
+    const [side] = this.ctx.getTags(ws);
+    if (side === "board") for (const phone of this.phones) this.dismiss(phone, ENDS.left);
+    else if (side === "phone" && !(ws.deserializeAttachment() as PhoneNote).over && this.board && !this.phones.some((phone) => phone !== ws)) say(this.board, { t: "out" });
   }
 }
 
@@ -149,6 +162,9 @@ export default {
       headers.set("Cache-Control", "no-store");
       headers.set("X-Robots-Tag", "noindex");
       headers.set("Referrer-Policy", "no-referrer");
+      // public/_headers is only certain to cover files that Cloudflare serves without the script.
+      headers.set("X-Content-Type-Options", "nosniff");
+      headers.set("X-Frame-Options", "DENY");
       return new Response(page.body, { status: page.status, headers });
     }
     if (part !== "live") return env.ASSETS.fetch(request);

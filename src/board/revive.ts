@@ -1,7 +1,7 @@
 // The app that stopped on its start screen: it looked for the network before the first signal of the network had come.
 // The visitor moves the look to after the signal, and the app opens.
 import { ALERT, Frame, OFF, ON, PAPER } from "./frame.ts";
-import type { Label } from "./labels.ts";
+import { reach, type Label } from "./labels.ts";
 import type { Scene } from "./scenes.ts";
 
 /** When the first signal comes, on a line from 0 to 10. */
@@ -91,8 +91,8 @@ export class ReviveScene implements Scene {
   }
   labels(): Label[] {
     const knob = column(this.looks);
-    const text = this.moved || !this.over ? "앱이 확인하는 때" : "확인하는 때를 끌어 보세요";
-    const half = this.moved || !this.over ? 9 : 13;
+    const text = this.moved || !this.over || !reach.hands ? "앱이 확인하는 때" : "확인하는 때를 끌어 보세요";
+    const half = this.moved || !this.over || !reach.hands ? 9 : 13;
     return [
       { x: 48.5, y: LINE - 7.2, text: "네트워크 신호" },
       { x: Math.min(59 - half, Math.max(half, knob)), y: 38.8, text },

@@ -385,6 +385,8 @@ export function mountStage(parts: StageParts) {
         to.fill(OFF);
         from.fill(OFF);
         turn.fill(1);
+        // It has more discs than the other boards, which would show the rest of them on their blank rows.
+        state.fill(0);
       }
       zone = at.zone;
     }

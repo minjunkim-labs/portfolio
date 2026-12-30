@@ -7,7 +7,7 @@ import { BUILT, SERVED } from "../src/board/hash.ts";
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS } from "../src/board/frame.ts";
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 import { PLACES, REGIONS } from "../src/board/korea.ts";
-import { LARGEST, PAD, size, wide } from "../src/board/labels.ts";
+import { LARGEST, PAD, reach, size, wide } from "../src/board/labels.ts";
 import { answers, AnswerScene, AppScene, ashore, CHAPTERS, EXAM, EXAMPLES, IdScene, MapScene, proves, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
 import { drawYears, FIRST, heroScenes, heroView, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
 import { survives, TOKEN, secret, ROOM_LONG, CODE_LONG } from "../src/board/link.ts";
@@ -19,6 +19,7 @@ import { Waves } from "../src/board/waves.ts";
 import { drawEnding, ENDING_ROWS, EndingScene, endingView, inField } from "../src/board/ending.ts";
 import { MOST } from "../src/board/renderer.ts";
 import { SIGNAL_AT } from "../src/board/revive.ts";
+import { wireTouch } from "../src/board/touch.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
 import { MONTHS } from "../src/data/career.ts";
 import { LISTED, MAIN, works } from "../src/data/works.ts";
@@ -272,6 +273,16 @@ test("라디오: 13개 지역을 어느 것을 골라도 그 지역의 방송만
   assert.ok(Math.min(...lit) > 60);
 });
 
+test("라디오: 자동차가 가는 동안에도 어디에서 멈출지 말할 수 있다", () => {
+  const scene = new MapScene();
+  scene.restart();
+  scene.step(0.1);
+  assert.deepEqual(scene.goal, [...PLACES["천안"]]);
+  assert.notDeepEqual([...scene.me], scene.goal);
+  settle(scene);
+  assert.deepEqual([...scene.me], scene.goal);
+});
+
 test("라디오: 자동차를 끄는 동안 경계를 넘는 그 자리에서 방송이 바뀌고, 바다로 끌어도 땅에 남는다", () => {
   const scene = new MapScene();
   settle(scene);
@@ -354,6 +365,14 @@ test("MyD: 화면 6개가 모두 켜지고, 고른 데이터만 연결된다", (
     assert.equal(scene.screens, SCREENS);
     assert.deepEqual(connected(scene), list);
   }
+});
+
+test("MyD: 방문자가 오기 전의 그림에는 네 데이터가 모두 연결되어 있다", () => {
+  const scene = new AppScene();
+  settle(scene);
+  assert.deepEqual(scene.joined, [0, 1, 2, 3]);
+  scene.restart();
+  assert.deepEqual(scene.joined, []);
 });
 
 test("MyD: 데이터 그림을 앱으로 끌거나 누르면 연결되고, 다른 곳에 놓으면 돌아간다", () => {
@@ -465,6 +484,30 @@ test("첫 화면: 물결은 누른 곳에서 퍼지고 저절로 잦아든다", 
   }
   assert.ok(highest > 0.1, String(highest));
   assert.ok(waves.height.every((h) => h === 0));
+});
+
+test("첫 화면: 보드 밖이나 멈춘 손은 보드를 깨우지 않는다", () => {
+  const waves = new Waves();
+  waves.size(COLS, ROWS);
+  for (const [x, y, force] of [[-20, 10, 0.3], [30, ROWS + 9, 0.3], [30, 20, 0]]) {
+    waves.push(x, y, force, 1.5);
+    assert.equal(waves.still, true, `${x},${y}`);
+  }
+});
+
+test("끌던 것은 도중에 장면이 바뀌어도 원래 장면에 놓인다", () => {
+  const el = Object.assign(new EventTarget(), { classList: { add() {}, remove() {}, toggle() {} }, setPointerCapture() {} });
+  const seen = [];
+  const grip = (name) => ({ grabs: () => true, drag: () => seen.push(`${name} drag`), release: () => seen.push(`${name} release`) });
+  const [first, second] = [grip("first"), grip("second")];
+  let now = first;
+  wireTouch(el, (x, y) => ({ x, y }), () => now, () => seen.push("press"));
+  const send = (type) => el.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, isPrimary: true, button: 0, pointerType: "mouse", clientX: 5, clientY: 5 }));
+  send("pointerdown");
+  now = second;
+  send("pointermove");
+  send("pointerup");
+  assert.deepEqual(seen, ["first drag", "first drag", "first release"]);
 });
 
 test("첫 화면: 이름의 디스크가 모두 날아올라 휴대폰 그림의 자리를 하나도 빠짐없이 채운다", () => {
@@ -586,8 +629,11 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
     return scene;
   });
   for (let callbackAt = 1; callbackAt <= 9; callbackAt += 1) add(`시작 화면 ${callbackAt}`, () => Object.assign(new SplashScene(), { callbackAt }));
-  for (const [name, scene] of all) {
+  // On a moving board, and in a still picture, which asks nobody to drag something.
+  for (const hands of [true, false]) for (const [name, scene] of all) {
+    reach.hands = hands;
     settle(scene);
+    if (!hands) assert.ok(!scene.labels().some(({ text }) => /끌|눌러|쓰세요|띄우기/.test(text)), name);
     const boxes = scene.labels().map(({ x, y, text }) => ({ text, x, y, w: (wide(text) / 2 + PAD.x) * LARGEST, h: PAD.y * LARGEST }));
     assert.ok(boxes.length > 0, name);
     boxes.forEach((a, i) => {

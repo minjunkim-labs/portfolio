@@ -1,7 +1,7 @@
 // The scenes of the main cases. As in scenes.ts, each rule (`stationFor`, `answers`) stands apart from its drawing.
 import { ALERT, Frame, OFF, ON, PAPER, type Face } from "./frame.ts";
 import { MAP, PLACES, REGIONS, type Region } from "./korea.ts";
-import type { Label } from "./labels.ts";
+import { reach, type Label } from "./labels.ts";
 import { PassScene } from "./pass.ts";
 import { ReviveScene } from "./revive.ts";
 import type { Scene } from "./scenes.ts";
@@ -110,6 +110,11 @@ export class MapScene implements Scene {
   /** The disc of the map where the car is. */
   get me(): Spot {
     return [Math.floor(this.at[0]), Math.floor(this.at[1])];
+  }
+  /** The disc where it will be once it stops. */
+  get goal(): Spot {
+    const [x, y] = this.clock < this.trip ? this.to : this.at;
+    return [Math.floor(x), Math.floor(y)];
   }
   /** Seconds since the chosen station was looked for. */
   private get tuned() {
@@ -264,7 +269,7 @@ export class MapScene implements Scene {
     if (this.tuning === "pick") return [{ x: 28, y: 36, text: `방송국 ${regions.length}곳`, to: [MAP_X + LOWEST[0], MAP_Y + LOWEST[1]] }, { x: 45.5, y: 2, text: name }];
     // Where the car really is, beside what the phone plays.
     const [x, y] = this.car;
-    const text = this.driven || this.clock < this.trip ? `지금 ${REGIONS[this.home].name}` : "자동차를 끌어 보세요";
+    const text = this.driven || this.clock < this.trip || !reach.hands ? `지금 ${REGIONS[this.home].name}` : "자동차를 끌어 보세요";
     return [{ x: Math.max(this.driven ? 5 : 11, x), y: y < 10 ? y + 5 : y - 6, text }, { x: PHONE + 7, y: 3.5, text: name }];
   }
 }
@@ -489,7 +494,7 @@ export class AnswerScene implements Scene {
     return [
       { x: 49, y: 1.2, text: `AI가 답변 ${answered.length}개` },
       { x: 49, y: 21.2, text: `사람에게 ${passed.length}개` },
-      ...(this.moved ? [] : [{ x: 17, y: at + 3.6, text: "기준선을 끌어 보세요" }]),
+      ...(this.moved || !reach.hands ? [] : [{ x: 17, y: at + 3.6, text: "기준선을 끌어 보세요" }]),
     ];
   }
   /** The questions stand as high as their score. The line splits them, and the two sides on the right fill up. */
@@ -574,8 +579,8 @@ const JOINED = 2.2;
 export class AppScene implements Scene {
   chapter: Chapter = "screens";
   readonly revive = new ReviveScene();
-  /** For each kind of data: seconds since it was connected, or null. */
-  private since: (number | null)[] = DATA.map(() => null);
+  /** For each kind of data: seconds since it was connected, or null. All of them until the visitor comes to it on a moving board. */
+  private since: (number | null)[] = DATA.map(() => 0);
   /** The picture that a hand carries, or that flies by itself. */
   private held: { i: number; x: number; y: number } | null = null;
   private flight: { i: number; t: number } | null = null;
@@ -648,8 +653,8 @@ export class AppScene implements Scene {
         return this.revive.labels();
       case "screens": {
         const { joined } = this;
-        const hint = this.carried || joined.length === DATA.length || this.flight ? `데이터 ${joined.length}종 연결` : "앱으로 끌어 보세요";
-        return [{ x: 28.5, y: 0.5, text: "MyD 앱" }, { x: 28.5, y: 39.2, text: hint }, { x: 49.5, y: 39.2, text: `만든 화면 ${SCREENS}개` }].filter((_, i) => i < 2 || this.carried || joined.length === DATA.length);
+        const hint = this.carried || joined.length === DATA.length || this.flight || !reach.hands ? `데이터 ${joined.length}종 연결` : "앱으로 끌어 보세요";
+        return [{ x: 28.5, y: 0.5, text: "MyD 앱" }, { x: 28.5, y: 39.2, text: hint }, { x: 49.5, y: 39.2, text: `만든 화면 ${SCREENS}개` }].filter((_, i) => i < 2 || this.carried || joined.length === DATA.length || !reach.hands);
       }
       case "image":
         return [{ x: 40.5, y: 4, text: "원본 약 653MB" }, ...(this.clock > 2.4 ? [{ x: 11.5, y: 23, text: "약 3MB" }] : [])];

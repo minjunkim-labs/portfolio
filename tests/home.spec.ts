@@ -105,7 +105,7 @@ async function tryMainScenes(page: Page) {
   await qr.root.getByRole("radio", { name: /하나뿐/ }).check();
   await qr.root.getByRole("textbox", { name: "이름" }).fill("민준");
   await qr.root.getByRole("textbox", { name: "이름" }).press("Enter");
-  await expect(qr.output).toContainText("확인이 끊겼습니다", { timeout: 15_000 });
+  await expect(qr.output).toContainText("QR이 바뀌자 연결이 끊겼습니다", { timeout: 15_000 });
   await qr.root.getByRole("radio", { name: /발급/ }).check();
   await expect(qr.output).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
   await qr.root.getByRole("button", { name: "처음부터 발급하기" }).click();
@@ -257,6 +257,49 @@ test("자동차와 기준선을 끌면 결과 글이 바로 따라오고, 그동
   expect(Number(await answer.root.getByRole("slider").inputValue())).toBeGreaterThan(8);
 });
 
+test("손가락으로도 자동차를 끌고, 보드를 한 번 누른 뒤에는 이름을 쓴다", async ({ browser }) => {
+  // A tablet: the main pointer is a finger, and the board stands beside the words.
+  const context = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto("/");
+  const touch = await context.newCDPSession(page);
+  const place = async (x: number, y: number) => {
+    const slot = (await page.locator("#slot").boundingBox())!;
+    return { x: slot.x + (slot.width * (x + 0.7)) / 61.4, y: slot.y + (slot.height * (y + 0.7)) / 41.4 };
+  };
+  const swipe = async (from: [number, number], to: [number, number]) => {
+    const [a, b] = [await place(...from), await place(...to)];
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [a] });
+    for (let i = 1; i <= 10; i += 1) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: a.x + ((b.x - a.x) * i) / 10, y: a.y + ((b.y - a.y) * i) / 10 }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  const top = () => page.evaluate(() => scrollY);
+  const radio = await scene(page, "tbn-app");
+  await expect(radio.output).toContainText("충북 방송이 나옵니다", { timeout: 10_000 });
+  await expect(radio.root.getByRole("radio", { name: "천안" })).toBeChecked();
+  await page.waitForTimeout(1200);
+  let before = await top();
+  await swipe([14, 26], [30, 12]);
+  await expect(radio.output).toContainText("강원 방송이 나옵니다");
+  expect(await top()).toBe(before);
+  // The control lets go of the place that the car has left, so it can be chosen again.
+  await expect(radio.root.getByRole("radio", { name: "천안" })).not.toBeChecked();
+  await radio.root.getByRole("radio", { name: "천안" }).check();
+  await expect(radio.output).toContainText("천안은 충남인데, 충북 방송이 나옵니다", { timeout: 10_000 });
+
+  const qr = await scene(page, "qr-session");
+  await expect(qr.root.getByRole("radio", { name: "이 화면" })).toBeChecked({ timeout: 15_000 });
+  await page.waitForTimeout(1200);
+  const tap = await place(30, 5);
+  await page.touchscreen.tap(tap.x, tap.y);
+  before = await top();
+  await swipe([14, 15], [44, 26]);
+  expect(await top()).toBe(before);
+  await qr.root.getByRole("button", { name: "확인 받기" }).click();
+  await expect(qr.output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
+  await context.close();
+});
+
 test("첫 화면을 누르면 다음 그림이 나오고, 조금 내리면 이름으로 돌아온다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -382,6 +425,8 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
     for (let i = 0; i < data.length; i += 4) if (data[i]! > 200 && data[i + 1]! > 200) white += 1;
     return white / (data.length / 4);
   });
+  // The last discs of the card still turn when the text is there.
+  await page.waitForTimeout(1200);
   const card = await middle();
   expect(card, "before the scroll").toBeLessThan(0.04);
   for (let i = 0; i < 6; i += 1) {
@@ -830,9 +875,10 @@ test("보는 중에 움직임 줄이기를 켜면 보드가 멈추고 그림으�
   await expect(root.locator("h2")).toBeInViewport();
   await scene(page, "myd-app");
   await expect(page.locator('#rail a[href="#myd-app"]')).toHaveAttribute("aria-current", "true");
-  await expect(root.locator(".still .words text")).toHaveText(["FAQ", "근거 점수", "기준", "AI 답변", "사람에게"]);
-  await root.getByRole("radio", { name: "FAQ에 없는 내용" }).check();
-  await expect(output).toContainText("운영자에게 넘깁니다");
+  await expect(root.locator(".still .words text")).toHaveText(["AI가 답변 29개", "사람에게 1개"]);
+  await root.getByRole("slider").fill("5");
+  await expect(output).toContainText("답이 없는 3개는 사람에게 넘깁니다");
+  await expect(root.locator(".still .words text")).toHaveText(["AI가 답변 27개", "사람에게 3개"]);
   // The words of the first screen had faded out by then. They are back, and they can be pressed.
   await page.evaluate(() => scrollTo(0, 0));
   await expect(page.locator("#hero .act")).toHaveCSS("opacity", "1");

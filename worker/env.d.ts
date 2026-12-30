@@ -10,15 +10,14 @@ declare module "cloudflare:workers" {
     constructor(ctx: unknown, env: Env);
     fetch?(request: Request): Response | Promise<Response>;
     webSocketMessage?(ws: WebSocket, message: string | ArrayBuffer): void | Promise<void>;
-    webSocketClose?(ws: WebSocket, code: number, reason: string, wasClean: boolean): void | Promise<void>;
-    webSocketError?(ws: WebSocket, error: unknown): void | Promise<void>;
+    webSocketClose?(ws: WebSocket): void | Promise<void>;
+    webSocketError?(ws: WebSocket): void | Promise<void>;
   }
 }
 interface DurableObjectNamespace<_T> {
   getByName(name: string): { fetch(request: Request): Promise<Response> };
 }
 interface WebSocket {
-  accept(): void;
   serializeAttachment(value: unknown): void;
   deserializeAttachment(): unknown;
 }

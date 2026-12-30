@@ -8,6 +8,9 @@ export type Label = {
   to?: readonly [number, number];
 };
 
+/** Whether a hand can reach the board, set by desk.ts. A still picture asks nobody to drag something on it. */
+export const reach = { hands: false };
+
 /** How wide a text is, in its own font size, and how much room its plate adds around it. */
 export const wide = (text: string) => [...text].reduce((sum, c) => sum + (c === " " ? 0.27 : /[ -~]/.test(c) ? 0.6 : 0.9), 0);
 export const PAD = { x: 0.45, y: 0.72 };

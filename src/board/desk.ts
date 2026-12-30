@@ -1,6 +1,6 @@
 // Runs panels: writes their results, keeps their clocks, and draws their still pictures when there is no moving board.
 import { Frame, toLight, toPaths } from "./frame.ts";
-import { LARGEST, PAD, STILL, wide } from "./labels.ts";
+import { LARGEST, PAD, reach, STILL, wide } from "./labels.ts";
 import type { Panel } from "./panel.ts";
 import { panels } from "./panels.ts";
 import { settle, type Scene } from "./scenes.ts";
@@ -182,7 +182,7 @@ export function makeDesk(roots: HTMLElement[]) {
     /** `null` when still pictures take over: every scene goes to its end first. */
     use(next: Board | null) {
       board = next;
-      for (const { panel } of items) panel.moves?.(!!next);
+      reach.hands = !!next;
       if (next) return;
       items.forEach(({ panel, begun }, i) => {
         if (begun || !panel.waits) settle(panel.scene);

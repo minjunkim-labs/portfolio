@@ -1,6 +1,7 @@
 // The controls of the mobile ID: the visitor's own pass with a phone or on this screen, the issue, and the offline check.
 import { survives, type Links, type ToBoard } from "./link.ts";
 import { IdScene, STEPS, type IdPart } from "./live.ts";
+import { reach } from "./labels.ts";
 import { GRACE, meet, type Meeting } from "./meet.ts";
 import { blank, PAD_COLS, PAD_ROWS, stroke, unpack } from "./pad.ts";
 import { $, choose, chosen, part, type Host, type Panel } from "./panel.ts";
@@ -16,13 +17,9 @@ export function card(): Panel {
   /** The code that came while the board still showed how the last check ended. */
   let next: boolean[][] | null = null;
   let grace = 0;
-  let away = true;
-  let moving = false;
   /** This screen took over because no phone could be connected. */
   let alone = false;
   let missing = false;
-  /** A finger draws only after it has pressed the board once, or it could not scroll past it. */
-  let armed = false;
   let last: readonly [number, number] | null = null;
 
   const field = () => $<HTMLInputElement>("[data-name]", root);
@@ -55,7 +52,10 @@ export function card(): Panel {
       case "check":
         if (pass.phase !== "write") return;
         pass.name = unpack(message.name) ?? pass.name;
-        if (message.t === "check") pass.show("check");
+        if (message.t !== "check") break;
+        pass.show("check");
+        // Without a moving board nothing else would keep its time.
+        if (!reach.hands) return host.play();
         break;
       case "cut":
         pass.show("cut");
@@ -116,7 +116,7 @@ export function card(): Panel {
   const texts = () => {
     switch (pass.phase) {
       case "idle":
-        return pass.here ? "보드를 누르거나 아래 칸에 이름을 적어 보세요." : "새 QR을 띄우면 휴대폰과 연결할 수 있습니다.";
+        return pass.here ? `${reach.hands ? "보드를 누르거나 " : ""}아래 칸에 이름을 적어 보세요.` : "새 QR을 띄우면 휴대폰과 연결할 수 있습니다.";
       case "opening":
         return "QR을 만드는 중입니다.";
       case "qr":
@@ -124,13 +124,13 @@ export function card(): Panel {
       case "write":
         if (missing) return "먼저 이름을 써 주세요.";
         if (!pass.here) return "휴대폰이 연결됐습니다. 휴대폰에 이름을 쓰면 이 보드에 함께 나타납니다.";
-        return `${alone ? "지금은 휴대폰을 연결할 수 없어 이 화면에서 합니다. " : ""}보드에 이름을 그리거나 아래 칸에 적고, 확인 받기를 눌러 보세요.`;
+        return `${alone ? "지금은 휴대폰을 연결할 수 없어 이 화면에서 합니다. " : ""}${reach.hands ? "보드에 이름을 그리거나" : "이름을"} 아래 칸에 적고, 확인 받기를 눌러 보세요.`;
       case "check":
         return pass.renewed ? "확인하는 도중에 QR이 바뀌었습니다." : "이름을 확인하는 중입니다. 도중에 QR이 바뀝니다.";
       case "done":
         return "확인이 끝났습니다. 도중에 QR이 바뀌었지만, 먼저 시작한 확인은 자기 연결에서 이어졌습니다. 고치기 전 규칙으로도 해 보세요.";
       case "cut":
-        return "QR이 바뀌자 확인이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다. 제가 Android에서 발견해 고친 문제입니다.";
+        return "QR이 바뀌자 연결이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다. 제가 Android에서 발견해 고친 문제입니다.";
     }
   };
   return {
@@ -147,35 +147,33 @@ export function card(): Panel {
     },
     start: () => scene.part !== "pass" && scene.restart(),
     come() {
-      away = false;
       clearTimeout(grace);
       if (scene.part !== "pass" || pass.phase !== "idle") return;
       if (!pass.here) open();
       else if (!matchMedia("(pointer: coarse)").matches) again();
     },
     leave() {
-      away = true;
       if (scene.part !== "pass") return false;
       clearTimeout(grace);
       grace = window.setTimeout(() => {
         close();
-        armed = false;
+        pass.armed = false;
         if (pass.phase !== "done") pass.show("idle");
         show();
       }, GRACE);
       return true;
     },
-    moves: (on) => (moving = on),
     // A check keeps its time even with reduced motion, or the QR could not change in the middle of it.
     chapter: () => (scene.part === "pass" && pass.phase === "check" ? `check${pass.turn}` : ""),
     press() {
-      if (scene.part !== "pass" || pass.phase !== "idle") return false;
-      armed = true;
-      again();
+      if (scene.part !== "pass") return false;
+      if (pass.phase === "idle") again();
+      else if (!pass.here || pass.phase !== "write" || pass.armed) return false;
+      pass.armed = true;
       return true;
     },
     grip: {
-      grabs: (x, y, finger) => scene.part === "pass" && pass.here && pass.phase === "write" && (armed || !finger) && x >= FIELD.x && y >= FIELD.y && x < FIELD.x + PAD_COLS && y < FIELD.y + PAD_ROWS,
+      grabs: (x, y, finger) => scene.part === "pass" && pass.here && pass.phase === "write" && (pass.armed || !finger) && x >= FIELD.x && y >= FIELD.y && x < FIELD.x + PAD_COLS && y < FIELD.y + PAD_ROWS,
       drag(x, y, first) {
         const at = [x - FIELD.x, y - FIELD.y] as const;
         if (first) {
@@ -190,6 +188,7 @@ export function card(): Panel {
     },
     wire(element, h) {
       [root, host] = [element, h];
+      pass.finger = matchMedia("(pointer: coarse)").matches;
       const small = matchMedia("(pointer: coarse) and (max-width: 47.99rem)").matches;
       // A phone cannot scan its own screen.
       if (small) {
@@ -205,7 +204,7 @@ export function card(): Panel {
       choose(root, "id-part", () => {
         read();
         if (scene.part === "pass") {
-          if (pass.phase === "idle" && moving) again();
+          if (pass.phase === "idle" && reach.hands) again();
         } else scene.restart();
         show();
         host.play();
@@ -240,7 +239,6 @@ export function card(): Panel {
       field().addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && $("[data-act=check]", root).click());
       read();
       for (const group of root.querySelectorAll<HTMLElement>("[data-on]")) group.hidden = group.dataset.on !== (pass.here ? "here" : "phone");
-      void away;
     },
   };
 }

@@ -35,11 +35,11 @@ function offer(): Panel {
 
 function region(): Panel {
   const scene = new MapScene();
-  const spot = () => Object.entries(PLACES).find(([, at]) => at[0] === scene.me[0] && at[1] === scene.me[1])?.[0];
+  const spot = (here = scene.me) => Object.entries(PLACES).find(([, at]) => at[0] === here[0] && at[1] === here[1])?.[0];
   let root: HTMLElement;
-  /** The controls say what the board shows. */
+  /** The controls say what the board shows, or where the car is driving to. */
   const mark = () => {
-    const [name, value] = scene.tuning === "pick" ? ["region", scene.picked] : ["place", spot()];
+    const [name, value] = scene.tuning === "pick" ? ["region", scene.picked] : ["place", spot(scene.goal)];
     for (const input of root.querySelectorAll<HTMLInputElement>(`input[name=${name}]`)) input.checked = input.value === value;
   };
   return {
@@ -52,7 +52,10 @@ function region(): Panel {
       if (scene.home === scene.station) return `${where ? `${where}에서` : `지금 ${real} 지역을 지납니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. 맞게 골랐습니다.`;
       return `${where ? `${where}은 ${real}인데,` : `지금 ${real} 지역을 지나는데,`} ${heard} 방송이 나옵니다. 직선거리로는 ${heard} 방송국이 더 가깝기 때문입니다.`;
     },
-    start: () => scene.restart(),
+    start() {
+      scene.restart();
+      mark();
+    },
     press(x, y) {
       if (!scene.go(x, y)) return false;
       mark();
@@ -64,7 +67,11 @@ function region(): Panel {
         scene.drag(x, y);
         mark();
       },
-      release: () => scene.release(),
+      release() {
+        scene.release();
+        // The map may have gone on under a hand that rested.
+        mark();
+      },
     },
     wire(element, host) {
       root = element;
@@ -74,7 +81,7 @@ function region(): Panel {
         scene.rule = chosen(root, "rule") as Rule;
       };
       // Only the first look and a return to one of the two parts begin with their opening.
-      choose(root, "radio-part", () => (read(), scene.restart(), host.play()));
+      choose(root, "radio-part", () => (read(), scene.restart(), mark(), host.play()));
       choose(root, "region", () => (read(), scene.restart(false), host.play()));
       choose(root, "rule", () => (read(), scene.change(), host.play()));
       choose(root, "place", () => (scene.drive(PLACES[chosen(root, "place") as keyof typeof PLACES]), host.play()));
@@ -163,7 +170,10 @@ function app(): Panel {
   return {
     scene,
     report: () => texts[scene.chapter](),
-    start: () => scene.restart(),
+    start() {
+      scene.restart();
+      mark();
+    },
     grip: {
       grabs: (x, y) => scene.grabs(x, y),
       drag(x, y, first) {
