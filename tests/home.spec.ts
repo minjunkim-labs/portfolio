@@ -571,7 +571,7 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
 
 test("첫 화면의 이름과 그림이 글 뒤로 들어가지 않는다", async ({ page }) => {
   test.slow();
-  for (const [width, height] of [[640, 640], [700, 700], [767, 767], [820, 844], [667, 375], [800, 500], [1024, 768], [1440, 900]] as const) {
+  for (const [width, height] of [[568, 320], [600, 560], [640, 640], [700, 700], [767, 767], [820, 844], [667, 375], [800, 500], [1024, 768], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     // The name first, then the picture of a case.
@@ -603,7 +603,7 @@ test("첫 화면의 이름과 그림이 글 뒤로 들어가지 않는다", asyn
 
 test("움직임 줄이기에서도 첫 화면의 이름이 잘리거나 글에 닿지 않는다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const [width, height] of [[640, 640], [700, 700], [767, 767], [820, 844], [667, 375], [1440, 900]] as const) {
+  for (const [width, height] of [[568, 320], [600, 560], [640, 640], [700, 700], [767, 767], [820, 844], [667, 375], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const { name, words, face, board } = await page.evaluate(() => {
@@ -623,7 +623,7 @@ test("움직임 줄이기에서도 첫 화면의 이름이 잘리거나 글에 �
 });
 
 test("창이 첫 화면보다 낮으면 끝까지 내려 본 뒤에 보드가 물러난다", async ({ page }) => {
-  for (const [width, height] of [[375, 553], [360, 640], [844, 390], [667, 375], [640, 400], [640, 640]] as const) {
+  for (const [width, height] of [[375, 553], [360, 640], [844, 390], [667, 375], [640, 400], [568, 320], [600, 560], [640, 640]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const nav = (await page.locator(".site-nav").boundingBox())!;

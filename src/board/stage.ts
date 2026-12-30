@@ -513,6 +513,7 @@ export function mountStage(parts: StageParts) {
 
   colors();
   measure();
+  // The words take another height with their font, and the places on the page move.
   document.fonts.ready.then(resize);
   // The first picture turns up disc by disc from an empty board.
   wake();

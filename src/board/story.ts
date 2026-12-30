@@ -52,11 +52,11 @@ const pictures: ((f: Frame, x: number, y: number) => void)[] = [
 export const RIGHT = 28;
 /**
  * The wide board on the first screen: how large a disc is, where the middle of the board is, and how many blank rows go below it.
- * The board is always as wide as the window, so that nothing beside the words is cut. Where its place is higher than the board, blank rows fill the rest.
+ * The board is always as wide as the window, so that nothing beside the words is cut. Where its place is higher than the board, blank rows fill the rest, and one more covers the corner of a board that leans.
  */
 export const heroView = (width: number, height: number) => {
   const cell = (width / COLS) * 1.02;
-  return { cell, y: Math.min(height, ROWS * cell) / 2, rows: Math.max(0, Math.ceil(height / cell - 1e-6) - ROWS) };
+  return { cell, y: Math.min(height, ROWS * cell) / 2, rows: Math.max(0, Math.ceil(height / cell) + 1 - ROWS) };
 };
 /** The first screen: beside the words on a wide board, above them on a tall one. */
 const hero = (draw: (f: Frame, x: number, y: number) => void, wide: [number, number], tall: [number, number]) => still((f) => draw(f, ...(f.cols < COLS ? tall : wide)));
