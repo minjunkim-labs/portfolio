@@ -414,6 +414,8 @@ export class AnswerScene implements Scene {
       f.rect(Math.round(x), Math.round(y), 3, 3, t === 0 || outside ? PAPER : ON);
       if (outside && t > 0) f.set(Math.round(x) + 1, Math.round(y) + 1, OFF);
     }
+    // The place that they left says how many there were.
+    if (this.tested === EXAM.all) f.text(3, 12, String(EXAM.all), PAPER, 2);
   }
   draw(f: Frame) {
     if (this.part === "exam") return this.drawExam(f);

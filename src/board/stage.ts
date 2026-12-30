@@ -202,8 +202,8 @@ export function mountStage(parts: StageParts) {
       // From its place beside the words the board grows until it fills the window. A phone sees a part of it and moves along with the months.
       const tall = heroLayout === TALL;
       // It waits until the words of the last case have nearly left, so that it does not lie on them.
-      // It fills the window when the section does, because a jump stops there.
-      const t = smooth(clamp((height * 0.45 - yearsBox.top) / (height * 0.45)));
+      // It fills the window a little before the section does. A jump stops there, sometimes half a pixel short, and the last discs would stay in the air.
+      const t = smooth(clamp((height * 0.46 - yearsBox.top) / (height * 0.44)));
       const cell = tall ? Math.min((height * 0.5) / 23, width / 25) : Math.min(Math.max(width / COLS, height / ROWS) * 1.02, height / YEARS_ROWS);
       // The first years, with one product, pass quicker than the later ones. The last month stays for a while.
       const at = clamp((-yearsBox.top / (yearsBox.height - height)) * 1.12) ** 0.75 * (MONTHS - 1);
