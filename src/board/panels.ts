@@ -120,7 +120,7 @@ function card(): Panel {
       }
       if (scene.part === "offline") {
         if (!scene.checked) return "신분증으로 증명을 만들어 QR에 담고, 상대 기기가 읽는 중입니다.";
-        return scene.changed ? "확인에 실패했습니다. 증명에서 값 하나만 달라져도 맞지 않습니다." : "맞는 신분증으로 확인했습니다. 상대 기기는 서버에 묻지 않고 QR에 담긴 증명만 봤습니다.";
+        return scene.changed ? "확인에 실패했습니다. QR에 담긴 증명이 만든 그대로가 아니기 때문입니다." : "증명이 맞는 것을 확인했습니다. 상대 기기는 서버에 묻지 않고 QR에 담긴 증명을 검사했습니다.";
       }
       const { last, running, links } = live.checks;
       if (full && running) return links === "one" ? "연결이 하나뿐이라, 지금 확인이 끝나야 다시 스캔할 수 있습니다." : `이 그림에서는 한 번에 ${LANES}명까지 확인합니다.`;
@@ -164,7 +164,7 @@ function reply(): Panel {
     report() {
       if (scene.part === "exam") {
         const { all, outside } = EXAM;
-        return scene.tested < all ? `시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `시험 질문 ${all}개에서 모두 기대한 검색 결과가 나왔고, 그중 FAQ에 없는 질문 ${outside}개에는 답하지 않았습니다.`;
+        return scene.tested < all ? `시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `샘플 FAQ로 만든 시험 질문 ${all}개에서 모두 기대한 검색 결과가 나왔고, 그중 FAQ에 없는 질문 ${outside}개에는 답하지 않았습니다.`;
       }
       if (!scene.over) return "문의에 맞는 근거를 FAQ에서 찾는 중입니다.";
       const { question, answered } = scene;

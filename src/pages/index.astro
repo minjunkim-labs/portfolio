@@ -57,7 +57,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           <a class="button quiet" href={resume.href}>{resume.label}</a>
           <a class="cue" href="#work">
             <svg viewBox="-0.5 -0.5 7 8" aria-hidden="true">{["M0 0h.01M6 0h.01M1 1h.01M5 1h.01M2 2h.01M4 2h.01M3 3h.01", "M0 4h.01M6 4h.01M1 5h.01M5 5h.01M2 6h.01M4 6h.01M3 7h.01"].map((d) => <path d={d}></path>)}</svg>
-            <span>아래로 내려 네 가지 사례를 직접 조작해 보세요</span>
+            <span>아래로 내려 네 가지 사례를 조작해 보세요</span>
           </a>
         </p>
       </div>
@@ -108,6 +108,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
       <section class="wrap band" aria-labelledby="others-title">
         <h2 id="others-title">다른 작업</h2>
+        <p class="who">제가 한 일과 AI 코딩 에이전트가 한 일은 작업마다 나눠 적었습니다.</p>
         <ul class="others">{listed.map((w) => <Item work={w} />)}</ul>
         <details class="folded">
           <summary><span class="more-of">다른 작업 {folded.length}개 더 보기</span><span class="less-of">다른 작업 {folded.length}개 접기</span></summary>
@@ -137,6 +138,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           </div>
         </div>
       </div>
+    </section>
+    <div class="made on-board">
       <details class="wrap folded colophon">
         <summary>이 사이트를 만든 방법</summary>
         <p>Astro로 만들고 Cloudflare에 배포했습니다. 보드는 라이브러리 없이 캔버스에 그립니다. 코드는 <a href="https://github.com/minjunkim-labs/portfolio">GitHub</a>에 있습니다.</p>
@@ -146,7 +149,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           <p class="site" data-site aria-live="polite"></p>
         </div>
       </details>
-    </section>
+    </div>
   </main>
   <nav id="rail" class="rail" aria-label="사례 바로 가기" hidden>
     {stops.map(([id, label]) => <a href={`#${id}`}><span>{label}</span></a>)}
@@ -343,6 +346,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .paper { position: relative; z-index: 4; background: var(--paper); }
   .band { padding-block: clamp(4rem, 9vw, 8rem) 0; }
   .band:last-child { padding-bottom: clamp(4rem, 9vw, 8rem); }
+  .who { margin-top: 0.6rem; }
   .others { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0 clamp(2rem, 5vw, 5rem); margin-top: 1.6rem; }
   .others li { border-top: 1px solid var(--paper-line); }
   .band > .others li:first-child { grid-column: 1 / -1; }
@@ -375,10 +379,10 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .contact > div { display: grid; gap: 1.2rem; }
   .contact h2 { font-size: var(--fs-title); font-weight: 800; line-height: 1.16; letter-spacing: -0.04em; }
   #mail { display: none; }
-  .live #contact { display: grid; grid-template-rows: 1fr auto; min-height: 100vh; min-height: 100svh; }
+  .live #contact { display: grid; min-height: 100vh; min-height: 100svh; }
   .live #mail { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; }
-  .live :is(.contact, .colophon) { position: relative; z-index: 4; pointer-events: none; }
-  .live .contact :is(h2, p, ul, a, button), .live .colophon :is(summary, a, button) { pointer-events: auto; }
+  .live .contact { position: relative; z-index: 4; pointer-events: none; }
+  .live .contact :is(h2, p, ul, a, button) { pointer-events: auto; }
   .live .contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .live .contact .still { display: none; }
   .live .contact .draw { align-self: end; }
@@ -395,5 +399,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .site-check[hidden] { display: none; }
   .site-check .site:nth-child(n) { display: block; flex-basis: 100%; min-height: 1.7em; }
   @media (max-width: 61.99rem) { .site-check .site:nth-child(n) { min-height: 3.4em; } }
-  .colophon { padding-bottom: 1.6rem; font-size: var(--fs-small); color: var(--board-muted); }
+  /* Below the last board, so that it does not grow when this is opened. */
+  .made { position: relative; z-index: 4; padding-block: 0.6rem; background: var(--board); }
+  .colophon[open] { padding-bottom: 1.6rem; }
+  .colophon { font-size: var(--fs-small); color: var(--board-muted); }
 </style>

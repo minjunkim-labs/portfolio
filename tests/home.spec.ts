@@ -94,8 +94,8 @@ async function tryMainScenes(page: Page) {
   await qr.root.getByRole("button", { name: "처음부터 발급하기" }).click();
   await expect(qr.output).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
   await qr.root.getByRole("radio", { name: "오프라인 확인" }).check();
-  await expect(qr.output).toContainText("맞는 신분증으로 확인했습니다", { timeout: 10_000 });
-  await qr.root.getByRole("radio", { name: "값 하나를 바꿔서" }).check();
+  await expect(qr.output).toContainText("증명이 맞는 것을 확인했습니다", { timeout: 10_000 });
+  await qr.root.getByRole("radio", { name: "조금 바꿔서" }).check();
   await expect(qr.output).toContainText("확인에 실패했습니다", { timeout: 10_000 });
   await qr.root.getByRole("radio", { name: "QR이 바뀔 때" }).check();
   await qr.root.getByRole("radio", { name: /확인마다 따로/ }).check();
@@ -336,7 +336,7 @@ test("연락 화면에서 봉투가 글 뒤로 지나가지 않는다", async ({
           return n;
         };
         const inside = (box: DOMRect) => box.top >= 0 && box.bottom <= innerHeight;
-        const words = [...document.querySelectorAll("#contact :is(h2, .lead, .note, summary)")].map((e) => e.getBoundingClientRect()).filter(inside);
+        const words = [...document.querySelectorAll("#contact :is(h2, .lead, .note)")].map((e) => e.getBoundingClientRect()).filter(inside);
         return { words: Math.max(...words.map(count)), seen: words.length, all: count({ left: 0, top: 0, width: innerWidth, height: innerHeight }) };
       });
       expect(lit.words, `${width}x${height} ${open}`).toBe(0);
@@ -389,6 +389,16 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
       await expect(rail, `${width} ${gap}`).toHaveClass(/tucked/);
       await expect(rail, `${width} ${gap}`).not.toBeInViewport();
     }
+    // Controls that grow under a bar that is already there send it away as well.
+    await page.locator("#qr-session").evaluate((e) => {
+      const controls = e.querySelector(".controls")!;
+      scrollBy(0, controls.getBoundingClientRect().bottom - innerHeight + 260);
+    });
+    await page.waitForTimeout(200);
+    await page.locator("#qr-session .controls").evaluate((e) => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight + 90));
+    await expect(rail).toBeInViewport({ ratio: 1 });
+    await page.locator("#qr-session input[value=renew]").dispatchEvent("click");
+    await expect(rail).not.toBeInViewport();
   }
 });
 
@@ -622,6 +632,8 @@ test("보는 중에 움직임 줄이기를 켜면 보드가 멈추고 그림으�
   await expect(root.locator(".still")).toBeVisible();
   // The page got much shorter, and still shows what the visitor was reading.
   await expect(root.locator("h2")).toBeInViewport();
+  await scene(page, "myd-app");
+  await expect(page.locator('#rail a[href="#myd-app"]')).toHaveAttribute("aria-current", "true");
   await root.getByRole("radio", { name: "FAQ에 없는 내용" }).check();
   await expect(output).toContainText("운영자에게 넘깁니다");
   // The words of the first screen had faded out by then. They are back, and they can be pressed.
@@ -706,6 +718,14 @@ test("이메일 주소는 눌러야 나오고, 마지막 보드에 그린 그림
   const before = await copy();
   expect(before.split("\n")).toHaveLength(10);
   expect(drawn).not.toBe(before);
+  // All of it goes: the board is the same after another stroke is wiped away.
+  await page.mouse.move(box.x + 40, box.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + 60, { steps: 6 });
+  await page.mouse.up();
+  expect(await copy()).not.toBe(before);
+  await page.getByRole("button", { name: "지우기" }).click();
+  expect(await copy()).toBe(before);
 
   // The same picture tool from the keyboard: the first key shows the cursor, then arrows move and Space turns a disc.
   await mail.focus();

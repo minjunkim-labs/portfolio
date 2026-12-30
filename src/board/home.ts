@@ -120,7 +120,7 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
     const passed = <T>(list: T[], box: (item: T) => Element) => list.filter((item) => box(item).getBoundingClientRect().top < innerHeight * 0.5).at(-1);
     const later = marks.slice(marks.indexOf(career)).some(({ target }) => target.getBoundingClientRect().top < innerHeight * 0.5);
     // The case that is on the board, which a press can bring up before the scroll does.
-    const block = shown >= 0 && !later ? blocks[shown + 1] : undefined;
+    const block = stage && shown >= 0 && !later ? blocks[shown + 1] : undefined;
     // The page keeps the background of the last case until the months have covered it.
     const tone = stage && (block ?? passed(tones, (e) => e))?.dataset.tone;
     if (tone) root.dataset.tone = tone;
@@ -139,6 +139,9 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
   addEventListener("scroll", () => (queued ||= requestAnimationFrame(update)), { passive: true });
   addEventListener("resize", update);
   follow = () => (queued ||= requestAnimationFrame(update));
+  // Another part of a case brings other controls, and the bar may then lie on them although nobody scrolled.
+  const sizes = new ResizeObserver(follow);
+  for (const e of document.querySelectorAll("#work .controls")) sizes.observe(e);
   rail.hidden = false;
   update();
 }

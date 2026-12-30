@@ -325,7 +325,7 @@ export function mountStage(parts: StageParts) {
       if (lean !== swing) busy = true;
       at.tiltY += lean * 0.34;
       at.tiltX += Math.abs(lean) * 0.16;
-      const showing = index > 0 && part > 0.55 ? index - 1 : index - 2;
+      const showing = Math.max(-1, index > 0 && part > 0.55 ? index - 1 : index - 2);
       if (showing !== active && !(showing >= scenes.length && active < 0)) {
         active = showing < scenes.length ? showing : -1;
         parts.onScene(active);

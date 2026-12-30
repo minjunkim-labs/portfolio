@@ -27,7 +27,7 @@ export const products: Product[] = [
     from: [2025, 9],
     to: [2026, 10],
     title: "tbn교통방송 앱, React Native",
-    body: "공동 개발 중 주력 개발자로 방송·오디오, 편성, 교통 제보, 푸시와 앱 쪽 KMC 본인인증, Kakao·Apple 로그인을 개발했습니다. 앱 서명과 스토어 심사도 맡아 2026년 5월 28일 iOS·Android에 정식 출시했습니다.",
+    body: "공동 개발 중 주력 개발자로 방송·오디오, 편성, 교통 제보, 푸시를 함께 개발했고, KMC 본인인증과 Kakao·Apple 로그인은 앱 쪽을 만들었습니다. 앱 서명과 스토어 심사도 맡아 2026년 5월 28일 iOS·Android에 정식 출시했습니다.",
     together: "방송, 편성, 교통 제보, 푸시의 일부는 동료가 먼저 만든 기능을 이어받았습니다. 서버는 다른 개발자가 맡았습니다.",
     link: { href: "https://apps.apple.com/kr/app/id969867489", label: "App Store에서 tbn교통방송 보기" },
   },

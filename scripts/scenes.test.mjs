@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { dots } from "../src/board/dots.ts";
 import { BUILT, SERVED } from "../src/board/hash.ts";
-import { ALERT, COLS, COUNT, Frame, OFF, ON } from "../src/board/frame.ts";
+import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER } from "../src/board/frame.ts";
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { answers, AnswerScene, AppScene, Checks, EXAM, IdScene, LANES, MapScene, proves, QrScene, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
@@ -259,7 +259,11 @@ test("답변: 시험 질문의 그림에서 27개는 근거를 찾은 쪽에, 3�
   assert.equal(scene.tested, EXAM.all);
   const frame = new Frame();
   scene.draw(frame);
+  // Inside the box at the upper right, and nowhere else. The others are rings beside the person below it.
+  const lit = (x0, x1, y0, y1, face) => Array.from({ length: (x1 - x0) * (y1 - y0) }, (_, i) => frame.get(x0 + (i % (x1 - x0)), y0 + Math.floor(i / (x1 - x0)))).filter((f) => f === face).length;
+  assert.equal(lit(35, 59, 2, 23, ON), (EXAM.all - EXAM.outside) * 9);
   assert.equal(count(frame, ON), (EXAM.all - EXAM.outside) * 9);
+  assert.equal(lit(47, 60, 24, 40, PAPER), EXAM.outside * 8);
 });
 
 test("MyD: 화면 6개가 모두 켜지고, 데이터를 하나만 고르면 그것만 켜진다", () => {

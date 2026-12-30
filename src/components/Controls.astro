@@ -28,7 +28,7 @@ const { id } = Astro.props as { id: string };
     <Choice name="id-part" legend="볼 장면" options={[{ value: "issue", label: `발급 ${STEPS}단계` }, { value: "offline", label: "오프라인 확인" }, { value: "renew", label: "QR이 바뀔 때" }]} />
     <p class="buttons" data-when="issue"><button type="button" class="button" data-act="issue">처음부터 발급하기</button></p>
     <div data-when="offline">
-      <Choice name="proof" legend="QR에 담긴 증명" options={[{ value: "same", label: "만든 그대로" }, { value: "changed", label: "값 하나를 바꿔서" }]} />
+      <Choice name="proof" legend="QR에 담긴 증명" options={[{ value: "same", label: "만든 그대로" }, { value: "changed", label: "조금 바꿔서" }]} />
     </div>
     <div data-when="renew">
     <Choice name="links" legend="확인하는 연결" options={[{ value: "one", label: "하나뿐 (고치기 전)" }, { value: "each", label: "확인마다 따로 (고친 뒤)" }]} />
