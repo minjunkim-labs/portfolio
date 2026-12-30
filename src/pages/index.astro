@@ -263,7 +263,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     /* The board stays at the top and the words pass under it. */
     .live .side { order: -1; position: sticky; top: 0; z-index: 2; margin-inline: calc(-1 * clamp(1.15rem, 4vw, 3.5rem)); padding: 0.6rem 0.6rem 0.9rem; background: var(--bg); }
     .live #slot { position: relative; top: 0; max-width: 62vh; margin-inline: auto; }
-    .live .scene { min-height: 100vh; align-content: start; padding-block: 1.6rem 5rem; }
+    .live .scene { min-height: 100vh; align-content: start; padding-block: 0.6rem 4rem; }
     .live .intro { min-height: 0; padding: 0.6rem 0 1.2rem; }
     .live .offer { min-height: 0; padding-block: 0 3.2rem; }
     /* Anchors and the keyboard focus stop below the board, not behind it. */

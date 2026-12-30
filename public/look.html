@@ -1,9 +1,9 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>look</title>
 <style>body{margin:0;background:#777}#r{display:flex;gap:8px;align-items:flex-start}iframe{border:0;flex:none;transform-origin:0 0}input{width:600px}</style></head><body>
-<input id="c" aria-label="cmd"><div id="r" aria-hidden="true"></div>
+<input id="c" aria-label="cmd"><div id="h"></div>
 <script>
 // command: "open 390x844l,390x844d 1 /" | "go <selector> <offset in window heights>" | "click <selector>" | "each <sel1> <sel2> ..." one position per frame | "by <px>"
-const F=[];const $=(e)=>[e.contentDocument,e.contentWindow];
+const F=[];const sh=h.attachShadow({mode:"closed"});sh.innerHTML="<style>iframe{border:0;transform-origin:0 0}#r{display:flex;gap:8px;align-items:flex-start}</style><div id=r></div>";const r=sh.querySelector("#r");const $=(e)=>[e.contentDocument,e.contentWindow];
 const go=(e,at,off)=>{const [d,v]=$(e);const el=d.querySelector(at);const m=parseFloat(v.getComputedStyle(el).scrollMarginTop)||0;v.scrollTo(0,el.getBoundingClientRect().top+v.scrollY-m+Number(off||0)*v.innerHeight)};
 const run=async(t)=>{const [k,...a]=t.trim().split(" ");
 if(k==="open"){r.replaceChildren();F.length=0;const s=Number(a[1]||1);const html=await(await fetch(a[2]||"/")).text();
