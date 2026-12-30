@@ -194,7 +194,7 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
   #hero .act { position: absolute; inset: auto 0 2.4rem; }
   #hero .act .button { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
   #hero .act .quiet { color: var(--on-board); background: var(--board); }
-  .cue { display: inline-flex; align-items: center; gap: 0.9rem; min-height: 3rem; margin-left: auto; padding-inline: 1.1rem; font-size: var(--fs-body); font-weight: 680; line-height: 1.4; text-decoration: none; background: var(--board); border-radius: var(--radius); }
+  .cue { display: inline-flex; align-items: center; gap: 0.9rem; min-height: 3rem; margin-left: auto; padding-inline: 1.1rem; font-size: var(--fs-body); font-weight: 680; line-height: 1.4; text-decoration: none; color: var(--on-board); background: var(--board); border-radius: var(--radius); }
   .cue:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
   .cue svg { flex: none; width: 1.6rem; fill: none; stroke: var(--brand); stroke-width: 0.86; stroke-linecap: round; }
   .live .cue path { animation: cue 1.1s ease-in-out 3; }
@@ -204,7 +204,7 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
     #hero-face { height: 72vw; min-height: 0; }
     #hero-face .hero-fade { padding-bottom: 1.8rem; }
     #hero .act { position: static; padding-top: 1.1rem; }
-    .cue { flex-basis: 100%; margin: 0; padding: 0; background: none; }
+    .cue { flex-basis: 100%; margin: 0; padding: 0; color: var(--text); background: none; }
     .cue svg { stroke: var(--text); }
     #hero .act .button { color: var(--bg); background: var(--text); border-color: var(--text); }
     #hero .act .quiet { color: var(--text); background: transparent; }
