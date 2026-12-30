@@ -112,7 +112,7 @@ async function tryMainScenes(page: Page) {
   await answer.root.getByRole("slider").fill("1");
   await expect(answer.output).toContainText("기준이 너무 낮습니다");
   await answer.root.getByRole("radio", { name: /시험 질문 30개/ }).check();
-  await expect(answer.output).toContainText("그중 FAQ에 없는 질문 3개에는 답하지 않았습니다", { timeout: 10_000 });
+  await expect(answer.output).toContainText("시험 질문 30개에서 모두 기대한 검색 결과가 나왔고, FAQ에 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 
   const myd = await scene(page, "myd-app");
   await expect(myd.output).toContainText("핵심 화면 6개", { timeout: 10_000 });
