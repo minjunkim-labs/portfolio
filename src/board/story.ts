@@ -50,6 +50,13 @@ const pictures: ((f: Frame, x: number, y: number) => void)[] = [
 
 /** How many columns right of its middle the wide board needs for the pictures beside the words. */
 export const RIGHT = 28;
+/** The rows of those pictures. */
+export const PICTURE_ROWS = [8, 30] as const;
+/**
+ * A window that is nearly square cuts the sides of the wide board. This is how far, in pixels, the board moves to the left to keep the picture whole.
+ * It never comes nearer than 8 pixels to the words, which end at `words`. In a low window the picture then stays cut.
+ */
+export const aside = (width: number, cell: number, words: number) => Math.max(0, Math.min((RIGHT + 0.6) * cell - width / 2, width / 2 + cell - 8 - words));
 /** The first screen: beside the words on a wide board, above them on a tall one. */
 const hero = (draw: (f: Frame, x: number, y: number) => void, wide: [number, number], tall: [number, number]) => still((f) => draw(f, ...(f.cols < COLS ? tall : wide)));
 const thinName = (f: Frame, x: number, y: number) => NAME_THIN.forEach((glyph, i) => f.art(x + i * 9, y, glyph, ON));

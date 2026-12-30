@@ -213,7 +213,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #hero .act .quiet { color: var(--text); background: transparent; }
   }
   /* Words below the picture instead of beside it. src/board/stage.ts looks which picture is here. */
-  @media (max-aspect-ratio: 83/100), (max-width: 47.99rem) and (max-aspect-ratio: 1/1) {
+  @media (max-aspect-ratio: 83/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
     #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: max(42.2rem, 60vw + 27.2rem); }
     .live #hero .pin { top: min(0px, 100vh - max(42.2rem, 60vw + 27.2rem)); top: min(0px, 100svh - max(42.2rem, 60vw + 27.2rem)); }
     #hero-face .hero-fade { padding-bottom: 1.1rem; }
@@ -321,7 +321,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   #rail a[aria-current]::before { background: var(--brand); box-shadow: none; }
   #rail a[href="#contact"]::before { content: none; }
   @media (hover: hover) { #rail a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; } }
-  @media (max-aspect-ratio: 83/100), (max-width: 47.99rem) and (max-aspect-ratio: 1/1) {
+  @media (max-aspect-ratio: 83/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
     #years .words > div { max-width: none; }
   }
   @media (max-width: 61.99rem) {
@@ -391,7 +391,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   #draw-tools { display: grid; gap: 0.9rem; }
   #draw-tools[hidden], .button[hidden] { display: none; }
   .contact .note { min-height: 1.7em; font-size: var(--fs-small); color: var(--board-muted); }
-  @media (max-aspect-ratio: 83/100), (max-width: 47.99rem) and (max-aspect-ratio: 1/1) {
+  @media (max-aspect-ratio: 83/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
     .live .contact { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; align-content: end; padding-block: 46vh 1.6rem; padding-block: 46svh 1.6rem; }
     .live .contact > div { gap: 0.8rem; }
   }

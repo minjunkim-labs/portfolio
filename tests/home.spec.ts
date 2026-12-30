@@ -319,7 +319,7 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
 });
 
 test("연락 화면에서 봉투가 글 뒤로 지나가지 않는다", async ({ page }) => {
-  for (const [width, height] of [[390, 844], [360, 640], [430, 932], [820, 1180], [1024, 768], [1280, 720], [1440, 900]] as const) {
+  for (const [width, height] of [[390, 844], [360, 640], [430, 932], [820, 1180], [820, 844], [1024, 768], [1280, 720], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.evaluate(() => document.querySelector("#contact")!.scrollIntoView());
@@ -400,7 +400,7 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
         // Not a trial click: that would scroll the link out from under the bar first.
         const free = await more.evaluate((e) => {
           const box = e.getBoundingClientRect();
-          return e.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+          return [box.left + 3, box.left + box.width / 2, box.right - 3].every((x) => e.contains(document.elementFromPoint(x, box.top + box.height / 2)));
         });
         expect(free, `${width} ${id} ${i}`).toBe(true);
       }
@@ -542,6 +542,35 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
       expect(box.y, `${width}x${height}`).toBeGreaterThanOrEqual(nav.y + nav.height);
       // Its middle: on a phone with the browser bars open the last line may touch the edge.
       expect(box.y + box.height / 2, `${width}x${height}`).toBeLessThanOrEqual(height - 8);
+    }
+  }
+});
+
+test("첫 화면의 이름과 그림이 글 뒤로 들어가지 않는다", async ({ page }) => {
+  for (const [width, height] of [[820, 844], [800, 500], [1024, 768], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    // The name first, then the picture of the first case.
+    for (const wait of [700, 2600]) {
+      await page.waitForTimeout(wait);
+      const lit = await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
+        const ratio = canvas.width / canvas.clientWidth;
+        const count = (x: number, y: number, w: number, h: number) => {
+          const { data } = canvas.getContext("2d")!.getImageData(x * ratio, y * ratio, w * ratio, h * ratio);
+          let n = 0;
+          for (let i = 0; i < data.length; i += 4) if (data[i + 1]! > 120) n += 1;
+          return n;
+        };
+        const range = document.createRange();
+        const lines = [...document.querySelectorAll("#hero .hero-fade :is(h1, p, li)")].flatMap((e) => {
+          range.selectNodeContents(e);
+          return [...range.getClientRects()];
+        });
+        return { words: Math.max(...lines.map((r) => count(r.left, r.top, r.width, r.height))), all: count(0, 0, innerWidth, innerHeight) };
+      });
+      expect(lit.words, `${width}x${height} ${wait}`).toBe(0);
+      expect(lit.all, `${width}x${height} ${wait}`).toBeGreaterThan(0);
     }
   }
 });
