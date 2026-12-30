@@ -207,8 +207,8 @@ export function mountStage(parts: StageParts) {
         y: mix((tall ? face / 2 + drop : wide.y) - Math.min(-heroBox.top, over), end.y, t),
         cell: cover * (end.cell / cover) ** t,
         morph: tall ? smooth(clamp((t - 0.1) / 0.8)) : 1,
-        // The blank rows go first, and the panel under them draws in while the board leaves.
-        more: tall ? undefined : { rows: wide.rows, alpha: clamp(1 - t * 4), panel: wide.rows * (1 - t) },
+        // While the board leaves, the panel draws in and takes the blank rows with it.
+        more: tall ? undefined : { rows: Math.floor(wide.rows * (1 - t)), alpha: 1, panel: wide.rows * (1 - t) },
         tiltX: swing * 0.42 + light.y * 0.05 * sway,
         tiltY: -swing * 0.5 + light.x * 0.06 * sway,
       };
