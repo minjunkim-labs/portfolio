@@ -130,7 +130,6 @@ test("보드가 넘어오기 전에 누른 것도 그대로 이어진다", async
   const queue = await scene(page, "queue-lab");
   await expect(queue.output).toContainText("전달 3번을 다 써서 실패 큐로 갔습니다", { timeout: 25_000 });
 });
-});
 
 test("움직임 줄이기에서는 보드 대신 멈춘 그림이 나오고 조작은 그대로 된다", async ({ page }) => {
   test.slow();
