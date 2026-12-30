@@ -1,6 +1,7 @@
 ---
 // A still picture of the board, drawn at build time. Shown wherever the moving board is not.
 import { COLS, Frame, ROWS, toPaths } from "../board/frame";
+import { LARGEST, PAD, STILL, wide } from "../board/labels";
 import type { Scene } from "../board/scenes";
 
 interface Props {
@@ -24,6 +25,18 @@ const all = Array.from({ length: rows }, (_, y) => `M0 ${y}h${cols - 1 + 0.01}`)
   <path class="alert" d={paths.alert}></path>
   <path class="hole" d={paths.alert}></path>
   <path class="paper" d={paths.paper}></path>
+  <g class="words">
+    {scene.labels?.().map(({ x, y, text, to }) => {
+      const half = (wide(text) / 2 + PAD.x) * LARGEST;
+      return (
+        <g>
+          {to && <line x1={x} y1={y} x2={to[0]} y2={to[1]} />}
+          <rect x={x - half} y={y - PAD.y * LARGEST} width={half * 2} height={PAD.y * 2 * LARGEST} rx="0.6" />
+          <text transform={`translate(${x} ${y}) scale(${STILL})`}>{text}</text>
+        </g>
+      );
+    })}
+  </g>
 </svg>
 
 <style is:global>
@@ -35,4 +48,7 @@ const all = Array.from({ length: rows }, (_, y) => `M0 ${y}h${cols - 1 + 0.01}`)
   .still .alert { stroke: var(--disc-alert); }
   .still .hole { stroke: var(--board); stroke-width: 0.31; }
   .still .paper { stroke: var(--disc-paper); }
+  .still .words line { stroke: var(--on-board); stroke-width: 0.2; }
+  .still .words rect { fill: var(--board); }
+  .still .words text { fill: var(--on-board); font-size: var(--fs-small); font-weight: 640; text-anchor: middle; dominant-baseline: central; }
 </style>

@@ -1,7 +1,8 @@
 // Runs panels: writes their results, keeps their clocks, and draws their still pictures when there is no moving board.
 import { Frame, toPaths } from "./frame.ts";
+import { LARGEST, PAD, STILL, wide } from "./labels.ts";
 import { panels, type Panel } from "./panels.ts";
-import { settle } from "./scenes.ts";
+import { settle, type Scene } from "./scenes.ts";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 /** Turned on while the page is open it takes hold at once. Turned off again it waits for the next visit. */
@@ -12,6 +13,24 @@ export const move = (el: Element, frames: Keyframe[], duration: number) => {
 /** Whole words with a number in them, so that no line breaks between a number and its unit. */
 const NUMBERED = /(\S*\d\S*)/;
 const NUMBER = /\d(?:[\d,.]*\d)?/g;
+
+/** The words of a still picture, as Still.astro draws them at build time. */
+function relabel(group: Element, scene: Scene) {
+  const make = (name: string, values: Record<string, number | string>, text = "") => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(values)) el.setAttribute(key, String(value));
+    el.textContent = text;
+    return el;
+  };
+  group.replaceChildren(...(scene.labels?.() ?? []).flatMap(({ x, y, text, to }) => {
+    const half = (wide(text) / 2 + PAD.x) * LARGEST;
+    return [
+      ...(to ? [make("line", { x1: x, y1: y, x2: to[0], y2: to[1] })] : []),
+      make("rect", { x: x - half, y: y - PAD.y * LARGEST, width: half * 2, height: PAD.y * 2 * LARGEST, rx: 0.6 }),
+      make("text", { transform: `translate(${x} ${y}) scale(${STILL})` }, text),
+    ];
+  }));
+}
 
 /** The moving board: it runs the scene on show from its current state. */
 export type Board = {
@@ -59,6 +78,7 @@ export function makeDesk(roots: HTMLElement[]) {
       panel.scene.draw(frame);
       const paths = toPaths(frame);
       for (const [face, d] of Object.entries({ ...paths, hole: paths.alert })) svg.querySelector(`.${face}`)!.setAttribute("d", d);
+      relabel(svg.querySelector(".words")!, panel.scene);
     }
     say(i);
   };

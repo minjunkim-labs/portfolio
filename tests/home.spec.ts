@@ -118,7 +118,7 @@ async function tryMainScenes(page: Page) {
   await expect(myd.output).toContainText("핵심 화면 6개", { timeout: 10_000 });
   await myd.root.getByRole("radio", { name: "건강검진" }).check();
   await expect(myd.output).toContainText("건강검진 데이터를 앱에 연결했습니다", { timeout: 10_000 });
-  for (const [name, text] of [["8시간 긴급 배포", "8시간"], ["공지 이미지 한 장", "653MB"], ["섞인 기술", "Swift"], ["만든 화면과 데이터", "핵심 화면 6개"]] as const) {
+  for (const [name, text] of [["8시간 긴급 배포", "8시간"], ["공지 이미지 한 장", "653MB"], ["세 기술이 섞인 앱", "Swift"], ["만든 화면과 데이터", "핵심 화면 6개"]] as const) {
     await myd.root.getByRole("radio", { name }).check();
     await expect(myd.output).toContainText(text, { timeout: 10_000 });
   }

@@ -2,6 +2,16 @@
 // Keep each claim's condition (period, "계산상", status) when editing.
 export type Shot = { src: string; width: number; height: number; alt: string; caption: string };
 
+/** How the parts work together: the steps in a row, the part that does each of them below, and the questions of the design with my answers. */
+export type Plan = {
+  note: string;
+  /** `ask`: the numbers of the questions that belong here. */
+  steps: { name: string; detail: string; ask?: number[] }[];
+  /** From which step on, and over how many. There are four steps (Plan.astro). */
+  parts: { name: string; detail: string; from: number; over: number }[];
+  asks: { question: string; answer: string }[];
+};
+
 export type Work = {
   id: string;
   /** The background of its product (--tone-* in DESIGN.md). Without one it stays aqua. */
@@ -33,6 +43,7 @@ export type Work = {
   more?: { title: string; body: string };
   note?: string;
   link?: { href: string; label: string };
+  plan?: Plan;
 };
 
 /** The cases on the home page, the widest responsibility first. */
@@ -58,8 +69,7 @@ export const works: Work[] = [
       role: "현재 위치로 지역을 찾는 코드를 직접 작성해 기본 방송국, 지역 알림, 제보 전화에 연결했습니다. 강제 업데이트는 버전 조회가 실패해도 앱이 열리게 설계했고, 코드는 AI 코딩 에이전트로 작성했습니다. 발주처와의 요구사항·일정 조율은 PM을 돕다가, PM이 빠진 뒤 전담했습니다.",
     },
     scene: {
-      key: "지도의 작은 구멍 13개가 방송국입니다. 「내 위치로 찾기」에서는 빈 칸으로 둘러싸인 점이 지금 있는 곳이고, 주황색은 방송이 잘못 나오는 지역입니다. 큰 보드에서는 지도를 눌러도 됩니다.",
-      note: "고르는 규칙을 옮긴 시뮬레이션입니다. 지도와 방송국 위치, 경계는 어림잡아 그렸습니다.",
+      note: "고르는 규칙을 옮긴 시뮬레이션입니다. 지도와 방송국 위치는 어림잡아 그렸습니다.",
     },
     problem: "앱은 현재 위치에서 직선거리로 가장 가까운 방송국을 골랐습니다. 그래서 경계에 있는 지역을 잘못 판정했습니다. 천안에서 앱을 켜면 충북 방송이 나왔습니다.",
     turn:
@@ -96,8 +106,25 @@ export const works: Work[] = [
       role: "온라인 확인, 앱 잠금, 화면 캡처 방지, 무효화와 재발급도 개발했습니다. QR이 30초마다 바뀔 때 신분 확인이 끊기던 문제는 Android에서 찾아 고쳤고, 같은 구조를 AI 코딩 에이전트로 iOS에도 반영했습니다.",
     },
     scene: {
-      key: "발급에서는 아래 네모 하나가 한 단계입니다. 오프라인 확인과 QR 장면에서는 왼쪽이 신분증의 QR이고, 오른쪽이 신분을 확인하는 쪽입니다.",
-      note: "순서와 규칙을 옮긴 시뮬레이션이고 시간은 줄였습니다. 신분증과 QR은 모양만 흉내 낸 그림입니다.",
+      note: "순서와 규칙을 옮긴 시뮬레이션이고, 시간은 줄였습니다. 신분증과 QR은 모양만 흉내 냈습니다.",
+    },
+    plan: {
+      note: "온라인으로 신분을 확인하는 과정만 그렸습니다.",
+      steps: [
+        { name: "QR 보여 주기", detail: "30초마다 갱신", ask: [1] },
+        { name: "QR 대기", detail: "제한 시간 45초", ask: [2] },
+        { name: "증명 제출", detail: "제한 시간 30초" },
+        { name: "검증", detail: "제한 시간 15초", ask: [3] },
+      ],
+      parts: [
+        { name: "신분증 앱", detail: "신분을 확인받을 QR을 보여 줍니다", from: 1, over: 1 },
+        { name: "WebSocket 세션", detail: "거래마다 세션을 하나씩 둡니다. QR이 바뀌어도 먼저 시작한 거래의 세션은 그대로입니다", from: 2, over: 3 },
+      ],
+      asks: [
+        { question: "QR이 바뀌면 진행 중이던 확인은 어떻게 되나?", answer: "거래 ID마다 세션을 나눠, 먼저 시작한 확인이 자기 세션에서 이어지게 했습니다." },
+        { question: "거래 ID를 받기 전에는 무엇으로 구분하나?", answer: "임시 ID로 시작하고, 실제 거래 ID를 받으면 교체합니다." },
+        { question: "끝나지 않은 연결은 언제 정리하나?", answer: "단계마다 제한 시간을 두었고, 만료된 연결은 45초에 정리합니다(QR 유효 30초와 검증 15초)." },
+      ],
     },
     problem: "신분증을 보여 주는 QR은 30초마다 갱신됩니다. 이때 진행 중이던 검증이 끊겼습니다.",
     turn: "WebSocket 세션이 하나뿐인 구조가 원인이었습니다. 거래 ID별로 세션을 나눴고, 실제 거래 ID를 받기 전에는 임시 ID를 쓰다가 교체했습니다. 단계마다 제한 시간도 정했습니다.",
@@ -123,8 +150,25 @@ export const works: Work[] = [
       role: "저는 에이전트가 지킬 조건을 정하고 결과를 검증했고, 구현은 AI 코딩 에이전트 위주로 했습니다. 답할 수 있는 문의에는 Jira 댓글로 답하고, 나머지는 Slack으로 운영자에게 넘깁니다.",
     },
     scene: {
-      key: "왼쪽이 FAQ, 가운데 막대가 근거 점수, 막대를 가로지르는 줄이 기준입니다. 오른쪽 위로 가면 답하고, 아래로 가면 사람이 맡습니다. 시험 장면에서는 오른쪽 위가 근거를 찾은 질문, 아래가 답하지 않은 질문입니다.",
-      note: "기준을 정하는 장면은 판단 규칙을 옮긴 시뮬레이션이고, 문의와 점수, 기준은 예시이고 실제 값이 아닙니다. 시험 결과의 수는 샘플 FAQ로 만든 질문 30개의 기록이고, 질문의 순서는 임의로 놓았습니다.",
+      note: "판단 규칙을 옮긴 시뮬레이션이고, 문의와 점수, 기준은 예시입니다. 시험 결과의 수는 실제 기록이고, 놓인 순서는 임의입니다.",
+    },
+    plan: {
+      note: "문의 하나가 처리되는 과정입니다.",
+      steps: [
+        { name: "문의 접수", detail: "MyD 고객 문의" },
+        { name: "근거 찾기", detail: "FAQ에서 검색", ask: [1] },
+        { name: "기준과 비교", detail: "근거가 충분한지 판단", ask: [2] },
+        { name: "답변 또는 전달", detail: "둘 중 하나만", ask: [3] },
+      ],
+      parts: [
+        { name: "답변 서버", detail: "문의를 받아 FAQ에서 근거를 찾고, 근거 점수를 기준과 비교합니다", from: 1, over: 3 },
+        { name: "Jira 또는 Slack", detail: "Jira 댓글로 답하거나 Slack으로 운영자에게 넘깁니다", from: 4, over: 1 },
+      ],
+      asks: [
+        { question: "근거를 제대로 찾는지 어떻게 확인했나?", answer: "샘플 FAQ로 만든 시험 질문 30개를 넣었고, 모두 기대한 검색 결과가 나왔습니다." },
+        { question: "틀린 답이 고객에게 가지 않게 하려면?", answer: "근거가 기준보다 약하면 답하지 않게 했습니다. FAQ에 없는 시험 질문 3개에는 답하지 않았습니다." },
+        { question: "답하지 않은 문의는 어디로 가나?", answer: "Slack으로 운영자에게 넘겨 사람이 맡습니다." },
+      ],
     },
     problem: "근거가 약한데도 AI가 답하면 틀린 답이 고객에게 갑니다. 그래서 모르는 문의에는 답하지 않게 만들어야 했습니다.",
     turn: "문의가 오면 먼저 FAQ에서 근거를 찾습니다. 근거가 충분할 때만 Jira 댓글로 자동 답변하고, 나머지는 Slack으로 운영자에게 넘깁니다. 근거 점수의 기준을 낮추면 틀린 답이 나갈 수 있고, 높이면 답할 수 있는 문의까지 사람이 맡게 됩니다.",
@@ -145,8 +189,7 @@ export const works: Work[] = [
       role: "iOS 26.4에서 앱이 멈춘 문제는 실기기 점검에서 발견했고, 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다. 4년 4개월 동안 iOS 기능 개발, 심사, 배포, 운영을 맡았습니다. 팀에서 출시한 87개 버전의 심사 제출은 대부분 제가 했습니다.",
     },
     scene: {
-      key: "첫 장면에서는 왼쪽이 연동한 데이터 네 종류, 가운데가 앱, 오른쪽이 제가 만든 핵심 화면 6개입니다.",
-      note: "네 장면은 있었던 일을 옮긴 그림이고, 실제 화면이 아닙니다. 공지 이미지에서는 디스크 하나가 약 3MB이고, 바깥 테두리는 줄이기 전의 크기입니다(모두 계산값).",
+      note: "있었던 일을 옮긴 그림이고, 실제 화면이 아닙니다. 이미지의 메모리는 모두 계산값입니다.",
     },
     problem: "한 앱 안에 Swift, Flutter, React Native 화면이 함께 있으면 화면을 오갈 때 문제가 생기기 쉽습니다. 이 앱에서는 홈에서 뒤로 가기 스와이프를 하면 화면과 터치가 멈췄습니다.",
     turn:
@@ -175,7 +218,6 @@ export const works: Work[] = [
     summary: "OS 업데이트로 멈춘 앱을 실기기 점검에서 발견하고, 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다.",
     role: "발견, 수정 코드 작성, 긴급 심사 제출과 배포를 제가 했습니다.",
     scene: {
-      key: "아래 가로줄이 시간입니다. 줄에 매달린 눈금이 시작 화면이 확인하는 때, 줄 위에 선 눈금이 첫 네트워크 신호입니다.",
       note: "앱을 켜는 순서만 옮긴 시뮬레이션입니다. 시간 눈금은 실제 측정값이 아닙니다.",
     },
     shot: {

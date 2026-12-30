@@ -1,11 +1,14 @@
 // The scenes of the works below the main cases, and the big name. The main cases are in live.ts.
 // Their rules and numbers follow the facts in src/data/works.ts.
+import type { Label } from "./labels.ts";
 import { ALERT, COUNT, Frame, NAME, OFF, ON, PAPER, type Face } from "./frame.ts";
 
 export interface Scene {
   /** Advances the clock. Returns false once nothing moves any more. */
   step(seconds: number): boolean;
   draw(frame: Frame): void;
+  /** What stands where in the picture. */
+  labels?(): Label[];
 }
 
 /** Runs a scene to its end, for static pictures and reduced motion. */
@@ -79,6 +82,13 @@ export class SplashScene implements Scene {
     f.rect(at(TASK_AT), 36, 2, 3, PAPER);
     const arrived = this.clock >= this.callbackAt;
     f.rect(at(this.callbackAt), 32, 2, 3, arrived ? ON : PAPER);
+  }
+  labels(): Label[] {
+    const at = (t: number) => 4 + Math.round((t / LAUNCH_END) * 53);
+    return [
+      { x: Math.min(52, Math.max(8, at(this.callbackAt))), y: 30.4, text: "네트워크 신호" },
+      { x: at(TASK_AT) + 8, y: 37.8, text: "앱이 확인하는 때" },
+    ];
   }
 }
 

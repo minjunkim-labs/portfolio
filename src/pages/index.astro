@@ -302,7 +302,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
   /* The months. The board fills the window behind the words; the full text of the career follows below, so this part is only for the eye. */
   #years { display: none; }
-  .live #years { display: block; height: 280vh; color: var(--on-board); background: var(--board); }
+  .live #years { display: block; height: 250vh; color: var(--on-board); background: var(--board); }
   #years .pin { position: sticky; z-index: 4; top: 0; display: grid; align-items: end; height: 100vh; height: 100svh; pointer-events: none; }
   #years .words { display: grid; padding-bottom: clamp(5.2rem, 11vh, 7rem); }
   #years .words > div { grid-area: 1 / 1; align-self: end; max-width: min(46rem, 47vw); opacity: 0; transform: translateY(0.8rem); transition: opacity 0.2s, transform 0.3s; }

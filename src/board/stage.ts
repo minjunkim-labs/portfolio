@@ -45,6 +45,8 @@ export type StageParts = {
   /** The last section. The board fills it, and #mail inside it takes the drawing. */
   mail: HTMLElement;
   scenes: Scene[];
+  /** The months where the texts of the years change, the first one 0. */
+  stops: number[];
   /** Another scene is on the board, or -1: none of them. */
   onScene(index: number): void;
   /** After every step of the scene on show. `done` when it has come to rest. */
@@ -114,6 +116,8 @@ export function mountStage(parts: StageParts) {
   /** The picture of the first screen that the visitor points at, or 0. */
   let peek = 0;
   let active = -1;
+  /** How clearly the words on the board show, 0..1. Only a finished picture has them. */
+  let words = 0;
   /** The disc the keyboard is on while it draws, or -1. */
   let cursor = -1;
   let moving = false;
@@ -138,7 +142,7 @@ export function mountStage(parts: StageParts) {
   const colors = () => {
     const css = getComputedStyle(document.documentElement);
     const v = (n: string) => css.getPropertyValue(n);
-    renderer.setColors({ panel: v("--board"), off: v("--disc-off"), on: v("--brand"), alert: v("--disc-alert"), paper: v("--disc-paper"), edge: v("--board-edge") });
+    renderer.setColors({ panel: v("--board"), off: v("--disc-off"), on: v("--brand"), alert: v("--disc-alert"), paper: v("--disc-paper"), edge: v("--board-edge"), ink: v("--on-board").trim(), font: v("--font-body") });
   };
 
   const measure = () => {
@@ -207,8 +211,11 @@ export function mountStage(parts: StageParts) {
       // It fills the window a little before the section does. A jump stops there, sometimes half a pixel short, and the last discs would stay in the air.
       const t = smooth(clamp((height * 0.46 - yearsBox.top) / (height * 0.44)));
       const cell = tall ? Math.min((height * 0.5) / 23, width / 25) : Math.min(Math.max(width / COLS, height / ROWS) * 1.02, height / YEARS_ROWS);
-      // The first years, with one product, pass quicker than the later ones. The last month stays for a while.
-      const at = clamp((-yearsBox.top / (yearsBox.height - height)) * 1.12) ** 0.75 * (MONTHS - 1);
+      // Every text gets the same way to scroll, however many months it stands for. The last month stays for a while.
+      const { stops } = parts;
+      const share = clamp(-yearsBox.top / (yearsBox.height - height)) * stops.length;
+      const text = Math.min(stops.length - 1, Math.floor(share));
+      const at = mix(stops[text]!, stops[text + 1] ?? MONTHS - 1, Math.min(1, share - text));
       const half = width / cell / 2;
       const middle = tall ? Math.min(COLS - half, Math.max(half, FIRST + at + 1 - half * 0.4)) : COLS / 2;
       const small = slotBox.width / (COLS + 1.4);
@@ -330,6 +337,7 @@ export function mountStage(parts: StageParts) {
         active = showing < scenes.length ? showing : -1;
         parts.onScene(active);
         if (active >= 0) moving = true;
+        words = 0;
       }
     }
     if (active < 0) moving = false;
@@ -393,7 +401,10 @@ export function mountStage(parts: StageParts) {
       state[i * 4 + 2] = to[i]!;
       state[i * 4 + 3] = Math.exp(-near * near) * 5 + Math.sin(turn[i]! * Math.PI) * 0.35;
     }
-    renderer!.draw(at, width, height);
+    const labels = active >= 0 && at.zone === "stage" && part === 1 && index === active + 1 ? scenes[active]!.labels?.() : undefined;
+    words = labels ? Math.min(1, words + dt * 4) : 0;
+    if (labels && words < 1) busy = true;
+    renderer!.draw({ ...at, words: { labels: labels ?? [], alpha: words } }, width, height);
     if (busy || moving) wake();
     else last = 0;
   }
@@ -491,6 +502,7 @@ export function mountStage(parts: StageParts) {
 
   colors();
   measure();
+  document.fonts.ready.then(wake);
   // The first picture turns up disc by disc from an empty board.
   wake();
 

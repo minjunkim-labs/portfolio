@@ -55,7 +55,7 @@ const { id } = Astro.props as { id: string };
   )}
   {id === "myd-app" && (
   <>
-    <Choice name="chapter" legend="볼 장면" options={[{ value: "screens", label: "만든 화면과 데이터" }, { value: "update", label: "8시간 긴급 배포" }, { value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "섞인 기술" }]} />
+    <Choice pairs name="chapter" legend="볼 장면" options={[{ value: "screens", label: "만든 화면과 데이터" }, { value: "update", label: "8시간 긴급 배포" }, { value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "세 기술이 섞인 앱" }]} />
     <div data-when="screens">
       <Choice name="data" legend="연결할 데이터" options={[{ value: "-1", label: "모두" }, ...DATA.map((label, i) => ({ value: String(i), label }))]} />
     </div>

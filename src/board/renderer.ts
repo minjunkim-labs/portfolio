@@ -2,6 +2,7 @@
 // Not WebGL on purpose: a flat disc under perspective is one affine image, so the plain canvas draws the same picture,
 // also on machines whose browser has the GPU switched off.
 import { ALERT, COUNT } from "./frame.ts";
+import { PAD, size, wide, type Label } from "./labels.ts";
 
 export type Layout = { cols: number; rows: number };
 export type Pose = {
@@ -22,8 +23,10 @@ export type Pose = {
   rim?: number;
   /** Blank rows below the board, for a window that is higher than it, and how clearly they show, 0..1. */
   more?: { rows: number; alpha: number };
+  /** The words on the board, and how clearly they show, 0..1. */
+  words?: { labels: Label[]; alpha: number };
 };
-export type Colors = { panel: string; off: string; on: string; alert: string; paper: string; edge: string };
+export type Colors = { panel: string; off: string; on: string; alert: string; paper: string; edge: string; ink: string; font: string };
 
 /** The most blank discs below the board. */
 const SPARE = COUNT;
@@ -72,6 +75,8 @@ export class Renderer {
   private hole: HTMLCanvasElement | null = null;
   private panel: Rgb = [0, 0, 0];
   private edge: Rgb = [0, 0, 0];
+  private ink = "";
+  private font = "";
 
   static create(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
@@ -86,6 +91,7 @@ export class Renderer {
   setColors(colors: Colors) {
     this.panel = rgb(colors.panel);
     this.edge = rgb(colors.edge);
+    [this.ink, this.font] = [colors.ink, colors.font];
     this.hole = sprite(this.panel, 0.55);
     // A failure is also a different shape, a ring, for eyes that do not tell the two colors apart.
     this.faces = [colors.off, colors.on, colors.alert, colors.paper].map((c, face) =>
@@ -206,5 +212,34 @@ export class Renderer {
     // Discs off the board go on top, the highest last.
     if (fly < 0.02) loose.sort((a, b) => state[a * 4 + 3]! - state[b * 4 + 3]!);
     for (const i of loose) one(i, false);
+
+    if (!pose.words?.alpha) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = pose.words.alpha;
+    const px = size(cell) * ratio;
+    ctx.font = `640 ${px}px ${this.font}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = Math.max(1, 1.5 * ratio);
+    ctx.strokeStyle = this.ink;
+    const spot = (x: number, y: number) => project(x + 0.5 - cols / 2, y + 0.5 - rows / 2, 0.6);
+    for (const { x, y, to } of pose.words.labels) {
+      if (!to) continue;
+      ctx.beginPath();
+      ctx.moveTo(...spot(x, y));
+      ctx.lineTo(...spot(...to));
+      ctx.stroke();
+    }
+    for (const { x, y, text } of pose.words.labels) {
+      const [cx, cy] = spot(x, y);
+      const [hw, hh] = [(wide(text) / 2 + PAD.x) * px, PAD.y * px];
+      ctx.fillStyle = css(this.panel, 1);
+      ctx.beginPath();
+      ctx.roundRect(cx - hw, cy - hh, hw * 2, hh * 2, px * 0.3);
+      ctx.fill();
+      ctx.fillStyle = this.ink;
+      ctx.fillText(text, cx, cy + px * 0.04);
+    }
+    ctx.globalAlpha = 1;
   }
 }

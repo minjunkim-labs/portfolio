@@ -1,6 +1,7 @@
 // The scenes of the main cases. As in scenes.ts, each rule (`stationFor`, `Checks`, `answers`) stands apart from its drawing.
 import { ALERT, Frame, OFF, ON, PAPER, type Face } from "./frame.ts";
 import { MAP, REGIONS, type Region } from "./korea.ts";
+import type { Label } from "./labels.ts";
 import { SplashScene, type Scene } from "./scenes.ts";
 
 const CHECK = ["........##", ".......###", "##....###.", "###..###..", ".######...", "..####....", "...##....."];
@@ -116,6 +117,11 @@ export class MapScene implements Scene {
     f.rect(px + 3, py + 21, Math.round((Math.max(0, this.tuned) / PLAYS) * 14), 1, face);
     f.rect(px + 7, py + 24, 2, 4, face);
     f.rect(px + 11, py + 24, 2, 4, face);
+  }
+  labels(): Label[] {
+    const phone = { x: 45.5, y: 2, text: this.arrived ? `${REGIONS[this.station].name} 방송` : "앱" };
+    if (this.tuning === "pick") return [{ x: 27, y: 37, text: `방송국 ${regions.length}곳` }, phone];
+    return [{ x: 7.5, y: 1.6, text: "지금 있는 곳", to: [MAP_X + this.me[0], MAP_Y + this.me[1]] }, phone];
   }
 }
 
@@ -239,6 +245,10 @@ export class QrScene implements Scene {
       else f.art(c.state === "done" ? 46 : 48, y + 1, c.state === "done" ? CHECK : CROSS, face);
     }
   }
+  labels(): Label[] {
+    const one = this.checks.links === "one";
+    return [{ x: 14, y: 6, text: "30초마다 바뀌는 QR" }, one ? { x: 51, y: 12.4, text: "연결 하나" } : { x: 34.5, y: 1.6, text: "확인마다 연결" }];
+  }
 }
 
 /** How many steps the card takes to be issued. */
@@ -279,6 +289,15 @@ export class IdScene implements Scene {
     if (this.part === "renew") return this.live.draw(f);
     if (this.part === "issue") return this.drawIssue(f);
     this.drawOffline(f);
+  }
+  labels(): Label[] {
+    if (this.part === "renew") return this.live.labels();
+    if (this.part === "issue") return [{ x: 30, y: 29, text: this.steps < STEPS ? `${this.steps + 1}단계` : "발급 완료" }];
+    return [
+      { x: 30, y: 4, text: "신분증" },
+      this.changed ? { x: 31, y: 12, text: "바뀐 증명", to: [14.5, 28.5] } : { x: 31, y: 12, text: "증명 담은 QR", to: [19.5, 17.5] },
+      { x: 48, y: 1, text: "상대 기기" },
+    ];
   }
   /** The card grows with every step. */
   private drawIssue(f: Frame) {
@@ -393,6 +412,16 @@ export class AnswerScene implements Scene {
     this.clock = Math.min(end, this.clock + seconds);
     return this.clock < end;
   }
+  labels(): Label[] {
+    if (this.part === "exam") return [{ x: 11.5, y: 1.2, text: "시험 질문" }, { x: 47, y: 26, text: "FAQ에 근거 있음" }, { x: 53, y: 31, text: "사람에게" }];
+    return [
+      { x: 13.5, y: 0.6, text: "FAQ" },
+      { x: 33.5, y: 0.6, text: "근거 점수" },
+      { x: 27.6, y: 38 - (this.line / 10) * 36, text: "기준" },
+      { x: 51, y: 0.8, text: "AI 답변" },
+      { x: 52, y: 19.6, text: "사람에게" },
+    ];
+  }
   /** Thirty questions go through the line. Those with their source go up, the others to a person. */
   private drawExam(f: Frame) {
     f.box(34, 1, 26, 23, PAPER);
@@ -490,6 +519,18 @@ export class AppScene implements Scene {
   /** Screens that are lit. They come one by one, after the data. */
   get screens() {
     return Math.min(SCREENS, Math.max(0, Math.floor((this.clock - 1.3) / 0.3)));
+  }
+  labels(): Label[] {
+    switch (this.chapter) {
+      case "update":
+        return this.splash.labels();
+      case "screens":
+        return [{ x: 15.4, y: 1.6, text: this.source === null ? `데이터 ${DATA.length}종` : DATA[this.source]! }, { x: 28.5, y: 0.5, text: "MyD 앱" }, { x: 49.5, y: 39.2, text: `만든 화면 ${SCREENS}개` }];
+      case "image":
+        return [{ x: 40.5, y: 4, text: "원본 약 653MB" }, ...(this.clock > 2.4 ? [{ x: 11.5, y: 23, text: "약 3MB" }] : [])];
+      case "mix":
+        return [{ x: 49, y: 10.5, text: "Swift" }, ...(this.clock > 0.9 ? [{ x: 49, y: 21.5, text: "Flutter" }] : []), ...(this.clock > 1.8 ? [{ x: 51, y: 32, text: "React Native" }] : [])];
+    }
   }
   private drawScreens(f: Frame) {
     ICONS.forEach((icon, i) => {

@@ -3,6 +3,7 @@ import { dots, dotsScene } from "../../board/dots";
 import { stills } from "../../board/still";
 import Bench from "../../components/Bench.astro";
 import Controls from "../../components/Controls.astro";
+import Plan from "../../components/Plan.astro";
 import { works, type Work } from "../../data/works";
 import Base from "../../layouts/Base.astro";
 
@@ -37,6 +38,7 @@ const { scene } = work;
         ) : <p class="note">{dots[work.id]!.caption}</p>}
       </Bench>
     </div>
+    {work.plan && <Plan plan={work.plan} />}
     <div class="body">
       <div class="story">
         <h2>문제</h2>

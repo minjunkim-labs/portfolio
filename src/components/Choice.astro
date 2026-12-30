@@ -3,11 +3,13 @@ interface Props {
   name: string;
   legend: string;
   options: { value: string; label: string }[];
+  /** Two in a row, for four that do not fit in one. */
+  pairs?: boolean;
 }
-const { name, legend, options } = Astro.props;
+const { name, legend, options, pairs } = Astro.props;
 ---
 
-<fieldset class="choice">
+<fieldset class:list={["choice", { pairs }]}>
   <legend>{legend}</legend>
   <div>
     {options.map((o, i) => (

@@ -7,7 +7,8 @@ import { BUILT, SERVED } from "../src/board/hash.ts";
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER } from "../src/board/frame.ts";
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 import { PLACES, REGIONS } from "../src/board/korea.ts";
-import { answers, AnswerScene, AppScene, Checks, EXAM, IdScene, LANES, MapScene, proves, QrScene, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
+import { LARGEST, PAD, wide } from "../src/board/labels.ts";
+import { answers, AnswerScene, AppScene, CHAPTERS, Checks, EXAM, IdScene, LANES, MapScene, proves, QrScene, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
 import { drawYears, FIRST, heroScenes, OfferScene, yearsScene } from "../src/board/story.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
 import { LISTED, MAIN, works } from "../src/data/works.ts";
@@ -341,4 +342,27 @@ test("작업: 메인 사례에는 장면이 있고, 나머지에는 목록에 �
   for (const id of MAIN) assert.ok(works.find((w) => w.id === id && w.home)?.scene, id);
   for (const work of works) if (!MAIN.includes(work.id)) assert.ok(dots[work.id], work.id);
   for (const id of LISTED) assert.ok(works.some((w) => w.id === id) && !MAIN.includes(id), id);
+});
+
+test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹치지 않는다", () => {
+  const all = [];
+  const add = (name, make) => all.push([name, make()]);
+  for (const tuning of ["pick", "here"]) for (const picked of regions) add(`라디오 ${tuning} ${picked}`, () => Object.assign(new MapScene(), { tuning, picked }));
+  for (const part of ["issue", "offline", "renew"]) for (const changed of [false, true]) add(`신분증 ${part} ${changed}`, () => Object.assign(new IdScene(), { part, changed }));
+  const each = Object.assign(new IdScene(), { part: "renew" });
+  each.live.checks.links = "each";
+  all.push(["신분증 따로", each]);
+  for (let line = 1; line <= 9; line += 1) add(`답변 ${line}`, () => Object.assign(new AnswerScene(), { line }));
+  add("시험", () => Object.assign(new AnswerScene(), { part: "exam" }));
+  for (const chapter of CHAPTERS) for (const source of [null, 0, 1, 2, 3]) add(`MyD ${chapter} ${source}`, () => Object.assign(new AppScene(), { chapter, source }));
+  for (let callbackAt = 1; callbackAt <= 9; callbackAt += 1) add(`시작 화면 ${callbackAt}`, () => Object.assign(new SplashScene(), { callbackAt }));
+  for (const [name, scene] of all) {
+    settle(scene);
+    const boxes = scene.labels().map(({ x, y, text }) => ({ text, x, y, w: (wide(text) / 2 + PAD.x) * LARGEST, h: PAD.y * LARGEST }));
+    assert.ok(boxes.length > 0, name);
+    boxes.forEach((a, i) => {
+      assert.ok(a.x - a.w >= -1.2 && a.x + a.w <= COLS + 0.2 && a.y - a.h >= -1.2 && a.y + a.h <= 40.7, `${name}: ${a.text}`);
+      for (const b of boxes.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= a.w + b.w || Math.abs(a.y - b.y) >= a.h + b.h, `${name}: ${a.text}, ${b.text}`);
+    });
+  }
 });

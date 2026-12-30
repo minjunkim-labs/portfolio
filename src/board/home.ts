@@ -29,6 +29,7 @@ if (!desks.calm) {
     years: $("#years"),
     mail: $("#mail"),
     scenes: desk.scenes,
+    stops: captions.map((c) => Number(c.dataset.from)),
     onScene(i) {
       shown = i;
       follow();

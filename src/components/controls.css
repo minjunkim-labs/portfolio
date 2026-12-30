@@ -18,6 +18,7 @@
 .choice, .group { border: 0; min-width: 0; }
 .choice legend, .group legend, .range > span:first-child, .file > span { display: block; margin-bottom: 0.45rem; padding: 0; font-size: var(--fs-small); font-weight: 640; }
 .choice div { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 2px solid var(--text); border-radius: var(--radius); }
+.choice.pairs div { display: inline-grid; grid-template-columns: repeat(2, auto); }
 .choice label { position: relative; flex: 1 1 auto; cursor: pointer; }
 .choice input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
 .choice span { transition: color 0.2s, background-color 0.2s; display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0.4rem 1rem; font-size: var(--fs-small); font-weight: 580; }

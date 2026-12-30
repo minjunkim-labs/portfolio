@@ -23,7 +23,7 @@ export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(do
   const colors = () => {
     const css = getComputedStyle(document.documentElement);
     const v = (n: string) => css.getPropertyValue(n);
-    renderer.setColors({ panel: v("--board"), off: v("--disc-off"), on: v("--brand"), alert: v("--disc-alert"), paper: v("--disc-paper"), edge: v("--board-edge") });
+    renderer.setColors({ panel: v("--board"), off: v("--disc-off"), on: v("--brand"), alert: v("--disc-alert"), paper: v("--disc-paper"), edge: v("--board-edge"), ink: v("--on-board").trim(), font: v("--font-body") });
   };
   const wake = () => {
     if (!queued && !stopped) queued = requestAnimationFrame(tick);
@@ -60,7 +60,7 @@ export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(do
       renderer!.state[i * 4 + 2] = to[i]!;
       renderer!.state[i * 4 + 3] = Math.sin(turn[i]! * Math.PI) * 0.35;
     }
-    renderer!.draw({ x: width / 2, y: height / 2, cell, from: GRID, to: GRID, morph: 1, tiltX: light.y * 0.035, tiltY: light.x * 0.05, lightX: light.x, lightY: light.y }, width, height);
+    renderer!.draw({ x: width / 2, y: height / 2, cell, from: GRID, to: GRID, morph: 1, tiltX: light.y * 0.035, tiltY: light.x * 0.05, lightX: light.x, lightY: light.y, words: { labels: scene.labels?.() ?? [], alpha: Math.min(1, Math.max(0, shown * 3 - 2.6)) } }, width, height);
     if (busy || moving) wake();
     else last = 0;
   }
@@ -90,6 +90,7 @@ export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(do
   });
   colors();
   measure();
+  document.fonts.ready.then(wake);
   return {
     play() {
       moving = true;
