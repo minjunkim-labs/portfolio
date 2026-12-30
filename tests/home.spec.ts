@@ -201,11 +201,11 @@ test("앞 사례가 아직 보드에 있을 때 누르면 그 사례가 올라�
   expect(await page.evaluate(() => scrollY)).toBe(at);
 });
 
-test("휴대폰의 연락 화면에서 봉투가 제목 뒤로 지나가지 않는다", async ({ page }) => {
-  for (const [width, height] of [[390, 844], [360, 640], [430, 932], [820, 1180]] as const) {
+test("연락 화면에서 봉투가 글 뒤로 지나가지 않는다", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [360, 640], [430, 932], [820, 1180], [1024, 768], [1280, 720], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    await page.evaluate(() => document.querySelector("#contact")!.scrollIntoView({ block: "end" }));
+    await page.evaluate(() => document.querySelector("#contact")!.scrollIntoView());
     for (const open of [false, true]) {
       if (open) await page.getByRole("button", { name: "이메일 주소 보기" }).click();
       await page.waitForTimeout(1600);
@@ -218,11 +218,13 @@ test("휴대폰의 연락 화면에서 봉투가 제목 뒤로 지나가지 않�
           for (let i = 0; i < data.length; i += 4) if (data[i + 1]! > 120) n += 1;
           return n;
         };
-        const words = document.querySelector("#contact h2")!.getBoundingClientRect();
-        return { words: count(words), above: count({ left: 0, top: Math.max(0, words.top - 260), width: innerWidth, height: 260 }) };
+        const inside = (box: DOMRect) => box.top >= 0 && box.bottom <= innerHeight;
+        const words = [...document.querySelectorAll("#contact :is(h2, .lead, .note, .site-check p)")].map((e) => e.getBoundingClientRect()).filter(inside);
+        return { words: Math.max(...words.map(count)), seen: words.length, all: count({ left: 0, top: 0, width: innerWidth, height: innerHeight }) };
       });
       expect(lit.words, `${width}x${height} ${open}`).toBe(0);
-      expect(lit.above, `${width}x${height} ${open}`).toBeGreaterThan(0);
+      expect(lit.seen, `${width}x${height} ${open}`).toBeGreaterThan(0);
+      expect(lit.all, `${width}x${height} ${open}`).toBeGreaterThan(0);
     }
   }
 });

@@ -188,8 +188,8 @@ export function mountStage(parts: StageParts) {
     if (yearsBox.top < height && yearsBox.bottom > 0) {
       // From its place beside the words the board grows until it fills the window. A phone sees a part of it and moves along with the months.
       const tall = heroLayout === TALL;
-      // It waits until the words of the last case have left, so that it does not lie on them.
-      const t = smooth(clamp((height * 0.28 - yearsBox.top) / (height * 0.44)));
+      // It waits until the words of the last case have nearly left, so that it does not lie on them.
+      const t = smooth(clamp((height * 0.45 - yearsBox.top) / (height * 0.6)));
       const cell = tall ? Math.min((height * 0.5) / 23, width / 25) : Math.min(Math.max(width / COLS, height / ROWS) * 1.02, height / YEARS_ROWS);
       // The first years, with one product, pass quicker than the later ones. The last month stays for a while.
       const at = clamp((-yearsBox.top / (yearsBox.height - height)) * 1.12) ** 0.75 * (MONTHS - 1);

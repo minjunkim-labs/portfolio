@@ -136,9 +136,9 @@ function drawSmallLetter(f: Frame, x: number, y: number, open: boolean) {
 export const LETTER_COLS = 26;
 /** Beside the words on a wide board, above them on a tall one. The small one is for phones, where the tall board is wider than the window. */
 export const letters = {
-  wide: (f: Frame, open: boolean) => drawLetter(f, 32, 9, open),
+  wide: (f: Frame, open: boolean) => drawLetter(f, 32, 4, open),
   tall: (f: Frame, open: boolean) => drawLetter(f, 7, 10, open),
   small: (f: Frame, open: boolean) => drawSmallLetter(f, 12, 8, open),
 };
-export const mailCentre = { wide: { x: 45, y: 17 }, tall: { x: 20, y: 13 }, small: { x: 20, y: 11 } };
+export const mailCentre = { wide: { x: 45, y: 12 }, tall: { x: 20, y: 13 }, small: { x: 20, y: 11 } };
 export const mailScene: Scene = still((f) => letters.wide(f, false));
