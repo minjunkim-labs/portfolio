@@ -14,13 +14,13 @@
     "og": "node scripts/og.mjs"
   },
   "dependencies": {
-    "astro": "7.5.1"
+    "astro": "7.5.3"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "typescript": "6.0.3",
-    "wrangler": "4.173.1"
+    "wrangler": "4.177.0"
   },
   "overrides": {
     "css-what": "8.1.0",
