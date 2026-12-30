@@ -5,12 +5,23 @@ import test from "node:test";
 import { dots } from "../src/board/dots.ts";
 import { BUILT, SERVED } from "../src/board/hash.ts";
 import { ALERT, COUNT, Frame, OFF, ON } from "../src/board/frame.ts";
-import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
+import { admit, GateScene, HashScene, heroScenes, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 
 const run = (queue, seconds) => {
   for (let t = 0; t < seconds; t += 0.05) queue.step(0.05);
 };
 const count = (frame, face) => frame.data.filter((d) => d === face).length;
+
+test("첫 화면의 그림은 글과 겹치지 않는 쪽에 있다", () => {
+  for (const scene of heroScenes) {
+    for (const [cols, rows, clear] of [[60, 40, (x) => x < 31], [40, 60, (_, y) => y < 6 || y > 30]]) {
+      const frame = new Frame(cols, rows);
+      scene.draw(frame);
+      assert.ok(count(frame, ON) + count(frame, ALERT) > 20);
+      for (let i = 0; i < frame.data.length; i += 1) if (clear(i % cols, Math.floor(i / cols))) assert.equal(frame.data[i], OFF);
+    }
+  }
+});
 
 test("보드의 디스크는 2,400개다", () => assert.equal(COUNT, 2400));
 

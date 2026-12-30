@@ -93,9 +93,9 @@ test("읽지 못하는 줄과 빈 표는 건너뛰지 않고 멈춘다", () => {
 });
 
 test("공유 이미지는 제목이나 쓰는 색이 바뀌면 달라진다", () => {
-  const page = "<h1>제목</h1>";
+  const page = '<p class="motto">제목</p>';
   const before = ogHtml(design, page);
-  assert.notEqual(ogHtml(design, "<h1>새 제목</h1>"), before);
+  assert.notEqual(ogHtml(design, '<p class="motto">새 제목</p>'), before);
   const tokens = new Map(design.tokens).set("--board", { light: "#fff3d6", dark: "#000000", line: 1 });
   assert.notEqual(ogHtml({ ...design, tokens }, page), before);
   assert.ok(ogIsCurrent());

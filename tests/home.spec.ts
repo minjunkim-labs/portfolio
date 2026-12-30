@@ -157,6 +157,19 @@ test("키보드만으로 사례를 만지고 연락처까지 갈 수 있다", as
   await expect(output).toContainText("다시 실행했습니다");
 });
 
+test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 가는 안내가 보인다", async ({ page }) => {
+  for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/");
+    const hero = page.locator("#hero");
+    for (const part of [page.locator("h1"), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /직접 고쳐 보세요/ })]) {
+      const box = (await part.boundingBox())!;
+      expect(box.y).toBeGreaterThan(0);
+      expect(box.y + box.height, JSON.stringify(size)).toBeLessThanOrEqual(size.height);
+    }
+  }
+});
+
 test("좁은 화면에서 초점이 고정된 보드 뒤에 숨지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
@@ -183,7 +196,7 @@ test("작업 구역에 도착했을 때 보드의 이름이 온전하고, 첫 �
     expect(top, JSON.stringify(size)).toBeGreaterThanOrEqual(0.74);
   }
   await page.goto("/");
-  await page.getByRole("link", { name: "사례 다섯 개 만져 보기" }).click();
+  await page.getByRole("link", { name: /직접 고쳐 보세요/ }).click();
   await expect(page.locator("#ios-26-4 output")).toContainText("멈췄습니다");
 });
 

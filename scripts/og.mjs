@@ -1,4 +1,4 @@
-// Draws public/og.png from DESIGN.md values and the home page headline: npm run og
+// Draws public/og.png from DESIGN.md values and the home page motto: npm run og
 // scripts/og.sha256 records the source and the image it made, so check can tell when the image is stale.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -12,10 +12,10 @@ const IMAGE = at("public/og.png");
 const RECORD = at("scripts/og.sha256");
 const FONT = "public/fonts/minjun-sans.woff2";
 
-/** The name on the board, with the headline under it. The record leaves the font out, since it changes with every new character on the site. */
+/** The name on the board, with the motto under it. The record leaves the font out, since it changes with every new character on the site. */
 export function ogHtml({ tokens }, page, font = "") {
-  const headline = page.match(/<h1>(.*?)<\/h1>/s)?.[1];
-  if (!headline) throw new Error("src/pages/index.astro에서 h1을 찾지 못했다");
+  const headline = page.match(/<p class="motto">(.*?)<\/p>/s)?.[1];
+  if (!headline) throw new Error("src/pages/index.astro에서 class가 motto인 문장을 찾지 못했다");
   const v = (name) => tokens.get(name).light;
   const frame = new Frame();
   nameScene.draw(frame);

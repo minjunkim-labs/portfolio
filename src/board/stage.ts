@@ -2,13 +2,18 @@
 // Scrolling drives the board directly, so a visitor can stop, reverse or skip every move.
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { Renderer, type Layout, type Pose } from "./renderer.ts";
-import { mailScene, nameScene, openMailScene, type Scene } from "./scenes.ts";
+import { heroScenes, mailScene, nameScene, openMailScene, type Scene } from "./scenes.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
 const TALL: Layout = { cols: 40, rows: 60 };
 /** A scene starts to come up when its top is this far down the window, and is complete this much further. In window heights. */
 const COMING = 0.74;
 const TAKES = 0.44;
+/** When each picture of the first screen comes, in milliseconds. It ends on the name, within five seconds. */
+const SHOW = [[0, 0], [1500, 1], [2700, 2], [3900, 0]] as const;
+const SHOW_END = 4600;
+/** How long one picture takes to sweep over the board. */
+const SHOW_SWEEP = 420;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -49,8 +54,13 @@ export function mountStage(parts: StageParts) {
 
   const name = new Frame();
   nameScene.draw(name);
-  const tallName = new Frame(TALL.cols, TALL.rows);
-  nameScene.draw(tallName);
+  const drawn = ({ cols, rows }: Layout) =>
+    heroScenes.map((scene) => {
+      const f = new Frame(cols, rows);
+      scene.draw(f);
+      return f;
+    });
+  const heroes = { wide: drawn(GRID), tall: drawn(TALL) };
   const mailFrame = new Frame();
   mailScene.draw(mailFrame);
   const frames = scenes.map(() => new Frame());
@@ -76,6 +86,8 @@ export function mountStage(parts: StageParts) {
   /** Frames in a row that were quick enough for more pixels, and whether that was tried before. */
   let quick = 0;
   let retried = false;
+  /** When the show of the first screen began. 0 before it, Infinity once a scroll ended it. */
+  let show = 0;
   let stopped = false;
   let pose: Pose | null = null;
   const light = { x: -0.4, y: -0.7, tx: -0.4, ty: -0.7 };
@@ -119,6 +131,7 @@ export function mountStage(parts: StageParts) {
       return {
         ...base,
         zone: "hero" as const,
+        t,
         x: mix(width / 2, end.x, t),
         // A face taller than the window scrolls to its end before it is pinned.
         y: mix(face / 2 - Math.min(-heroBox.top, Math.max(0, face - height)), end.y, t),
@@ -132,6 +145,7 @@ export function mountStage(parts: StageParts) {
     if (box.bottom < -60 || box.top > height + 60) return null;
     return {
       ...base,
+      t: 1,
       zone: box === slotBox ? ("stage" as const) : ("mail" as const),
       x: box.left + box.width / 2,
       y: box.top + box.height / 2,
@@ -189,10 +203,24 @@ export function mountStage(parts: StageParts) {
 
     const before = at.zone === "mail" ? mailFrame : index < 2 ? name : frames[index - 2]!;
     const after = at.zone === "mail" ? mailFrame : index < 1 ? name : frames[index - 1]!;
-    const tall = at.zone === "hero" && heroLayout === TALL && at.morph < 0.5;
+    // The first screen. Once the board leaves, its small name grows into the centred one.
+    const first = at.zone === "hero" && index === 0;
+    if (first && !show) show = now;
+    if (at.t > 0.02) show = -Infinity;
+    const played = now - show;
+    if (first && played < SHOW_END) busy = true;
+    const tall = heroLayout === TALL;
+    const pictures = tall ? heroes.tall : heroes.wide;
+    const opening = (i: number) => {
+      const wait = order[0]![i]!;
+      if (tall ? at.morph >= 0.5 : at.t > 0.25 + wait * 0.4) return name.data[i];
+      let shown = 0;
+      for (const [from, picture] of SHOW) if (played > from + wait * SHOW_SWEEP) shown = picture;
+      return pictures[shown]!.data[i];
+    };
     const sweep = order[index]!;
     for (let i = 0; i < COUNT; i += 1) {
-      let face = (tall ? tallName : part > sweep[i]! ? after : before).data[i] as Face;
+      let face = (first ? opening(i) : (part > sweep[i]! ? after : before).data[i]) as Face;
       if (at.zone === "mail" && paint[i]) face = PAPER;
       if (at.zone === "mail" && i === cursor) face = ALERT;
       if (poke[i]! > now) {

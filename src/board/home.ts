@@ -6,6 +6,9 @@ import { mountStage, type Stage } from "./stage.ts";
 const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) => root.querySelector<T>(selector)!;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let calm = reduced.matches;
+const move = (el: Element, frames: Keyframe[], duration: number) => {
+  if (!calm) el.animate(frames, { duration, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" });
+};
 
 const splash = new SplashScene();
 const gate = new GateScene();
@@ -15,9 +18,30 @@ const sessions = new SessionsScene();
 const scenes: Scene[] = [splash, gate, hash, queue, sessions];
 const blocks = [...document.querySelectorAll<HTMLElement>("[data-block]")];
 const panel = (i: number) => blocks[i + 1]!;
+const NUMBER = /(\d(?:[\d,.]*\d)?)/;
+const words = new Map<number, string>();
+/**
+ * Writes a result. A new sentence lights up together with the board; when only its numbers move, only they do.
+ * The session counter runs too fast for that.
+ */
 const say = (i: number, text: string) => {
   const out = $("output", panel(i));
-  if (out.textContent !== text) out.textContent = text;
+  if (out.textContent === text) return;
+  const parts = text.split(NUMBER);
+  const sentence = parts.filter((_, n) => n % 2 === 0).join("#");
+  const first = !words.has(i);
+  if (words.get(i) !== sentence) {
+    words.set(i, sentence);
+    out.replaceChildren(...parts.map((part, n) => (n % 2 ? Object.assign(document.createElement("span"), { textContent: part }) : part)));
+    if (!first) move(out, [{ boxShadow: "inset 100vw 0 0 var(--flash)" }, { boxShadow: "inset 0 0 0 var(--flash)" }], 650);
+    return;
+  }
+  out.querySelectorAll("span").forEach((span, n) => {
+    const value = parts[n * 2 + 1]!;
+    if (span.textContent === value) return;
+    span.textContent = value;
+    if (scenes[i] === queue) move(span, [{ transform: "translateY(-0.35em)", opacity: 0.3 }, { transform: "none", opacity: 1 }], 220);
+  });
 };
 
 let stage: Stage | null = null;
@@ -330,6 +354,7 @@ reduced.addEventListener("change", () => {
     try {
       await navigator.clipboard.writeText(stage!.picture());
       note.textContent = "그림을 글자로 복사했습니다. 메일이나 메신저에 붙여 넣으세요.";
+      move(copy!, [{ transform: "scale(0.92)" }, { transform: "scale(1.05)" }, { transform: "none" }], 320);
     } catch {
       note.textContent = "복사하지 못했습니다. 브라우저가 클립보드를 막았습니다.";
     }

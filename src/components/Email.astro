@@ -6,6 +6,8 @@
 <noscript><p>이메일 주소는 이력서 PDF에 있습니다.</p></noscript>
 
 <script>
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const pop = (el: Element, from: Keyframe) => still.matches || el.animate([from, { transform: "scale(1.04)" }, { transform: "none", opacity: 1 }], { duration: 340, easing: "ease-out" });
   for (const button of document.querySelectorAll<HTMLButtonElement>("button.email")) {
     button.hidden = false;
     button.addEventListener("click", () => {
@@ -22,11 +24,15 @@
         try {
           await navigator.clipboard.writeText(address);
           copy.textContent = "복사했습니다";
+          copy.setAttribute("aria-pressed", "true");
+          pop(copy, { transform: "scale(0.94)" });
         } catch {
           copy.textContent = "복사하지 못했습니다";
         }
       });
       button.replaceWith(link, copy);
+      pop(link, { transform: "scale(0.94)", opacity: 0.4 });
+      pop(copy, { transform: "scale(0.94)", opacity: 0 });
       link.focus();
     });
   }
