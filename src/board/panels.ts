@@ -1,45 +1,11 @@
 // The controls and the result text of every scene, by the id of its case. The home page and the page of a case share them.
-import { AnswerScene, AppScene, DATA, EXAM, IdScene, LANES, MapScene, regions, SCREENS, STEPS, type AnswerPart, type Chapter, type IdPart, type Links, type Question, type Rule, type Tuning } from "./live.ts";
+import { AnswerScene, AppScene, DATA, EXAM, MapScene, regions, SCREENS, type AnswerPart, type Chapter, type Question, type Rule, type Tuning } from "./live.ts";
+import { card } from "./card.ts";
 import { PLACES, REGIONS, type Region } from "./korea.ts";
-import { GateScene, HashScene, QueueScene, SessionsScene, SplashScene, TASK_AT, launch, type Scene } from "./scenes.ts";
+import { $, choose, chosen, part, type Panel } from "./panel.ts";
+import { GateScene, HashScene, QueueScene, SessionsScene, SplashScene, TASK_AT, launch } from "./scenes.ts";
 import { sha256, wireSiteCheck } from "./site.ts";
 import { OfferScene } from "./story.ts";
-
-export type Host = {
-  /** Runs the scene from its current state. */
-  play(): void;
-  /** Draws it once more as it is. */
-  refresh(): void;
-};
-export type Panel = {
-  scene: Scene;
-  /** What the board shows, in words. Made from the state of the scene. Only the records of MyD are fixed sentences. */
-  report?(): string;
-  /** From the beginning, when it comes up for the first time. */
-  start?(): void;
-  /** Changes that keep their own time even with reduced motion. "" when there is none. */
-  chapter?(): string;
-  /** Its still picture shows the beginning, and the story runs only when the visitor starts it. */
-  waits?: boolean;
-  /** Numbers that change on their own move a little. */
-  counts?: boolean;
-  /** A disc of the board was pressed. */
-  press?(x: number, y: number): boolean;
-  wire(root: HTMLElement, host: Host): void;
-};
-
-const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode) => root.querySelector<T>(selector)!;
-const choose = (root: HTMLElement, name: string, pick: (value: string) => void) => {
-  for (const input of root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)) input.addEventListener("change", () => pick(input.value));
-};
-// The browser may restore form values on reload, so scenes start from what the controls say.
-const chosen = (root: HTMLElement, name: string) => $<HTMLInputElement>(`input[name="${name}"]:checked`, root).value;
-/** The part of the case that is chosen. Only its own controls are there. */
-const part = (root: HTMLElement, name: string) => {
-  const value = chosen(root, name);
-  for (const group of root.querySelectorAll<HTMLElement>("[data-when]")) group.hidden = group.dataset.when !== value;
-  return value;
-};
 
 function offer(): Panel {
   const scene = new OfferScene();
@@ -103,54 +69,6 @@ function region(): Panel {
         scene.restart(name === "radio-part");
         host.play();
       });
-      read();
-    },
-  };
-}
-
-function card(): Panel {
-  const scene = new IdScene();
-  const { live } = scene;
-  let full = false;
-  return {
-    scene,
-    report() {
-      if (scene.part === "issue") {
-        return scene.steps < STEPS ? `신분증을 발급하는 중입니다. ${STEPS}단계 중 ${scene.steps + 1}단계를 진행하고 있습니다.` : `${STEPS}단계를 모두 마쳐 신분증이 발급됐습니다. 이제 이 신분증으로 신분을 확인할 수 있습니다.`;
-      }
-      if (scene.part === "offline") {
-        if (!scene.checked) return "신분증으로 증명을 만들어 QR에 담고, 상대 기기가 읽는 중입니다.";
-        return scene.changed ? "확인에 실패했습니다. QR에 담긴 증명이 만든 그대로가 아니기 때문입니다." : "증명이 맞는 것을 확인했습니다. 상대 기기는 서버에 묻지 않고 QR에 담긴 증명을 검사했습니다.";
-      }
-      const { last, running, links } = live.checks;
-      if (full && running) return links === "one" ? "연결이 하나뿐이라, 지금 확인이 끝나야 다시 스캔할 수 있습니다." : `이 그림에서는 한 번에 ${LANES}명까지 확인합니다.`;
-      if (!last) return "";
-      if (last.state === "cut") return "QR이 바뀌면서, 진행 중이던 확인이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다.";
-      if (running) return last.renewed ? "QR이 바뀌었지만, 먼저 시작한 확인은 기존 연결에서 계속됩니다." : `신분을 확인하는 중입니다${running > 1 ? `(${running}명)` : ""}. 끝나기 전에 QR을 바꿔 보세요.`;
-      // Any of them, not only the last: one that began after the change says nothing about it.
-      return live.checks.kept ? "QR이 중간에 바뀌었지만, 신분 확인은 정상으로 끝났습니다. 확인마다 연결이 따로 있기 때문입니다." : "QR이 바뀌기 전에 확인이 끝났습니다.";
-    },
-    start: () => scene.restart(),
-    // A check takes its time even with reduced motion, or the QR could never change in the middle of it.
-    chapter: () => (scene.part === "renew" && live.checks.running ? `${live.checks.qr}/${live.checks.running}` : ""),
-    wire(root, host) {
-      const act = (run: () => void) => () => {
-        full = false;
-        run();
-        host.play();
-      };
-      const read = () => {
-        scene.part = part(root, "id-part") as IdPart;
-        scene.changed = chosen(root, "proof") === "changed";
-        live.checks.links = chosen(root, "links") as Links;
-      };
-      for (const name of ["id-part", "proof", "links"]) choose(root, name, act(() => {
-        read();
-        scene.restart();
-      }));
-      $("[data-act=issue]", root).addEventListener("click", act(() => scene.restart()));
-      $("[data-act=scan]", root).addEventListener("click", act(() => (full = !live.scan())));
-      $("[data-act=renew]", root).addEventListener("click", act(() => live.renew()));
       read();
     },
   };

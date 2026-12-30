@@ -175,11 +175,13 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
   /* First screen. The board covers #hero-face; the words lie on it.
      It is as high as the window, or as the words need (min-height). When that is more, it scrolls to its end before it is pinned (top). */
-  .live #hero::after { content: ""; display: block; height: 34vh; height: 34svh; }
+  .live #hero::after { content: ""; display: block; height: 16vh; height: 16svh; }
   #hero .pin { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100svh; min-height: 40rem; }
   .live #hero .pin { position: sticky; z-index: 4; top: min(0px, 100vh - 40rem); top: min(0px, 100svh - 40rem); }
   #hero-face { position: relative; overflow: hidden; color: var(--on-board); background: var(--board); }
   .live #hero-face { background: none; }
+  /* A finger that moves sideways makes waves on the board; up and down it scrolls. */
+  .live #hero .pin { touch-action: pan-y pinch-zoom; }
   #hero-face .still { position: absolute; inset: 0; height: 100%; border-radius: 0; }
   /* As wide as the window, like heroView in src/board/story.ts. In the middle of its place, or at the top with blank rows below. */
   #hero-face .wide { inset: min(0px, (100% - 100vw * 2 / 3) / 2) 0 auto; height: auto; overflow: visible; }
@@ -262,6 +264,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .live .side { display: block; }
   .live #slot { position: sticky; aspect-ratio: 61.4 / 41.4; }
   .live #slot.pressable { cursor: pointer; }
+  .live #slot.grab { cursor: grab; }
+  .live #slot.holding { cursor: grabbing; }
   @media (min-width: 62rem) {
     .live .show { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); }
     .live .scene { min-height: 112vh; }

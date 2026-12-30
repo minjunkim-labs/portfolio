@@ -5,6 +5,7 @@ import Choice from "./Choice.astro";
 import { BUILT, SERVED } from "../board/hash";
 import { PLACES, REGIONS } from "../board/korea";
 import { DATA, STEPS } from "../board/live";
+import { LONGEST } from "../board/pad";
 import { BATCH, CUTS } from "../board/scenes";
 
 const { id } = Astro.props as { id: string };
@@ -25,17 +26,23 @@ const { id } = Astro.props as { id: string };
   )}
   {id === "qr-session" && (
   <>
-    <Choice name="id-part" legend="볼 장면" options={[{ value: "issue", label: `발급 ${STEPS}단계` }, { value: "offline", label: "오프라인 확인" }, { value: "renew", label: "QR이 바뀔 때" }]} />
+    <Choice name="id-part" legend="볼 장면" options={[{ value: "pass", label: "내 휴대폰으로 해 보기" }, { value: "issue", label: `발급 ${STEPS}단계` }, { value: "offline", label: "오프라인 확인" }]} />
+    <div data-when="pass">
+      <div data-where><Choice name="pass-on" legend="신분증이 될 화면" options={[{ value: "phone", label: "휴대폰" }, { value: "here", label: "이 화면" }]} /></div>
+      <Choice name="links" legend="확인하는 연결" options={[{ value: "each", label: "확인마다 따로 (고친 뒤)" }, { value: "one", label: "하나뿐 (고치기 전)" }]} />
+      <p class="buttons" data-on="phone"><button type="button" class="button" data-act="qr">새 QR 띄우기</button></p>
+      <div class="sign" data-on="here" hidden>
+        <label class="file"><span>이름</span><input type="text" data-name maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" /></label>
+        <p class="buttons">
+          <button type="button" class="button" data-act="check">확인 받기</button>
+          <button type="button" class="button quiet" data-act="clear">지우기</button>
+        </p>
+      </div>
+      <p class="try-only">체험용 장면이고, 실제 신분 확인이 아닙니다. 쓴 이름은 연결한 두 화면에만 보이고 서버에 저장하지 않으며, 탭을 닫으면 사라집니다.</p>
+    </div>
     <p class="buttons" data-when="issue"><button type="button" class="button" data-act="issue">처음부터 발급하기</button></p>
     <div data-when="offline">
       <Choice name="proof" legend="QR에 담긴 증명" options={[{ value: "same", label: "만든 그대로" }, { value: "changed", label: "조금 바꿔서" }]} />
-    </div>
-    <div data-when="renew">
-    <Choice name="links" legend="확인하는 연결" options={[{ value: "one", label: "하나뿐 (고치기 전)" }, { value: "each", label: "확인마다 따로 (고친 뒤)" }]} />
-    <p class="buttons">
-      <button type="button" class="button" data-act="scan">QR 스캔하기</button>
-      <button type="button" class="button quiet" data-act="renew">지금 QR 바꾸기</button>
-    </p>
     </div>
   </>
   )}

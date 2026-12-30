@@ -1,7 +1,7 @@
 // Draws the board on a 2D canvas: a panel and 2,400 discs, each placed in space, turned, lit and projected here.
 // Not WebGL on purpose: a flat disc under perspective is one affine image, so the plain canvas draws the same picture,
 // also on machines whose browser has the GPU switched off.
-import { ALERT, COUNT } from "./frame.ts";
+import { ALERT, COUNT, PAPER } from "./frame.ts";
 import { PAD, size, wide, type Label } from "./labels.ts";
 
 export type Layout = { cols: number; rows: number };
@@ -23,6 +23,10 @@ export type Pose = {
   rim?: number;
   /** Blank rows below the board, for a window that is higher than it, and how clearly they show, 0..1. `panel` is how many rows the panel reaches down with them. */
   more?: { rows: number; alpha: number; panel?: number };
+  /** A part of the board, in discs, with a light behind its paper discs. It closes the gaps between them, which a camera would take for a pattern. */
+  lit?: { x: number; y: number; cols: number; rows: number; alpha: number } | undefined;
+  /** Discs that have left their places: where each is, how high, and how far it has turned (radians). */
+  swarm?: { x: number; y: number; lift: number; angle: number; face: number }[] | undefined;
   /** The words on the board, and how clearly they show, 0..1. */
   words?: { labels: Label[]; alpha: number };
 };
@@ -75,6 +79,7 @@ export class Renderer {
   private hole: HTMLCanvasElement | null = null;
   private panel: Rgb = [0, 0, 0];
   private edge: Rgb = [0, 0, 0];
+  private paper: Rgb = [0, 0, 0];
   private ink = "";
   private font = "";
 
@@ -91,6 +96,7 @@ export class Renderer {
   setColors(colors: Colors) {
     this.panel = rgb(colors.panel);
     this.edge = rgb(colors.edge);
+    this.paper = rgb(colors.paper);
     [this.ink, this.font] = [colors.ink, colors.font];
     this.hole = sprite(this.panel, 0.55);
     // A failure is also a different shape, a ring, for eyes that do not tell the two colors apart.
@@ -159,20 +165,38 @@ export class Renderer {
     ctx.stroke();
     ctx.globalAlpha = 1;
 
+    if (pose.lit) {
+      const { x: left, y: top, cols: wide, rows: high, alpha } = pose.lit;
+      const face = (x: number, y: number) => state[(y * to.cols + x) * 4 + (state[(y * to.cols + x) * 4]! < 0.5 ? 1 : 2)]!;
+      ctx.fillStyle = css(this.paper, 0.94);
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      for (let y = top; y < top + high; y += 1) {
+        for (let x = left; x < left + wide; ) {
+          let end = x;
+          while (end < left + wide && face(end, y) === PAPER) end += 1;
+          // A little over its place, so that no line shows between two rows.
+          if (end > x) [[x, y], [end, y], [end, y + 1.04], [x, y + 1.04]].forEach(([px, py], i) => {
+            const at = project(px! - cols / 2, py! - rows / 2, 0);
+            if (i) ctx.lineTo(...at);
+            else ctx.moveTo(...at);
+          });
+          x = end + 1;
+        }
+      }
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
     const scale = (RADIUS * cell * ratio) / (SPRITE / 2);
     const fly = Math.sin(morph * Math.PI);
     const [lx, ly] = [pose.lightX * 0.8, pose.lightY * 0.8];
-    const one = (i: number, hole: boolean) => {
-      const j = i * 4;
-      const [fx, fy] = [(i % from.cols) + 0.5 - from.cols / 2, Math.floor(i / from.cols) + 0.5 - from.rows / 2];
-      const [tx, ty] = [(i % to.cols) + 0.5 - to.cols / 2, Math.floor(i / to.cols) + 0.5 - to.rows / 2];
-      const [gx, gy] = [fx + (tx - fx) * morph, fy + (ty - fy) * morph];
-      const lift = hole ? 0 : state[j + 3]! + fly * (2 + ((i * 7.13) % 9));
+    const margin = cell * 2 * ratio;
+    /** One disc at a place of the board, `angle` radians through its turn. A hole has no face. */
+    const chip = (gx: number, gy: number, lift: number, angle: number, face: number | null) => {
       const [x, y] = project(gx, gy, lift);
-      const margin = cell * 2 * ratio;
       if (x < -margin || y < -margin || x > this.canvas.width + margin || y > this.canvas.height + margin) return;
 
-      const angle = hole ? 0 : state[j]! * Math.PI;
       const [c, s] = [Math.cos(angle), Math.sin(angle)];
       // Board-space edges of the disc: along the hinge, and across it.
       const [ax, ay, bx, by, bz] = [SKEW, SKEW, -SKEW * c, SKEW * c, s];
@@ -185,8 +209,7 @@ export class Renderer {
       if (Math.abs(a1 * b2 - a2 * b1) < scale * scale * 0.02) return;
 
       let image = this.hole!;
-      if (!hole) {
-        const face = state[state[j]! < 0.5 ? j + 1 : j + 2]!;
+      if (face !== null) {
         // The normal leans as the disc turns; the light sits above the pointer.
         const side = c < 0 ? -1 : 1;
         const [nx, ny, nz] = [(SKEW * s + pose.tiltY * c) * side, (-SKEW * s - pose.tiltX * c) * side, Math.abs(c)];
@@ -197,6 +220,14 @@ export class Renderer {
       ctx.setTransform(a1, a2, b1, b2, x, y);
       ctx.drawImage(image, -SPRITE / 2, -SPRITE / 2);
     };
+    const one = (i: number, hole: boolean) => {
+      const j = i * 4;
+      const [fx, fy] = [(i % from.cols) + 0.5 - from.cols / 2, Math.floor(i / from.cols) + 0.5 - from.rows / 2];
+      const [tx, ty] = [(i % to.cols) + 0.5 - to.cols / 2, Math.floor(i / to.cols) + 0.5 - to.rows / 2];
+      const [gx, gy] = [fx + (tx - fx) * morph, fy + (ty - fy) * morph];
+      if (hole) chip(gx, gy, 0, 0, null);
+      else chip(gx, gy, state[j + 3]! + fly * (2 + ((i * 7.13) % 9)), state[j]! * Math.PI, state[state[j]! < 0.5 ? j + 1 : j + 2]!);
+    };
 
     if (pose.more) {
       ctx.globalAlpha = pose.more.alpha;
@@ -204,7 +235,8 @@ export class Renderer {
       ctx.globalAlpha = 1;
     }
     const loose: number[] = [];
-    for (let i = 0; i < COUNT; i += 1) {
+    const count = Math.min(COUNT, to.cols * to.rows);
+    for (let i = 0; i < count; i += 1) {
       if (fly > 0.02 || state[i * 4 + 3]! > 0.05 || state[i * 4]! < 1) {
         if (fly < 0.02) one(i, true);
         loose.push(i);
@@ -213,6 +245,7 @@ export class Renderer {
     // Discs off the board go on top, the highest last.
     if (fly < 0.02) loose.sort((a, b) => state[a * 4 + 3]! - state[b * 4 + 3]!);
     for (const i of loose) one(i, false);
+    for (const { x, y, lift, angle, face } of pose.swarm ?? []) chip(x + 0.5 - to.cols / 2, y + 0.5 - to.rows / 2, lift, angle, face);
 
     const px = size(cell) * ratio;
     if (!pose.words?.alpha || !px) return;

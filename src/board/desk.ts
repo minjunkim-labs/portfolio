@@ -1,8 +1,10 @@
 // Runs panels: writes their results, keeps their clocks, and draws their still pictures when there is no moving board.
-import { Frame, toPaths } from "./frame.ts";
+import { Frame, toLight, toPaths } from "./frame.ts";
 import { LARGEST, PAD, STILL, wide } from "./labels.ts";
-import { panels, type Panel } from "./panels.ts";
+import type { Panel } from "./panel.ts";
+import { panels } from "./panels.ts";
 import { settle, type Scene } from "./scenes.ts";
+import type { Grip } from "./touch.ts";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 /** Turned on while the page is open it takes hold at once. Turned off again it waits for the next visit. */
@@ -78,6 +80,8 @@ export function makeDesk(roots: HTMLElement[]) {
       panel.scene.draw(frame);
       const paths = toPaths(frame);
       for (const [face, d] of Object.entries({ ...paths, hole: paths.alert })) svg.querySelector(`.${face}`)!.setAttribute("d", d);
+      const lit = panel.scene.lit?.();
+      svg.querySelector(".lit")!.setAttribute("d", lit ? toLight(frame, lit) : "");
       relabel(svg.querySelector(".words")!, panel.scene);
     }
     say(i);
@@ -92,9 +96,18 @@ export function makeDesk(roots: HTMLElement[]) {
   };
 
   const finish = (i: number) => {
-    settle(items[i]!.panel.scene);
+    const { panel } = items[i]!;
+    // A story that needs its visitor does not run to its end alone.
+    if (panel.leave?.()) return say(i);
+    settle(panel.scene);
     say(i);
     settled(i);
+  };
+
+  const touched = (i: number) => {
+    items[i]!.touched = true;
+    board?.play();
+    refresh(i);
   };
 
   const play = (i: number) => {
@@ -133,7 +146,7 @@ export function makeDesk(roots: HTMLElement[]) {
     }, every * 1000);
   };
 
-  items.forEach(({ panel, root }, i) => panel.wire(root, { play: () => play(i), refresh: () => refresh(i) }));
+  items.forEach(({ panel, root }, i) => panel.wire(root, { play: () => play(i), refresh: () => (board && i === active && board.play(), refresh(i)) }));
 
   return {
     scenes: items.map((item) => item.panel.scene),
@@ -145,7 +158,18 @@ export function makeDesk(roots: HTMLElement[]) {
       active = i;
       if (!item.begun) item.panel.start?.();
       item.begun = true;
+      item.panel.come?.();
       say(i);
+    },
+    /** No case is on the board any more. */
+    depart() {
+      if (active >= 0) finish(active);
+      active = -1;
+    },
+    /** What a hand can take on the scene. Every move of it runs the board. */
+    grip(i: number): Grip | undefined {
+      const grip = items[i]?.panel.grip;
+      return grip && { grabs: grip.grabs, drag: (x, y, first) => (grip.drag(x, y, first), touched(i)), release: () => (grip.release?.(), touched(i)) };
     },
     /** After every step on the board. */
     stepped(i: number, done: boolean) {
@@ -158,6 +182,7 @@ export function makeDesk(roots: HTMLElement[]) {
     /** `null` when still pictures take over: every scene goes to its end first. */
     use(next: Board | null) {
       board = next;
+      for (const { panel } of items) panel.moves?.(!!next);
       if (next) return;
       items.forEach(({ panel, begun }, i) => {
         if (begun || !panel.waits) settle(panel.scene);

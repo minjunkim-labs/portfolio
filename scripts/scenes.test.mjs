@@ -8,8 +8,14 @@ import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS } from "../src/board/fr
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { LARGEST, PAD, size, wide } from "../src/board/labels.ts";
-import { answers, AnswerScene, AppScene, CHAPTERS, Checks, EXAM, IdScene, LANES, MapScene, proves, QrScene, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
+import { answers, AnswerScene, AppScene, CHAPTERS, EXAM, IdScene, MapScene, proves, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
 import { drawYears, FIRST, heroScenes, heroView, letters, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
+import { survives, TOKEN, secret, ROOM_LONG, CODE_LONG } from "../src/board/link.ts";
+import { blank, pack, PACKED, stroke, unpack } from "../src/board/pad.ts";
+import { codePlace, PassScene } from "../src/board/pass.ts";
+import { qrCode } from "../src/board/qr.ts";
+import { flights, places } from "../src/board/swarm.ts";
+import { Waves } from "../src/board/waves.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
 import { MONTHS } from "../src/data/career.ts";
 import { LISTED, MAIN, works } from "../src/data/works.ts";
@@ -207,7 +213,7 @@ test("테스트 2,400번: 고치기 전은 15번, 고친 뒤는 0번 실패한�
 });
 
 test("저절로 움직이는 장면은 5초 안에 멈춘다", () => {
-  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), new MapScene(), Object.assign(new MapScene(), { tuning: "here" }), new QrScene(), new IdScene(), Object.assign(new IdScene(), { part: "offline" }), new AnswerScene(), Object.assign(new AnswerScene(), { part: "exam" }), new AppScene()]) {
+  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), new MapScene(), Object.assign(new MapScene(), { tuning: "here" }), ...["qr", "write", "check", "done", "cut"].map((phase) => pass(phase)), new IdScene(), Object.assign(new IdScene(), { part: "offline" }), new AnswerScene(), Object.assign(new AnswerScene(), { part: "exam" }), new AppScene()]) {
     let seconds = 0;
     // On the page of a work the scene starts while the picture is still turning up.
     const wait = (TURN_UP * STARTS) / 1000;
@@ -310,39 +316,90 @@ test("MyD: 화면 6개가 모두 켜지고, 데이터를 하나만 고르면 그
   assert.deepEqual(icons(2), [2]);
 });
 
+/** The visitor's pass in one phase of its story. */
+const pass = (phase, links = "each", here = false) => {
+  const scene = Object.assign(new IdScene(), { part: "pass" });
+  Object.assign(scene.pass, { links, here });
+  if (phase === "qr") scene.pass.code = qrCode("HTTPS://PORTFOLIO.MINJUNKIM-DEV.WORKERS.DEV/P/0123456789ABCDE");
+  scene.pass.show(phase);
+  return scene;
+};
+
 test("신분증: 연결이 하나면 QR이 바뀔 때 끊기고, 확인마다 따로면 끝까지 간다", () => {
-  for (const [links, state] of [["one", "cut"], ["each", "done"]]) {
-    const checks = new Checks();
-    checks.links = links;
-    assert.equal(checks.scan(), true);
-    checks.step(0.2);
-    checks.renew();
-    while (checks.step(0.1));
-    assert.equal(checks.last.state, state);
-    assert.equal(checks.last.renewed, true);
+  assert.deepEqual([survives("one"), survives("each")], [false, true]);
+  for (const [links, phase] of [["one", "cut"], ["each", "done"]]) for (const here of [false, true]) {
+    const scene = pass("check", links, here).pass;
+    let [changes, ends] = [0, 0];
+    scene.onChange = () => {
+      changes += 1;
+      if (here && !survives(links)) scene.show("cut");
+    };
+    scene.onDone = () => (ends += 1);
+    settle(scene);
+    // The QR changes in the middle of every check. Only the rule decides how it ends.
+    assert.deepEqual([scene.phase, changes, ends], [phase, 1, links === "each" ? 1 : 0]);
   }
-  const checks = new Checks();
-  checks.links = "each";
-  for (let i = 0; i < LANES; i += 1) assert.equal(checks.scan(), true);
-  assert.equal(checks.scan(), false);
 });
 
-test("신분증: 중간에 QR이 바뀐 확인이 끝난 사실은 뒤이은 스캔에 지워지지 않는다", () => {
-  const checks = new Checks();
-  checks.links = "each";
-  checks.scan();
-  checks.step(0.5);
-  checks.renew();
-  checks.scan();
-  checks.step(2.2);
-  assert.equal(checks.running, 1);
-  // It takes the place of the first one.
-  checks.scan();
-  while (checks.step(0.1));
-  assert.equal(checks.kept, true);
-  // A new round starts without it.
-  checks.scan();
-  assert.equal(checks.kept, false);
+test("신분증: 쓴 이름은 두 화면 사이를 그대로 오가고, 다른 글은 받지 않는다", () => {
+  const name = blank();
+  stroke(name, [3, 4], [37.2, 16.8]);
+  stroke(name, [-5, 10], [60, 10]);
+  assert.ok(name.includes(1));
+  assert.equal(pack(name).length, PACKED);
+  assert.deepEqual(unpack(pack(name)), name);
+  for (const bad of ["", null, 7, "A".repeat(PACKED - 1), "A".repeat(PACKED + 1), "<".repeat(PACKED)]) assert.equal(unpack(bad), null);
+});
+
+test("신분증: 보드의 QR은 공개 주소와 미리보기 주소를 담고, 보드 안에 밝은 여백과 함께 들어간다", () => {
+  const token = secret(ROOM_LONG + CODE_LONG);
+  assert.match(token, TOKEN);
+  // The public address, the address of one deployment, and the address of a branch.
+  for (const [host, size] of [["portfolio", 29], ["abcdef12-portfolio", 29], ["claude-portfolio-touch-scenes-54tw32-portfolio", 33]]) {
+    const code = qrCode(`HTTPS://${host}.MINJUNKIM-DEV.WORKERS.DEV/P/${token}`.toUpperCase());
+    assert.equal(code.length, size, host);
+    const place = codePlace(size);
+    assert.ok(place.margin >= 3 && place.y >= 0 && place.y + place.size <= ROWS && place.x + place.size <= COLS);
+    // The three corners that a camera looks for.
+    for (const [r, c] of [[0, 0], [0, size - 7], [size - 7, 0]]) {
+      for (let i = 0; i < 7; i += 1) assert.ok(code[r][c + i] && code[r + 6][c + i] && code[r + i][c] && code[r + i][c + 6] && code[r + 3][c + 3]);
+      for (let i = 1; i < 6; i += 1) assert.ok(!code[r + 1][c + i] && !code[r + 5][c + i]);
+    }
+    const frame = new Frame();
+    const scene = pass("qr").pass;
+    scene.code = code;
+    scene.draw(frame);
+    code.forEach((row, r) => row.forEach((dark, c) => assert.equal(frame.get(place.x + place.margin + c, place.y + place.margin + r), dark ? OFF : PAPER)));
+  }
+  assert.equal(qrCode(`HTTPS://${"A".repeat(200)}`), null);
+});
+
+test("첫 화면: 물결은 누른 곳에서 퍼지고 저절로 잦아든다", () => {
+  const waves = new Waves();
+  waves.size(COLS, ROWS);
+  assert.equal(waves.still, true);
+  waves.push(45, 19, 0.9, 2);
+  const far = 19 * COLS + 36;
+  let [seconds, highest] = [0, 0];
+  while (!waves.still) {
+    waves.step(1 / 60);
+    highest = Math.max(highest, waves.height[far]);
+    assert.ok((seconds += 1 / 60) < 5, "rests within five seconds");
+  }
+  assert.ok(highest > 0.1, String(highest));
+  assert.ok(waves.height.every((h) => h === 0));
+});
+
+test("첫 화면: 이름의 디스크가 모두 날아올라 휴대폰 그림의 자리를 하나도 빠짐없이 채운다", () => {
+  const [name, phone] = [new Frame(), new Frame()];
+  heroScenes[0].draw(name);
+  new OfferScene().draw(phone);
+  const at = flights(places(name), places(phone));
+  const taken = (t) => new Set(at(t).map(({ x, y }) => `${Math.round(x)},${Math.round(y)}`));
+  const spots = (frame) => new Set(places(frame).map(({ x, y }) => `${x},${y}`));
+  assert.deepEqual(taken(0), spots(name));
+  assert.deepEqual(taken(1), spots(phone));
+  assert.ok(at(0).concat(at(1)).every(({ lift }) => Math.abs(lift) < 1e-9));
 });
 
 test("답변: 근거 점수가 기준에 닿을 때만 답한다", () => {
@@ -379,10 +436,8 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
   const all = [];
   const add = (name, make) => all.push([name, make()]);
   for (const tuning of ["pick", "here"]) for (const picked of regions) add(`라디오 ${tuning} ${picked}`, () => Object.assign(new MapScene(), { tuning, picked }));
-  for (const part of ["issue", "offline", "renew"]) for (const changed of [false, true]) add(`신분증 ${part} ${changed}`, () => Object.assign(new IdScene(), { part, changed }));
-  const each = Object.assign(new IdScene(), { part: "renew" });
-  each.live.checks.links = "each";
-  all.push(["신분증 따로", each]);
+  for (const part of ["issue", "offline"]) for (const changed of [false, true]) add(`신분증 ${part} ${changed}`, () => Object.assign(new IdScene(), { part, changed }));
+  for (const phase of ["idle", "qr", "write", "check"]) for (const links of ["one", "each"]) for (const here of [false, true]) add(`신분증 ${phase} ${links} ${here}`, () => pass(phase, links, here));
   for (let line = 1; line <= 9; line += 1) add(`답변 ${line}`, () => Object.assign(new AnswerScene(), { line }));
   add("시험", () => Object.assign(new AnswerScene(), { part: "exam" }));
   for (const chapter of CHAPTERS) for (const source of [null, 0, 1, 2, 3]) add(`MyD ${chapter} ${source}`, () => Object.assign(new AppScene(), { chapter, source }));

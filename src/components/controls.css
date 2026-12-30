@@ -2,16 +2,18 @@
 .controls { display: grid; gap: 1.1rem; margin-top: 0.4rem; }
 .controls [data-when] { display: grid; gap: 1.1rem; }
 .controls .buttons[data-when] { display: flex; }
-.controls[hidden], .controls [data-when][hidden] { display: none; }
+.controls[hidden], .controls [data-when][hidden], .controls [data-on][hidden], .controls [data-where][hidden] { display: none; }
+.sign { display: grid; gap: 0.8rem; }
+.try-only { max-width: var(--measure); font-size: var(--fs-small); }
 .act, .buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .controls output { display: block; min-height: 5.2em; padding-left: 1rem; border-left: 4px solid var(--text); font-weight: 640; font-variant-numeric: tabular-nums; white-space: pre-line; }
 .controls output span { display: inline-block; white-space: nowrap; }
 /* Room for the longest answer, so nothing below moves. */
-.controls[data-for="myd-app"] output { min-height: 6.9em; }
+.controls:is([data-for="myd-app"], [data-for="qr-session"]) output { min-height: 6.9em; }
 .controls[data-for="web-deploy"] output, .controls[data-for="sdk-flaky"] output { min-height: 3.5em; }
 .controls[data-for="queue-lab"] output { min-height: 8.6em; }
 @media (max-width: 29.99rem) {
-  .controls[data-for="myd-app"] output { min-height: 8.6em; }
+  .controls:is([data-for="myd-app"], [data-for="qr-session"]) output { min-height: 8.6em; }
   .controls[data-for="queue-lab"] output { min-height: 10.3em; }
 }
 

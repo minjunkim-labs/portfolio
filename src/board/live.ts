@@ -1,7 +1,8 @@
-// The scenes of the main cases. As in scenes.ts, each rule (`stationFor`, `Checks`, `answers`) stands apart from its drawing.
+// The scenes of the main cases. As in scenes.ts, each rule (`stationFor`, `answers`) stands apart from its drawing.
 import { ALERT, Frame, OFF, ON, PAPER, type Face } from "./frame.ts";
 import { MAP, REGIONS, type Region } from "./korea.ts";
 import type { Label } from "./labels.ts";
+import { PassScene } from "./pass.ts";
 import { SplashScene, type Scene } from "./scenes.ts";
 
 const CHECK = ["........##", ".......###", "##....###.", "###..###..", ".######...", "..####....", "...##....."];
@@ -128,59 +129,7 @@ export class MapScene implements Scene {
   }
 }
 
-// ---------------------------------------------------------------- 장병e음: issued in six steps, checked offline, and a QR that changes while someone checks it
-
-export type Links = "one" | "each";
-type Check = { id: number; lane: number; progress: number; state: "running" | "done" | "cut"; renewed: boolean };
-const CHECK_TAKES = 2.6;
-export const LANES = 4;
-
-/** Identity checks over the connections. With one connection a new QR takes the place of the check under way. */
-export class Checks {
-  links: Links = "one";
-  qr = 1;
-  all: Check[] = [];
-  /** A check of this round ended well after the QR had changed. */
-  kept = false;
-  private count = 0;
-
-  /** Returns false when no connection is free. */
-  scan() {
-    const lanes = this.links === "one" ? 1 : LANES;
-    const lane = Array.from({ length: lanes }, (_, n) => n).find((n) => !this.all.some((c) => c.lane === n && c.state === "running"));
-    if (lane === undefined) return false;
-    // With none under way a new round begins, and the last change of the QR is history.
-    if (!this.running) this.kept = false;
-    this.all = this.all.filter((c) => c.lane !== lane);
-    this.all.push({ id: (this.count += 1), lane, progress: 0, state: "running", renewed: false });
-    return true;
-  }
-  renew() {
-    this.qr += 1;
-    for (const c of this.all) {
-      if (c.state !== "running") continue;
-      c.renewed = true;
-      if (this.links === "one") c.state = "cut";
-    }
-  }
-  get running() {
-    return this.all.filter((c) => c.state === "running").length;
-  }
-  /** The check that began last. */
-  get last() {
-    return this.all.reduce<Check | null>((a, b) => (a && a.id > b.id ? a : b), null);
-  }
-  step(seconds: number) {
-    for (const c of this.all) {
-      if (c.state !== "running") continue;
-      c.progress = Math.min(1, c.progress + seconds / CHECK_TAKES);
-      if (c.progress < 1) continue;
-      c.state = "done";
-      this.kept ||= c.renewed;
-    }
-    return this.running > 0;
-  }
-}
+// ---------------------------------------------------------------- 장병e음: the visitor's own pass (pass.ts), issued in six steps, checked offline
 
 const FINDER = ["#######", "#.....#", "#.###.#", "#.###.#", "#.###.#", "#.....#", "#######"];
 /** Looks like a QR code and says nothing: the corners are real, the rest is noise. */
@@ -196,70 +145,12 @@ function qr(f: Frame, x: number, y: number, size: number, seed: number, face: Fa
   for (const [c, r] of [[0, 0], [size - 7, 0], [0, size - 7]] as const) f.art(x + c, y + r, FINDER, face);
 }
 
-export class QrScene implements Scene {
-  checks = new Checks();
-  /** Seconds until the QR changes by itself in the opening story, or 0. */
-  private soon = 0;
-
-  constructor() {
-    this.restart();
-  }
-  /** One check begins, and the QR changes in the middle of it. */
-  restart() {
-    const { links, qr: shown } = this.checks;
-    this.checks = new Checks();
-    this.checks.links = links;
-    this.checks.qr = shown + 1;
-    this.checks.scan();
-    this.soon = 1.4;
-  }
-  scan() {
-    return this.checks.scan();
-  }
-  renew() {
-    this.soon = 0;
-    this.checks.renew();
-  }
-  step(seconds: number) {
-    if (this.soon > 0 && (this.soon -= seconds) <= 0) this.renew();
-    return this.checks.step(seconds);
-  }
-  draw(f: Frame) {
-    const { checks } = this;
-    qr(f, 3, 9, 22, checks.qr, ON);
-    const lanes = checks.links === "one" ? 1 : LANES;
-    const top = (lane: number) => (lanes === 1 ? 15 : 2 + lane * 9.5);
-    for (let lane = 0; lane < lanes; lane += 1) {
-      const y = Math.round(top(lane));
-      const c = checks.all.find((one) => one.lane === lane);
-      const face = !c ? PAPER : c.state === "cut" ? ALERT : c.state === "done" ? ON : PAPER;
-      f.box(44, y, 14, 9, face);
-      if (!c) continue;
-      const line = y + 4;
-      // The connection leaves the QR on its nearest row.
-      const from = Math.min(29, Math.max(10, line));
-      f.rect(27, from, 2, 1, face);
-      f.rect(29, Math.min(from, line), 1, Math.abs(from - line) + 1, face);
-      const reach = Math.round(c.progress * 14);
-      for (let i = 0; i < 14; i += 1) {
-        if (c.state === "cut" ? Math.abs(i - reach) > 1 && i % 2 === 0 : i <= reach) f.set(30 + i, line, face);
-      }
-      if (c.state === "running") f.rect(46, y + 4, Math.max(1, Math.round(c.progress * 10)), 1, ON);
-      else f.art(c.state === "done" ? 46 : 48, y + 1, c.state === "done" ? CHECK : CROSS, face);
-    }
-  }
-  labels(): Label[] {
-    const one = this.checks.links === "one";
-    return [{ x: 14, y: 6, text: "30초마다 바뀌는 QR" }, one ? { x: 51, y: 12.4, text: "연결 하나" } : { x: 34.5, y: 1.6, text: "확인마다 연결" }];
-  }
-}
-
 /** How many steps the card takes to be issued. */
 export const STEPS = 6;
 const STEP_TAKES = 0.55;
 const ISSUED = STEPS * STEP_TAKES + 0.9;
 const CHECKED = 3.6;
-export type IdPart = "issue" | "offline" | "renew";
+export type IdPart = "pass" | "issue" | "offline";
 /** A proof holds only as it was made: one changed value and the check fails. */
 export const proves = (changed: boolean) => !changed;
 
@@ -267,12 +158,17 @@ export class IdScene implements Scene {
   part: IdPart = "issue";
   /** Someone changed one value of the proof. */
   changed = false;
-  readonly live = new QrScene();
+  readonly pass = new PassScene();
   private clock = 0;
 
   restart() {
     this.clock = 0;
-    if (this.part === "renew") this.live.restart();
+  }
+  lit() {
+    return this.part === "pass" ? this.pass.lit() : null;
+  }
+  get quick() {
+    return this.part === "pass" && this.pass.quick;
   }
   /** Steps of the issue that are behind. */
   get steps() {
@@ -283,18 +179,18 @@ export class IdScene implements Scene {
     return this.clock >= 2.8;
   }
   step(seconds: number) {
-    if (this.part === "renew") return this.live.step(seconds);
+    if (this.part === "pass") return this.pass.step(seconds);
     const end = this.part === "issue" ? ISSUED : CHECKED;
     this.clock = Math.min(end, this.clock + seconds);
     return this.clock < end;
   }
   draw(f: Frame) {
-    if (this.part === "renew") return this.live.draw(f);
+    if (this.part === "pass") return this.pass.draw(f);
     if (this.part === "issue") return this.drawIssue(f);
     this.drawOffline(f);
   }
   labels(): Label[] {
-    if (this.part === "renew") return this.live.labels();
+    if (this.part === "pass") return this.pass.labels();
     if (this.part === "issue") return [{ x: 30, y: 29, text: this.steps < STEPS ? `${this.steps + 1}단계` : "발급 완료" }];
     return [
       { x: 30, y: 4, text: "신분증", to: [22, 4] },

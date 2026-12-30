@@ -64,6 +64,16 @@ const thinName = (f: Frame, x: number, y: number) => NAME_THIN.forEach((glyph, i
 /** Before anyone scrolls the board shows what is below: the name, a picture of each main case, the name again. */
 export const heroScenes: Scene[] = [hero(thinName, [31, 15], [7, 13]), ...pictures.map((p) => hero(p, [32, 8], [7, 8]))];
 
+/** The phone that the name turns into. The pictures of the offer are on its screen. */
+export function drawPhone(f: Frame) {
+  const [x, y, w, h] = [15, 0, 30, 40];
+  f.box(x, y, w, h, ON);
+  // Round corners.
+  for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]] as const) for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) f.set(sx ? x + w - 1 - dx : x + dx, sy ? y + h - 1 - dy : y + dy, OFF);
+  for (const [px, py] of [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]] as const) f.set(x + px, y + py, ON);
+  f.rect(26, 3, 8, 1, ON);
+  f.rect(24, 36, 12, 1, ON);
+}
 /** The picture of the offer that the visitor is reading or pointing at. A new one wipes over the old one. */
 export class OfferScene implements Scene {
   private now = 0;
@@ -82,10 +92,12 @@ export class OfferScene implements Scene {
   draw(f: Frame) {
     const [x, y] = [17, 9];
     pictures[this.now]!(f, x, y);
-    if (this.wipe >= 1) return;
-    const old = new Frame();
-    pictures[this.before]!(old, x, y);
-    for (let i = 0; i < f.data.length; i += 1) if (i % COLS > this.wipe * COLS) f.data[i] = old.data[i]!;
+    if (this.wipe < 1) {
+      const old = new Frame();
+      pictures[this.before]!(old, x, y);
+      for (let i = 0; i < f.data.length; i += 1) if (i % COLS > this.wipe * COLS) f.data[i] = old.data[i]!;
+    }
+    drawPhone(f);
   }
 }
 

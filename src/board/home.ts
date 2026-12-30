@@ -33,12 +33,13 @@ if (!desks.calm) {
     onScene(i) {
       shown = i;
       follow();
-      if (i < 0) return;
+      if (i < 0) return desk.depart();
       slot.classList.toggle("pressable", desk.pressable(i));
       desk.arrive(i);
     },
     onStep: desk.stepped,
     onCell: desk.press,
+    grip: desk.grip,
     onMonth(month) {
       const now = captions.filter((c) => Number(c.dataset.from) <= month).at(-1);
       for (const c of captions) c.classList.toggle("now", c === now);

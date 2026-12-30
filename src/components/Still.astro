@@ -22,6 +22,7 @@ const all = Array.from({ length: rows + (cover ? 30 : 0) }, (_, y) => `M0 ${y}h$
 
 <svg class:list={["still", name]} viewBox={cover ? `-0.5 -0.5 ${cols} ${rows}` : `-1.2 -1.2 ${cols + 1.4} ${rows + 1.4}`} preserveAspectRatio={cover ? "xMidYMid slice" : undefined} aria-hidden="true">
   <path class="off" d={all}></path>
+  {!cover && <path class="lit"></path>}
   <path class="on" d={paths.on}></path>
   <path class="alert" d={paths.alert}></path>
   <path class="hole" d={paths.alert}></path>
@@ -47,6 +48,7 @@ const all = Array.from({ length: rows + (cover ? 30 : 0) }, (_, y) => `M0 ${y}h$
   .still .off { stroke: var(--disc-off); }
   .still .on { stroke: var(--brand); }
   .still .alert { stroke: var(--disc-alert); }
+  .still .lit { stroke: var(--disc-paper); stroke-width: 1.03; stroke-linecap: butt; stroke-dasharray: none; }
   .still .hole { stroke: var(--board); stroke-width: 0.31; }
   .still .paper { stroke: var(--disc-paper); }
   .still .words line { stroke: var(--on-board); stroke-width: 0.2; }

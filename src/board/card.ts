@@ -1,0 +1,246 @@
+// The controls of the mobile ID: the visitor's own pass with a phone or on this screen, the issue, and the offline check.
+import { survives, type Links, type ToBoard } from "./link.ts";
+import { IdScene, STEPS, type IdPart } from "./live.ts";
+import { GRACE, meet, type Meeting } from "./meet.ts";
+import { blank, PAD_COLS, PAD_ROWS, stroke, unpack } from "./pad.ts";
+import { $, choose, chosen, part, type Host, type Panel } from "./panel.ts";
+import { FIELD } from "./pass.ts";
+import { qrCode } from "./qr.ts";
+import { remember, written } from "./visitor.ts";
+
+export function card(): Panel {
+  const scene = new IdScene();
+  const { pass } = scene;
+  let [root, host] = [null as unknown as HTMLElement, null as unknown as Host];
+  let meeting: Meeting | null = null;
+  /** The code that came while the board still showed how the last check ended. */
+  let next: boolean[][] | null = null;
+  let grace = 0;
+  let away = true;
+  let moving = false;
+  /** This screen took over because no phone could be connected. */
+  let alone = false;
+  let missing = false;
+  /** A finger draws only after it has pressed the board once, or it could not scroll past it. */
+  let armed = false;
+  let last: readonly [number, number] | null = null;
+
+  const field = () => $<HTMLInputElement>("[data-name]", root);
+  /** The board shows something new. It runs only while the visitor looks at it. */
+  const show = () => {
+    for (const group of root.querySelectorAll<HTMLElement>("[data-on]")) group.hidden = group.dataset.on !== (pass.here ? "here" : "phone");
+    host.refresh();
+  };
+  const close = () => {
+    meeting?.end();
+    meeting = next = null;
+  };
+  const code = () => {
+    pass.code = next;
+    pass.show(next ? "qr" : "opening");
+  };
+  const hear = (message: ToBoard) => {
+    switch (message.t) {
+      case "qr":
+        next = qrCode(`${location.origin}/P/${message.token}`.toUpperCase());
+        if (!next) return alonely();
+        if (pass.phase === "opening" || pass.phase === "qr") code();
+        else pass.turn += 1;
+        break;
+      case "in":
+        pass.name = blank();
+        pass.show("write");
+        break;
+      case "draw":
+      case "check":
+        if (pass.phase !== "write") return;
+        pass.name = unpack(message.name) ?? pass.name;
+        if (message.t === "check") pass.show("check");
+        break;
+      case "cut":
+        pass.show("cut");
+        break;
+      case "out":
+        if (pass.phase === "write" || pass.phase === "check") meeting?.say({ t: "next" }), pass.show("opening");
+        break;
+    }
+    show();
+  };
+  const alonely = () => {
+    close();
+    [alone, pass.here] = [true, true];
+    $<HTMLInputElement>("input[name=pass-on][value=here]", root).checked = true;
+    pass.show("write");
+    show();
+  };
+  const open = () => {
+    if (meeting) return;
+    pass.show("opening");
+    meeting = meet(pass.links, {
+      news: hear,
+      lost(ready) {
+        meeting = next = null;
+        if (!ready) return alonely();
+        if (pass.phase !== "done" && pass.phase !== "cut") pass.show("idle");
+        show();
+      },
+    });
+    show();
+  };
+  /** A new round: with a phone a new QR, on this screen an empty field. */
+  const again = () => {
+    missing = false;
+    pass.name = blank();
+    field().value = "";
+    if (pass.here) {
+      close();
+      pass.show("write");
+    } else if (meeting) {
+      // The phone of the last round is told that it is over. Its place needs a new code.
+      meeting.say({ t: "drop" });
+      meeting.say({ t: "next" });
+      next = null;
+      code();
+    } else open();
+    show();
+  };
+  pass.onChange = () => {
+    if (!pass.here) meeting?.say({ t: "next" });
+    else if (!survives(pass.links)) pass.show("cut");
+  };
+  pass.onDone = () => {
+    if (!pass.here) meeting?.say({ t: "done" });
+    remember(pass.name);
+  };
+
+  const texts = () => {
+    switch (pass.phase) {
+      case "idle":
+        return pass.here ? "보드를 누르거나 아래 칸에 이름을 적어 보세요." : "새 QR을 띄우면 휴대폰과 연결할 수 있습니다.";
+      case "opening":
+        return "QR을 만드는 중입니다.";
+      case "qr":
+        return "휴대폰 카메라로 보드의 QR을 찍어 보세요. 찍은 휴대폰이 신분증이 됩니다.";
+      case "write":
+        if (missing) return "먼저 이름을 써 주세요.";
+        if (!pass.here) return "휴대폰이 연결됐습니다. 휴대폰에 이름을 쓰면 이 보드에 함께 나타납니다.";
+        return `${alone ? "지금은 휴대폰을 연결할 수 없어 이 화면에서 합니다. " : ""}보드에 이름을 그리거나 아래 칸에 적고, 확인 받기를 눌러 보세요.`;
+      case "check":
+        return pass.renewed ? "확인하는 도중에 QR이 바뀌었습니다." : "이름을 확인하는 중입니다. 도중에 QR이 바뀝니다.";
+      case "done":
+        return "확인이 끝났습니다. 도중에 QR이 바뀌었지만, 먼저 시작한 확인은 자기 연결에서 이어졌습니다. 고치기 전 규칙으로도 해 보세요.";
+      case "cut":
+        return "QR이 바뀌자 확인이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다. 제가 Android에서 발견해 고친 문제입니다.";
+    }
+  };
+  return {
+    scene,
+    report() {
+      if (scene.part === "issue") {
+        return scene.steps < STEPS ? `신분증을 발급하는 중입니다. ${STEPS}단계 중 ${scene.steps + 1}단계를 진행하고 있습니다.` : `${STEPS}단계를 모두 마쳐 신분증이 발급됐습니다. 이제 이 신분증으로 신분을 확인할 수 있습니다.`;
+      }
+      if (scene.part === "offline") {
+        if (!scene.checked) return "신분증으로 증명을 만들어 QR에 담고, 상대 기기가 읽는 중입니다.";
+        return scene.changed ? "확인에 실패했습니다. QR에 담긴 증명이 만든 그대로가 아니기 때문입니다." : "증명이 맞는 것을 확인했습니다. 상대 기기는 서버에 묻지 않고 QR에 담긴 증명을 검사했습니다.";
+      }
+      return texts();
+    },
+    start: () => scene.part !== "pass" && scene.restart(),
+    come() {
+      away = false;
+      clearTimeout(grace);
+      if (scene.part !== "pass" || pass.phase !== "idle") return;
+      if (!pass.here) open();
+      else if (!matchMedia("(pointer: coarse)").matches) again();
+    },
+    leave() {
+      away = true;
+      if (scene.part !== "pass") return false;
+      clearTimeout(grace);
+      grace = window.setTimeout(() => {
+        close();
+        armed = false;
+        if (pass.phase !== "done") pass.show("idle");
+        show();
+      }, GRACE);
+      return true;
+    },
+    moves: (on) => (moving = on),
+    // A check keeps its time even with reduced motion, or the QR could not change in the middle of it.
+    chapter: () => (scene.part === "pass" && pass.phase === "check" ? `check${pass.turn}` : ""),
+    press() {
+      if (scene.part !== "pass" || pass.phase !== "idle") return false;
+      armed = true;
+      again();
+      return true;
+    },
+    grip: {
+      grabs: (x, y, finger) => scene.part === "pass" && pass.here && pass.phase === "write" && (armed || !finger) && x >= FIELD.x && y >= FIELD.y && x < FIELD.x + PAD_COLS && y < FIELD.y + PAD_ROWS,
+      drag(x, y, first) {
+        const at = [x - FIELD.x, y - FIELD.y] as const;
+        if (first) {
+          missing = false;
+          // A drawing begins on an empty field, not on typed letters.
+          if (field().value) [pass.name, field().value] = [blank(), ""];
+        }
+        stroke(pass.name, first || !last ? at : last, at);
+        last = at;
+      },
+      release: () => (last = null),
+    },
+    wire(element, h) {
+      [root, host] = [element, h];
+      const small = matchMedia("(pointer: coarse) and (max-width: 47.99rem)").matches;
+      // A phone cannot scan its own screen.
+      if (small) {
+        $<HTMLInputElement>("input[name=pass-on][value=here]", root).checked = true;
+        $("[data-where]", root).hidden = true;
+      }
+      const read = () => {
+        scene.part = part(root, "id-part") as IdPart;
+        scene.changed = chosen(root, "proof") === "changed";
+        pass.links = chosen(root, "links") as Links;
+        pass.here = chosen(root, "pass-on") === "here";
+      };
+      choose(root, "id-part", () => {
+        read();
+        if (scene.part === "pass") {
+          if (pass.phase === "idle" && moving) again();
+        } else scene.restart();
+        show();
+        host.play();
+      });
+      for (const [name, run] of [["proof", () => scene.restart()], ["links", () => (meeting?.say({ t: "links", links: pass.links }), again())], ["pass-on", () => ((alone = false), pass.here || close(), again())]] as const) choose(root, name, () => {
+        read();
+        run();
+        show();
+        host.play();
+      });
+      $("[data-act=issue]", root).addEventListener("click", () => {
+        scene.restart();
+        host.play();
+      });
+      const act = (name: string, run: () => void) => $(`[data-act=${name}]`, root).addEventListener("click", () => {
+        run();
+        host.play();
+      });
+      act("qr", again);
+      act("clear", again);
+      act("check", () => {
+        if (pass.phase !== "write") again();
+        else if (pass.empty) missing = true;
+        else pass.show("check");
+      });
+      field().addEventListener("input", () => {
+        if (pass.phase !== "write") pass.show("write");
+        missing = false;
+        pass.name = written(field().value);
+        host.play();
+      });
+      field().addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && $("[data-act=check]", root).click());
+      read();
+      for (const group of root.querySelectorAll<HTMLElement>("[data-on]")) group.hidden = group.dataset.on !== (pass.here ? "here" : "phone");
+      void away;
+    },
+  };
+}

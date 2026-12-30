@@ -91,6 +91,21 @@ async function tryMainScenes(page: Page) {
   await expect(radio.output).toContainText("강원");
 
   const qr = await scene(page, "qr-session");
+  // The tests serve plain files. No phone can be connected here, so the scene goes on by itself on this screen.
+  const here = qr.root.getByRole("radio", { name: "이 화면" });
+  if (await page.locator("html.live").count()) await expect(here).toBeChecked({ timeout: 15_000 });
+  else await here.check();
+  await expect(qr.output).toContainText("아래 칸에 적고, 확인 받기를");
+  await qr.root.getByRole("button", { name: "확인 받기" }).click();
+  await expect(qr.output).toContainText("먼저 이름을 써 주세요");
+  await qr.root.getByRole("textbox", { name: "이름" }).fill("민준");
+  await qr.root.getByRole("button", { name: "확인 받기" }).click();
+  await expect(qr.output).toContainText("먼저 시작한 확인은 자기 연결에서 이어졌습니다", { timeout: 15_000 });
+  await qr.root.getByRole("radio", { name: /하나뿐/ }).check();
+  await qr.root.getByRole("textbox", { name: "이름" }).fill("민준");
+  await qr.root.getByRole("textbox", { name: "이름" }).press("Enter");
+  await expect(qr.output).toContainText("확인이 끊겼습니다", { timeout: 15_000 });
+  await qr.root.getByRole("radio", { name: /발급/ }).check();
   await expect(qr.output).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
   await qr.root.getByRole("button", { name: "처음부터 발급하기" }).click();
   await expect(qr.output).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
@@ -98,12 +113,6 @@ async function tryMainScenes(page: Page) {
   await expect(qr.output).toContainText("증명이 맞는 것을 확인했습니다", { timeout: 10_000 });
   await qr.root.getByRole("radio", { name: "조금 바꿔서" }).check();
   await expect(qr.output).toContainText("확인에 실패했습니다", { timeout: 10_000 });
-  await qr.root.getByRole("radio", { name: "QR이 바뀔 때" }).check();
-  await qr.root.getByRole("radio", { name: /확인마다 따로/ }).check();
-  await expect(qr.output).not.toContainText("끝나기 전에", { timeout: 15_000 });
-  await qr.root.getByRole("button", { name: "QR 스캔하기" }).click();
-  await qr.root.getByRole("button", { name: "지금 QR 바꾸기" }).click();
-  await expect(qr.output).toContainText("신분 확인은 정상으로 끝났습니다", { timeout: 15_000 });
 
   const answer = await scene(page, "cs-answer");
   await answer.root.getByRole("radio", { name: "FAQ에 있는 내용", exact: true }).check();
@@ -193,6 +202,39 @@ test("보드에서 장면의 조작이 결과 글로 이어진다", async ({ pag
   await expect(page.locator("#board")).toBeVisible();
   await tryMainScenes(page);
   expect(errors).toEqual([]);
+});
+
+test("보드에 손으로 이름을 쓰면 그 획이 보드에 남고, 확인까지 간다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const { root, output } = await scene(page, "qr-session");
+  await expect(output).toContainText("보드에 이름을 그리거나", { timeout: 15_000 });
+  const slot = (await page.locator("#slot").boundingBox())!;
+  const at = (x: number, y: number) => [slot.x + (slot.width * (x + 0.7)) / 61.4, slot.y + (slot.height * (y + 0.7)) / 41.4] as const;
+  await page.waitForTimeout(1500);
+  const before = await lit(page);
+  await page.mouse.move(...at(14, 15));
+  await page.mouse.down();
+  await page.mouse.move(...at(44, 26), { steps: 20 });
+  await page.mouse.up();
+  await page.waitForTimeout(800);
+  expect(await lit(page)).toBeGreaterThan(before);
+  await root.getByRole("button", { name: "확인 받기" }).click();
+  await expect(output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
+});
+
+test("첫 화면을 누르면 다음 그림이 나오고, 조금 내리면 이름으로 돌아온다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await page.mouse.move(1000, 300);
+  await page.waitForTimeout(6500);
+  const name = await lit(page);
+  await page.mouse.click(1000, 300);
+  await page.waitForTimeout(3500);
+  expect(Math.abs((await lit(page)) - name) / name).toBeGreaterThan(0.1);
+  await page.evaluate(() => scrollTo(0, 6));
+  await page.waitForTimeout(1200);
+  expect(Math.abs((await lit(page)) - name) / name).toBeLessThan(0.05);
 });
 
 test("작업 페이지의 보드에서도 조작이 결과 글로 이어진다", async ({ page }) => {
@@ -292,20 +334,15 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
   const qr = page.locator("#qr-session");
   await qr.evaluate((e, part) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - innerHeight * part), part);
   const at = await page.evaluate(() => scrollY);
-  await qr.locator("input[value=renew]").dispatchEvent("click");
-  await qr.locator("input[value=each]").dispatchEvent("click");
-  await expect(qr.locator("output")).toContainText("신분을 확인하는 중입니다");
-  await qr.locator("[data-act=renew]").dispatchEvent("click");
-  await expect(qr.locator("output")).toContainText("기존 연결에서 계속됩니다");
-  // One more check that begins after the change does not hide what happened to the first.
-  await qr.locator("[data-act=scan]").dispatchEvent("click");
-  await expect(qr.locator("output")).toContainText("신분 확인은 정상으로 끝났습니다", { timeout: 10_000 });
+  await qr.locator("input[value=issue]").dispatchEvent("click");
+  await expect(qr.locator("output")).toContainText("신분증을 발급하는 중입니다");
+  await expect(qr.locator("output")).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
   expect(await page.evaluate(() => scrollY)).toBe(at);
   // Scrolling on to the case leaves its picture alone. It must not turn back on the way.
   const middle = () => page.evaluate(() => {
     const [canvas, slot] = [document.querySelector<HTMLCanvasElement>("#board")!, document.querySelector("#slot")!.getBoundingClientRect()];
     const ratio = canvas.width / canvas.clientWidth;
-    // The map of the case before is a large white area on the left half. The QR there is not white.
+    // The map of the case before is a large white area on the left half. The card there is not white.
     const { data } = canvas.getContext("2d")!.getImageData(slot.left * ratio, slot.top * ratio, (slot.width / 2) * ratio, slot.height * ratio);
     let white = 0;
     for (let i = 0; i < data.length; i += 4) if (data[i]! > 200 && data[i + 1]! > 200) white += 1;
@@ -427,7 +464,7 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
     await page.waitForTimeout(200);
     await page.locator("#qr-session .controls").evaluate((e) => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight + 90));
     await expect(rail).toBeInViewport({ ratio: 1 });
-    await page.locator("#qr-session input[value=renew]").dispatchEvent("click");
+    await page.locator("#qr-session input[value=offline]").dispatchEvent("click");
     await expect(rail).not.toBeInViewport();
   }
 });
@@ -657,6 +694,15 @@ test("결과 글이 길어져도 아래 글이 밀리지 않는다", async ({ pa
       for (const part of await root.locator(".controls > .choice").first().getByRole("radio").all()) {
         await check(part);
         for (const option of await root.locator("[data-when]").getByRole("radio").all()) await check(option);
+      }
+      if (id !== "qr-session") continue;
+      await root.locator("input[value=pass]").check();
+      for (const [links, end] of [["each", "끝났습니다"], ["one", "끊겼습니다"]] as const) {
+        await root.locator(`input[value=${links}]`).check();
+        await root.locator("[data-name]").fill("민준");
+        await root.locator("[data-act=check]").click();
+        await expect(output).toContainText(end, { timeout: 10_000 });
+        expect(await fits(), `${width} ${links}`).toBe(true);
       }
     }
   }
