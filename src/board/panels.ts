@@ -203,7 +203,7 @@ function reply(): Panel {
 function app(): Panel {
   const scene = new AppScene();
   const texts: Record<Chapter, () => string> = {
-    mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 있습니다. Flutter 화면에서 돌아온 뒤 홈에서 뒤로 가기를 하면 화면이 멈췄습니다. 돌아갈 화면이 있을 때만 뒤로 가기가 되게 고쳤습니다.",
+    mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 있습니다. Flutter 화면에서 돌아온 뒤 홈에서 뒤로 가기를 밀면 화면이 멈췄습니다. 돌아갈 화면이 있을 때만 밀기를 받게 고쳤습니다.",
     screens: () => {
       const data = scene.source === null ? DATA.join(", ") : DATA[scene.source]!;
       if (scene.screens < SCREENS) return `${data} 데이터를 앱에 연결하는 중입니다.`;
