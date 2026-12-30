@@ -349,6 +349,27 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
   }
 });
 
+test("사례마다 바탕색이 다르고, 보드가 붙은 자리도 같은 색이다", async ({ page }) => {
+  for (const [width, colorScheme] of [[390, "light"], [1440, "dark"]] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const ground = () => page.evaluate(() => [document.documentElement, document.querySelector(".side")!].map((e) => getComputedStyle(e).backgroundColor));
+    const seen: string[] = [];
+    for (const id of ["tbn-app", "qr-session", "cs-answer", "myd-app"]) {
+      await scene(page, id);
+      await page.waitForTimeout(900);
+      const [whole, side] = await ground();
+      seen.push(whole!);
+      if (width === 390) expect(side).toBe(whole);
+    }
+    expect(new Set(seen).size, seen.join()).toBe(4);
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(900);
+    expect(seen).not.toContain((await ground())[0]);
+  }
+});
+
 test("보드가 넘어오기 전에 누른 것도 그대로 이어진다", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/live/);

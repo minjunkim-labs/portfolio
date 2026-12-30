@@ -114,6 +114,10 @@ test("쓰지 않는 값을 알려 준다", () => {
   assert.match(designErrors({ ...design, tokens }, files).join("\n"), /--old을 쓰는 곳이 없다/);
 });
 
+test("작업이 쓰는 바탕이 표에 없으면 알려 준다", () => {
+  assert.match(designErrors(design, [...files, ["src/data/x.ts", 'tone: "gold"']]).join("\n"), /--tone-gold은 DESIGN\.md에 없다/);
+});
+
 test("표의 색 오타는 줄 번호와 함께 멈춘다", () => {
   const md = "## 색\n| 이름 | 밝은 | 어두운 | 곳 |\n| --- | --- | --- | --- |\n| `--bg` | #fff | #000000 | x |\n";
   assert.throws(() => parseDesign(md), /DESIGN\.md:4: --bg의 색 "#fff"/);
@@ -123,4 +127,6 @@ test("CSS에 두 화면의 값이 모두 들어간다", () => {
   const css = toCss(design);
   assert.match(css, /--bg: #85ced1;/);
   assert.match(css, /prefers-color-scheme: dark[\s\S]*--bg: #12292c;/);
+  assert.match(css, /\[data-tone="tbn"\] \{ --bg: var\(--tone-tbn\); --bg-hover: var\(--tone-tbn-hover\); \}/);
+  assert.doesNotMatch(css, /data-tone="tbn-hover"/);
 });

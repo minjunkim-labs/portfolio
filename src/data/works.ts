@@ -4,6 +4,8 @@ export type Shot = { src: string; width: number; height: number; alt: string; ca
 
 export type Work = {
   id: string;
+  /** The background of its product (--tone-* in DESIGN.md). Without one it stays aqua. */
+  tone?: string;
   title: string;
   context: string;
   background: string;
@@ -40,6 +42,7 @@ export const LISTED = ["web-deploy", "sdk-flaky", "tbn-force-update", "ci-disk",
 export const works: Work[] = [
   {
     id: "tbn-app",
+    tone: "tbn",
     title: "13개 지역의 방송을 듣는 tbn교통방송 앱",
     context: "tbn교통방송, React Native, 2025.09 – 2026.10",
     background:
@@ -75,6 +78,7 @@ export const works: Work[] = [
   },
   {
     id: "qr-session",
+    tone: "id",
     title: "장병e음 앱의 모바일 신분증",
     context: "장병e음 모바일 신분증, iOS·Android, 2024.11 – 2025.11",
     background: "국방부 장병체감형 원스톱 서비스 플랫폼 구축사업으로 만든 장병e음 앱에는 모바일 신분증이 들어 있습니다. 저는 회사 신분증 솔루션의 iOS 코드를 직접 만들어 이 앱에 통합했습니다.",
@@ -101,6 +105,7 @@ export const works: Work[] = [
   },
   {
     id: "cs-answer",
+    tone: "ai",
     title: "FAQ에서 근거를 찾아 답하는 고객 문의 서버",
     context: "MyD 고객 문의 자동 답변, 개발 2026.06 – 2026.07, 운영 2026.10까지",
     background: "MyD 앱의 고객 문의에 FAQ를 근거로 답하는 사내 서버(RAG)입니다. 이 서버를 맡아 실제 운영에 연결했습니다.",
@@ -121,6 +126,7 @@ export const works: Work[] = [
   },
   {
     id: "myd-app",
+    tone: "myd",
     title: "4년 4개월 동안 개발하고 운영한 MyD 앱",
     context: "MyD, iOS, 2022.06 – 2026.10",
     background: "MyD는 데이터를 기업에 제공하고 포인트를 받는 앱이고, Swift 앱에 Flutter와 React Native 모듈이 섞여 있습니다. 2022년 6월부터 iOS 기능 개발, 데이터·인증 연동, 심사·배포, 운영을 맡았습니다.",
@@ -154,6 +160,7 @@ export const works: Work[] = [
   },
   {
     id: "ios-26-4",
+    tone: "myd",
     title: "iOS 26.4 업데이트 뒤 시작 화면에서 멈춘 앱",
     context: "MyD, iOS, 2026",
     background: "MyD는 데이터를 기업에 제공하고 포인트를 받는 iOS 앱입니다(Swift 앱에 Flutter·React Native 모듈이 섞인 구조). 2022년 6월부터 이 앱의 iOS 기능 개발, 심사·배포, 운영을 맡았습니다.",
@@ -178,6 +185,7 @@ export const works: Work[] = [
   },
   {
     id: "imageio",
+    tone: "myd",
     title: "앱을 종료시킨 공지 이미지 한 장",
     context: "MyD, iOS, 2026",
     background: "MyD iOS 앱의 공지 팝업에서 있었던 일입니다. 저는 이 앱에서 iOS 기능 개발, 심사·배포, 운영을 맡았습니다.",
@@ -191,6 +199,7 @@ export const works: Work[] = [
   },
   {
     id: "web-deploy",
+    tone: "myd",
     title: "공개된 파일의 해시로 웹 배포 확인하기",
     context: "MyD 웹, 배포, 2026",
     background:
@@ -209,6 +218,7 @@ export const works: Work[] = [
   },
   {
     id: "tbn-force-update",
+    tone: "tbn",
     title: "버전 조회가 실패해도 앱이 열리게 설계한 강제 업데이트",
     context: "tbn교통방송, React Native, 2026",
     background: "tbn교통방송 앱을 2026년 5월 28일 정식 출시한 뒤에 더한 기능입니다. 저는 이 앱의 공동 개발 중 주력 개발자였습니다.",

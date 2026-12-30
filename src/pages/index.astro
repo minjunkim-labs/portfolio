@@ -159,7 +159,11 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 </script>
 
 <style is:global>
-  html:has(#board) { background: var(--bg); }
+  /* The page takes the background of the case that is being read (data-tone, set in src/board/home.ts). */
+  html:has(#board) { background: var(--bg); transition: background-color 0.5s; }
+  .live .side { transition: background-color 0.5s; }
+  /* Without the moving board every case brings its own background, edge to edge. */
+  html:not(.live) .scene[data-tone] { background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
   #board { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; display: none; }
   .live #board { display: block; }
 
@@ -226,7 +230,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   }
 
   /* Scenes: words on the left, one board that stays on the right. */
-  .show { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 2rem 6rem; }
+  .show { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 2rem 0; }
   .side { display: none; }
   .scene { display: grid; gap: 1.1rem; align-content: center; padding-block: 4rem; }
   .scene .where { margin-top: -0.6rem; font-size: var(--fs-small); color: var(--muted); }

@@ -75,6 +75,8 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
   const [hero, contact] = [$("#hero"), $("#contact")];
   // With the big board the career begins in the months that it shows.
   const career = marks.find(({ link }) => link.hash === "#career")!;
+  const tones = blocks.filter((block) => block.dataset.tone);
+  toStill.push(() => delete root.dataset.tone);
   const begin = () => (career.target = $(stage ? "#years" : "#career"));
   begin();
   toStill.push(begin);
@@ -110,6 +112,10 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
     const between = hero.getBoundingClientRect().bottom < innerHeight * 0.6 && contact.getBoundingClientRect().top > innerHeight * 0.7;
     rail.classList.toggle("on", between);
     rail.inert = !between;
+    // The page keeps the background of the last case until the months have covered it.
+    const tone = stage && tones.filter((block) => block.getBoundingClientRect().top < innerHeight * 0.5).at(-1)?.dataset.tone;
+    if (tone) root.dataset.tone = tone;
+    else delete root.dataset.tone;
     const here = marks.filter(({ target }) => target.getBoundingClientRect().top < innerHeight * 0.5).at(-1);
     for (const mark of marks) {
       if (mark === here) mark.link.setAttribute("aria-current", "true");

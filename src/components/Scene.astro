@@ -12,7 +12,7 @@ const work = works.find((w) => w.id === Astro.props.id)!;
 const { home, scene } = { home: work.home!, scene: work.scene! };
 ---
 
-<article class="scene" id={work.id} data-block aria-labelledby={`${work.id}-title`}>
+<article class="scene" id={work.id} data-block data-tone={work.tone} aria-labelledby={`${work.id}-title`}>
   <h2 id={`${work.id}-title`}>{home.title}</h2>
   <p class="where">{work.context}</p>
   <p class="lead">{home.lead}</p>

@@ -17,7 +17,7 @@ const { work, next } = Astro.props;
 const { scene } = work;
 ---
 
-<Base title={`${work.title} · 김민준`} description={work.summary}>
+<Base title={`${work.title} · 김민준`} description={work.summary} tone={work.tone}>
   <main id="main" class="wrap">
     <header class="top">
       <h1>{work.title}</h1>

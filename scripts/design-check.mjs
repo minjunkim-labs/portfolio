@@ -81,6 +81,12 @@ export function designErrors({ tokens, contrast }, files) {
       if (!tokens.has(m[1])) errors.push(`${at(m.index)}: ${m[1]}은 DESIGN.md에 없다`);
     }
   }
+  for (const [path, text] of files) {
+    for (const m of text.matchAll(/\btone: "([\w-]+)"/g)) {
+      if (!tokens.has(`--tone-${m[1]}`)) errors.push(`${path}: --tone-${m[1]}은 DESIGN.md에 없다`);
+      for (const end of ["", "-hover"]) used.add(`--tone-${m[1]}${end}`);
+    }
+  }
   for (const [name, { line }] of tokens) if (!used.has(name)) errors.push(`DESIGN.md:${line}: ${name}을 쓰는 곳이 없다. 지우거나 쓴다`);
   return errors;
 }
