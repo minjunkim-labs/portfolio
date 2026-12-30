@@ -3,7 +3,7 @@
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { Renderer, type Layout, type Pose } from "./renderer.ts";
 import { nameScene, type Scene } from "./scenes.ts";
-import { drawYears, FIRST, heroScenes, LETTER_COLS, LETTER_ENDS, letters as letterScenes, mailCentre, YEARS_ROWS } from "./story.ts";
+import { drawYears, FIRST, heroScenes, LETTER_COLS, LETTER_ENDS, letters as letterScenes, mailCentre, RIGHT, YEARS_ROWS } from "./story.ts";
 import { MONTHS } from "../data/career.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
@@ -84,10 +84,10 @@ export function mountStage(parts: StageParts) {
       return f;
     });
   const heroes = { wide: drawn(GRID), tall: drawn(TALL) };
-  /** The letter on the wide board, on the tall one, and a smaller one for a tall board that is wider than the window. */
-  const letters = { wide: new Frame(GRID.cols, GRID.rows), tall: new Frame(TALL.cols, TALL.rows), small: new Frame(TALL.cols, TALL.rows) };
+  /** The letter on the wide board and on the tall one, each with a smaller one for a board that is wider than the window. */
+  const letters = { wide: new Frame(GRID.cols, GRID.rows), aside: new Frame(GRID.cols, GRID.rows), tall: new Frame(TALL.cols, TALL.rows), small: new Frame(TALL.cols, TALL.rows) };
   const drawLetters = (open: boolean) => {
-    for (const size of ["wide", "tall", "small"] as const) letterScenes[size](letters[size].clear(), open);
+    for (const size of ["wide", "aside", "tall", "small"] as const) letterScenes[size](letters[size].clear(), open);
   };
   drawLetters(false);
   let letterSize: keyof typeof letters = "wide";
@@ -161,7 +161,8 @@ export function mountStage(parts: StageParts) {
     const cover = Math.max(width / heroLayout.cols, high / heroLayout.rows) * 1.02;
     // The words begin at 46% of the window (index.astro). Where they make the section higher than the window, the letter comes down with it.
     const ends = high / 2 + (LETTER_ENDS - TALL.rows / 2) * cover;
-    letterSize = heroLayout === GRID ? "wide" : cover * LETTER_COLS > width * 0.92 || ends > height * 0.45 ? "small" : "tall";
+    if (heroLayout === GRID) letterSize = RIGHT * cover > width / 2 ? "aside" : "wide";
+    else letterSize = cover * LETTER_COLS > width * 0.92 || ends > height * 0.45 ? "small" : "tall";
     return cover;
   }
 
@@ -188,6 +189,8 @@ export function mountStage(parts: StageParts) {
       const cover = Math.max(width / heroLayout.cols, face / heroLayout.rows) * 1.02;
       // A board that is higher than its place loses its top. The tall picture begins at row 8 and stays below the menu.
       const drop = heroLayout === TALL ? Math.max(0, MENU + (TALL.rows / 2 - 8) * cover - face / 2) : 0;
+      // In a window that is nearly square the wide board loses its sides. It moves over, so that the picture beside the words stays whole.
+      const aside = heroLayout === GRID ? Math.max(0, (RIGHT + 0.6) * cover - width / 2) : 0;
       const sway = heroLayout === TALL ? smooth(t) : 1;
       const pinned = Number.parseFloat(getComputedStyle(slot).top) || 0;
       const end = { x: slotBox.left + slotBox.width / 2, y: Math.max(pinned, 0) + slotBox.height / 2, cell: slotBox.width / (COLS + 1.4) };
@@ -196,7 +199,7 @@ export function mountStage(parts: StageParts) {
         ...base,
         zone: "hero" as const,
         t,
-        x: mix(width / 2, end.x, t),
+        x: mix(width / 2 - aside, end.x, t),
         y: mix(face / 2 + drop - Math.min(-heroBox.top, over), end.y, t),
         cell: cover * (end.cell / cover) ** t,
         morph: heroLayout === GRID ? 1 : smooth(clamp((t - 0.1) / 0.8)),

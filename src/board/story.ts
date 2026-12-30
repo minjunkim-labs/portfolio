@@ -48,6 +48,8 @@ const pictures: ((f: Frame, x: number, y: number) => void)[] = [
   },
 ];
 
+/** How many columns right of its middle the wide board needs for the pictures beside the words. */
+export const RIGHT = 28;
 /** The first screen: beside the words on a wide board, above them on a tall one. */
 const hero = (draw: (f: Frame, x: number, y: number) => void, wide: [number, number], tall: [number, number]) => still((f) => draw(f, ...(f.cols < COLS ? tall : wide)));
 const thinName = (f: Frame, x: number, y: number) => NAME_THIN.forEach((glyph, i) => f.art(x + i * 9, y, glyph, ON));
@@ -140,11 +142,12 @@ function drawSmallLetter(f: Frame, x: number, y: number, open: boolean) {
 export const LETTER_COLS = 26;
 /** The row below the letter on a tall board. */
 export const LETTER_ENDS = 27;
-/** Beside the words on a wide board, above them on a tall one. The small one is for phones, where the tall board is wider than the window. */
+/** Beside the words on a wide board, above them on a tall one. The small ones are for windows that do not show the whole board: nearly square ones, and phones. */
 export const letters = {
   wide: (f: Frame, open: boolean) => drawLetter(f, 32, 4, open),
+  aside: (f: Frame, open: boolean) => drawSmallLetter(f, 30, 7, open),
   tall: (f: Frame, open: boolean) => drawLetter(f, 7, 10, open),
   small: (f: Frame, open: boolean) => drawSmallLetter(f, 12, 5, open),
 };
-export const mailCentre = { wide: { x: 45, y: 12 }, tall: { x: 20, y: 13 }, small: { x: 20, y: 8 } };
+export const mailCentre = { wide: { x: 45, y: 12 }, aside: { x: 38, y: 10 }, tall: { x: 20, y: 13 }, small: { x: 20, y: 8 } };
 export const mailScene: Scene = still((f) => letters.wide(f, false));

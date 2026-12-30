@@ -9,7 +9,7 @@ import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, 
 import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { LARGEST, PAD, size, wide } from "../src/board/labels.ts";
 import { answers, AnswerScene, AppScene, CHAPTERS, Checks, EXAM, IdScene, LANES, MapScene, proves, QrScene, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
-import { drawYears, FIRST, heroScenes, OfferScene, yearsScene } from "../src/board/story.ts";
+import { drawYears, FIRST, heroScenes, letters, OfferScene, RIGHT, yearsScene } from "../src/board/story.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
 import { LISTED, MAIN, works } from "../src/data/works.ts";
 
@@ -26,6 +26,20 @@ test("첫 화면의 그림은 글과 겹치지 않는 쪽에 있다", () => {
       assert.ok(count(frame, ON) + count(frame, ALERT) > 20);
       for (let i = 0; i < frame.data.length; i += 1) if (clear(i % cols, Math.floor(i / cols))) assert.equal(frame.data[i], OFF);
     }
+  }
+});
+
+test("넓은 보드의 그림과 봉투는 창이 보여 주는 열 안에 있다", () => {
+  const right = (scene, limit) => {
+    const frame = new Frame();
+    scene(frame);
+    for (let i = 0; i < frame.data.length; i += 1) if (i % COLS >= COLS / 2 + limit) assert.equal(frame.data[i], OFF);
+  };
+  for (const scene of heroScenes) right((f) => scene.draw(f), RIGHT);
+  for (const open of [false, true]) {
+    right((f) => letters.wide(f, open), RIGHT);
+    // The narrowest window with the wide board shows 16 columns right of the middle (83/100).
+    right((f) => letters.aside(f, open), 16);
   }
 });
 
