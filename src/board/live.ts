@@ -579,8 +579,8 @@ const JOINED = 2.2;
 export class AppScene implements Scene {
   chapter: Chapter = "screens";
   readonly revive = new ReviveScene();
-  /** For each kind of data: seconds since it was connected, or null. All of them until the visitor comes to it on a moving board. */
-  private since: (number | null)[] = DATA.map(() => 0);
+  /** For each kind of data: seconds since it was connected, or null. */
+  private since: (number | null)[] = DATA.map(() => null);
   /** The picture that a hand carries, or that flies by itself. */
   private held: { i: number; x: number; y: number } | null = null;
   private flight: { i: number; t: number } | null = null;

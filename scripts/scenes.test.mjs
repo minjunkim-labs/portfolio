@@ -1,6 +1,7 @@
 // The rules behind the scenes on the home page. The page's texts are built from these results, so they must hold.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { registerHooks } from "node:module";
 import test from "node:test";
 import { dots } from "../src/board/dots.ts";
 import { BUILT, SERVED } from "../src/board/hash.ts";
@@ -367,14 +368,6 @@ test("MyD: 화면 6개가 모두 켜지고, 고른 데이터만 연결된다", (
   }
 });
 
-test("MyD: 방문자가 오기 전의 그림에는 네 데이터가 모두 연결되어 있다", () => {
-  const scene = new AppScene();
-  settle(scene);
-  assert.deepEqual(scene.joined, [0, 1, 2, 3]);
-  scene.restart();
-  assert.deepEqual(scene.joined, []);
-});
-
 test("MyD: 데이터 그림을 앱으로 끌거나 누르면 연결되고, 다른 곳에 놓으면 돌아간다", () => {
   const scene = new AppScene();
   scene.restart();
@@ -652,4 +645,79 @@ test("경력 구간에서 지금 달은 어떤 창에서도 창 안에 있고, �
       assert.ok(left >= -1e-9 && right <= COLS + 1e-9, `${width}x${height} ${at}`);
     }
   }
+});
+
+/** The server of one board (worker/index.ts) with plain objects for its connections. As in the runtime, one that was closed stays in the list until the other side answers. */
+async function server() {
+  registerHooks({ resolve: (name, context, next) => (name === "cloudflare:workers" ? { url: "data:text/javascript,export class DurableObject{constructor(ctx){this.ctx=ctx}}", shortCircuit: true } : next(name, context)) });
+  let made;
+  class Side {
+    sent = [];
+    note = null;
+    ended = 0;
+    serializeAttachment(value) { this.note = structuredClone(value); }
+    deserializeAttachment() { return structuredClone(this.note); }
+    send(text) { this.sent.push(JSON.parse(text)); }
+    close(code) { this.ended ||= code; }
+  }
+  globalThis.WebSocketPair = class {
+    0 = new Side();
+    1 = (made = new Side());
+  };
+  const Plain = globalThis.Response;
+  // Only the runtime of Cloudflare knows the status of an upgrade.
+  globalThis.Response = class extends Plain {
+    constructor(body, init) { super(body, init?.status === 101 ? {} : init); }
+  };
+  const { Board } = await import("../worker/index.ts");
+  const list = [];
+  const board = new Board({ acceptWebSocket: (ws, tags) => list.push(Object.assign(ws, { tags })), getWebSockets: (tag) => list.filter((ws) => ws.tags.includes(tag)), getTags: (ws) => ws.tags });
+  return {
+    async join(side, token) {
+      await board.fetch(new Request(`https://site/live/${token}`, { headers: { "X-Side": side } }));
+      return made;
+    },
+    say: (ws, message) => board.webSocketMessage(ws, JSON.stringify(message)),
+    leave(ws) {
+      board.webSocketClose(ws);
+      list.splice(list.indexOf(ws), 1);
+    },
+  };
+}
+const news = (ws) => ws.sent.splice(0).map(({ t }) => t);
+
+test("서버: 자리를 내준 휴대폰의 말은 전하지 않고, 뒤에 온 휴대폰이 나가면 보드에 알린다", async () => {
+  const { join, say, leave } = await server();
+  const board = await join("board", "012345678");
+  const { token } = board.sent[0];
+  const [first, second] = [await join("phone", token), await join("phone", token)];
+  assert.equal(first.ended, 4004);
+  assert.deepEqual(news(board), ["qr", "in", "in"]);
+  const name = pack(blank().fill(1));
+  say(first, { t: "check", name });
+  assert.deepEqual(news(board), []);
+  say(second, { t: "draw", name });
+  assert.deepEqual(news(board), ["draw"]);
+  // The first one is still closing.
+  leave(second);
+  assert.deepEqual(news(board), ["out"]);
+  leave(first);
+  assert.deepEqual(news(board), []);
+});
+
+test("서버: 틀린 코드가 많아도 새 QR은 쓸 수 있고, 하나뿐인 연결은 새 QR이 끊는다", async () => {
+  const { join, say } = await server();
+  const board = await join("board", "012345678");
+  const { token } = board.sent[0];
+  for (let i = 0; i < 10; i += 1) assert.equal((await join("phone", "012345678ZZZZZZ")).ended, 4001);
+  assert.equal((await join("phone", token)).ended, 4001);
+  say(board, { t: "links", links: "one" });
+  news(board);
+  say(board, { t: "next" });
+  const phone = await join("phone", board.sent[0].token);
+  assert.equal(phone.ended, 0);
+  assert.deepEqual(news(board), ["qr", "in"]);
+  say(board, { t: "next" });
+  assert.equal(phone.ended, 4002);
+  assert.deepEqual(news(board), ["cut", "qr"]);
 });

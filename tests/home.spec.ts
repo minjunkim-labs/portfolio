@@ -125,6 +125,7 @@ async function tryMainScenes(page: Page) {
   await expect(answer.output).toContainText("시험 질문 30개에서 모두 기대한 검색 결과가 나왔고, FAQ에 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 
   const myd = await scene(page, "myd-app");
+  if (!(await page.locator("html.live").count())) await expect(myd.root.getByRole("radio", { name: "모두" })).toBeChecked();
   await expect(myd.output).toContainText("핵심 화면 6개", { timeout: 10_000 });
   await myd.root.getByRole("radio", { name: "건강검진" }).check();
   await expect(myd.output).toContainText("건강검진 데이터를 앱에 연결했습니다", { timeout: 10_000 });

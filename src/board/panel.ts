@@ -16,6 +16,8 @@ export type Panel = {
   start?(): void;
   /** Changes that keep their own time even with reduced motion. "" when there is none. */
   chapter?(): string;
+  /** Prepares the still picture that a visitor without a moving board sees first. */
+  rest?(): void;
   /** Its still picture shows the beginning, and the story runs only when the visitor starts it. */
   waits?: boolean;
   /** Numbers that change on their own move a little. */

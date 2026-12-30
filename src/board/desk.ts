@@ -185,6 +185,7 @@ export function makeDesk(roots: HTMLElement[]) {
       reach.hands = !!next;
       if (next) return;
       items.forEach(({ panel, begun }, i) => {
+        if (!begun) panel.rest?.();
         if (begun || !panel.waits) settle(panel.scene);
         redraw(i);
         settled(i);

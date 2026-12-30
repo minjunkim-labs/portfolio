@@ -56,6 +56,8 @@ function region(): Panel {
       scene.restart();
       mark();
     },
+    // The browser may have brought back an older choice of the place.
+    rest: mark,
     press(x, y) {
       if (!scene.go(x, y)) return false;
       mark();
@@ -172,6 +174,11 @@ function app(): Panel {
     report: () => texts[scene.chapter](),
     start() {
       scene.restart();
+      mark();
+    },
+    rest() {
+      if (scene.chapter !== "screens") return;
+      scene.connect(DATA.map((_, i) => i));
       mark();
     },
     grip: {

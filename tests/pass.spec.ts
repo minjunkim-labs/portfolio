@@ -74,7 +74,7 @@ test("움직임을 줄인 보드에서도 휴대폰으로 시작한 확인이 �
   await phone.context.close();
 });
 
-test("다른 휴대폰에 자리를 내준 휴대폰은 보드를 바꾸지 못하고, 뒤에 온 휴대폰이 나가면 새 QR이 뜬다", async ({ page, browser }) => {
+test("두 번째 휴대폰이 자리를 이어받고, 그 휴대폰이 나가면 새 QR이 뜬다", async ({ page, browser }) => {
   const board = await openBoard(page);
   const first = await openPhone(browser, board.tokens[0]!);
   await expect(first.status).toContainText("보드와 연결됐습니다");
