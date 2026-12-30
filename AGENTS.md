@@ -1,6 +1,6 @@
 # portfolio
 
-김민준의 포트폴리오 사이트다. Astro로 정적 페이지를 만들고 Cloudflare Workers 정적 자산으로 배포한다. 사이트에 쓰는 경력 사실은 비공개 career 저장소의 경력 정본에서만 가져온다.
+김민준의 포트폴리오 사이트다. Astro로 정적 페이지를 만들고 Cloudflare Workers 정적 자산으로 배포한다. 신분증 장면에서 보드와 휴대폰을 잇는 일만 서버(`worker/`)가 한다. 사이트에 쓰는 경력 사실은 비공개 career 저장소의 경력 정본에서만 가져온다.
 
 ## 명령
 
@@ -23,14 +23,15 @@ check는 `scripts/design-check.mjs`(DESIGN.md와 코드 대조)와 `astro check`
 | `design.mjs` | `DESIGN.md`의 표를 CSS 변수로 바꾼다 |
 | `src/data/works.ts` | 작업 15개의 글과 메인 사례의 순서. 첫 화면의 장면과 `/work/<id>/` 페이지가 함께 쓴다 |
 | `src/data/career.ts` | 제품별 경력과 기간 |
-| `src/board/` | 디스크 보드. 규칙과 그림은 `live.ts`(메인 사례), `scenes.ts`(다른 작업), `story.ts`(첫 화면·경력·연락), `dots.ts`(작은 그림)에 있다. `panels.ts`가 조작과 결과 글, `desk.ts`가 조작 실행, `stage.ts`가 홈의 스크롤과 화면, `solo.ts`가 하위 페이지의 보드, `site.ts`가 이 사이트의 파일 검사, `renderer.ts`가 그리기다. `home.ts`와 `bench.ts`가 페이지의 시작점이다 |
-| `tests/` | Playwright 테스트. 설정은 `playwright.config.ts` |
+| `src/board/` | 디스크 보드. 규칙과 그림은 `live.ts`(메인 사례), `scenes.ts`(다른 작업), `story.ts`(첫 화면·경력·연락), `dots.ts`(작은 그림)에 있다. `waves.ts`는 물결, `swarm.ts`는 날아가는 디스크, `ending.ts`는 연락 화면이다. 신분증 장면은 `pass.ts`(규칙과 그림), `card.ts`(조작), `meet.ts`(보드 쪽 연결), `phone.ts`(휴대폰 화면), `link.ts`(셋이 함께 지키는 규칙), `qr.ts`로 나뉜다. `panels.ts`가 조작과 결과 글, `desk.ts`가 조작 실행, `stage.ts`가 홈의 스크롤과 화면, `solo.ts`가 하위 페이지의 보드, `site.ts`가 이 사이트의 파일 검사, `renderer.ts`가 그리기다. `home.ts`와 `bench.ts`가 페이지의 시작점이다 |
+| `worker/` | 보드와 휴대폰을 잇는 서버. Durable Object 하나가 보드 하나를 맡아 전하기만 하고 저장하지 않는다 |
+| `tests/` | Playwright 테스트. 설정은 `playwright.config.ts`. `pass.spec.ts`만 `wrangler dev`로 서버까지 띄워 본다 |
 | `scripts/audit.mjs` | `npm audit` 검사와 기한이 있는 예외 목록 |
 | `scripts/design-check.mjs` | 대비와 코드에 직접 적은 값 점검 |
 | `scripts/og.mjs` | 공유 이미지 만들기(`npm run og`) |
 | `scripts/font.mjs` | 글꼴에 담을 글자 목록 출력, 글꼴 파일의 빠진 글자와 이름 점검 |
 | `astro.config.mjs` | Astro 설정. 정적 출력만 쓰고, 빌드한 파일의 해시 목록(`/build-hashes.json`)을 만든다 |
-| `wrangler.jsonc` | Cloudflare 배포 설정. `dist/`를 정적 자산으로 올린다 |
+| `wrangler.jsonc` | Cloudflare 배포 설정. `dist/`를 정적 자산으로 올리고 `worker/`를 함께 배포한다. 바인딩은 `previews`에도 적어야 PR 미리보기에서 돈다 |
 | `.mise.toml` | 툴체인 판(Node). `run`이 이 판으로 돈다 |
 | `docs/agents/` | Matt 스킬이 읽는 트래커·라벨·도메인 문서 설정 |
 | `docs/agents/ops.md` | ops 규칙. 배포·migration·데이터 삭제·SDK·비밀값을 다룰 때 읽는다 |
@@ -39,7 +40,8 @@ check는 `scripts/design-check.mjs`(DESIGN.md와 코드 대조)와 `astro check`
 ## 배포
 
 - Cloudflare Workers Builds가 이 저장소에 연결되어 `main`에 병합되면 빌드·배포한다. 배포 토큰을 GitHub에 두지 않는다.
-- 서버 기능(연락 폼, API)이 필요해지면 그때 `@astrojs/cloudflare`를 더한다.
+- 서버는 `worker/`의 스크립트 하나다. 페이지를 서버에서 그려야 할 일이 생기면 그때 `@astrojs/cloudflare`를 더한다.
+- `Board` 클래스를 운영에 배포한 뒤에는 그 커밋을 그대로 revert하면 배포가 실패한다. 되돌릴 때는 `wrangler.jsonc`에 `deleted_classes` migration을 함께 넣는다.
 
 ## 병합
 

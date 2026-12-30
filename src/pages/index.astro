@@ -1,5 +1,7 @@
 ---
-import { heroScenes, mailScene } from "../board/story";
+import { EndingScene } from "../board/ending";
+import { LONGEST } from "../board/pad";
+import { heroScenes } from "../board/story";
 import Career from "../components/Career.astro";
 import Email from "../components/Email.astro";
 import Item from "../components/Item.astro";
@@ -118,7 +120,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     </div>
 
     <section id="contact" class="on-board" aria-labelledby="contact-title">
-      <div id="mail" tabindex="0" role="application" aria-label="그림판. 화살표 키로 움직이고 스페이스 키로 디스크를 뒤집습니다."></div>
+      <div id="mail" aria-hidden="true"></div>
       <div class="wrap contact">
         <div>
           <h2 id="contact-title">함께 일하고 싶으시면 <br />연락 주세요</h2>
@@ -127,14 +129,12 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           <ul class="list-links">{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
         </div>
         <div class="draw">
-          <Still scene={mailScene} />
-          <div id="draw-tools" hidden>
-            <p class="note" data-note aria-live="polite">이 보드에 그림을 그리면 글자로 복사해 메일에 붙여 넣을 수 있습니다. 키보드로는 화살표 키와 스페이스 키를 씁니다.</p>
-            <p class="buttons">
-              <button type="button" class="button quiet" data-act="draw" aria-pressed="false">손가락으로 그리기</button>
-              <button type="button" class="button quiet" data-act="copy" hidden>그림 복사</button>
-              <button type="button" class="button quiet" data-act="erase" hidden>지우기</button>
-            </p>
+          <Still scene={new EndingScene()} />
+          <div id="guest" hidden>
+            <label for="guest-name">이름</label>
+            <input id="guest-name" type="text" maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" />
+            <button type="button" class="button quiet">지우기</button>
+            <p class="note">이름을 쓰면 보드에 제 이름과 나란히 나옵니다. 이 브라우저에서만 쓰고, 탭을 닫으면 사라집니다.</p>
           </div>
         </div>
       </div>
@@ -392,16 +392,19 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .contact h2 { font-size: var(--fs-title); font-weight: 800; line-height: 1.16; letter-spacing: -0.04em; }
   #mail { display: none; }
   .live #contact { display: grid; min-height: 100vh; min-height: 100svh; }
-  .live #mail { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; }
+  .live #mail { position: absolute; inset: 0; z-index: 3; display: block; touch-action: pan-y pinch-zoom; }
+  .live #mail.grab, .live #mail.holding { cursor: crosshair; }
   .live .contact { position: relative; z-index: 4; pointer-events: none; }
-  .live .contact :is(h2, p, ul, a, button) { pointer-events: auto; }
+  .live .contact :is(h2, p, ul, a, button, label, input) { pointer-events: auto; }
   .live .contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .live .contact .still { display: none; }
   .live .contact .draw { align-self: end; }
-  #mail:focus-visible { outline-offset: -6px; }
-  #mail.drawing { touch-action: none; }
-  #draw-tools { display: grid; gap: 0.9rem; }
-  #draw-tools[hidden], .button[hidden] { display: none; }
+  #guest { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; max-width: 27rem; }
+  #guest > :is(label, .note) { grid-column: 1 / -1; }
+  #guest label { width: fit-content; font-size: var(--fs-small); font-weight: 640; }
+  #guest input { min-width: 0; min-height: 3rem; padding: 0.55rem 0.8rem; font: inherit; color: var(--on-board); background: var(--disc-off); border: 2px solid var(--on-board); border-radius: var(--radius); }
+  #guest .button:disabled { opacity: 0.55; }
+  #guest[hidden], .button[hidden] { display: none; }
   .contact .note { min-height: 1.7em; font-size: var(--fs-small); color: var(--board-muted); }
   @media (max-aspect-ratio: 83/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
     .live .contact { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; align-content: end; padding-block: 46vh 1.6rem; padding-block: 46svh 1.6rem; }

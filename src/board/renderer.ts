@@ -33,7 +33,9 @@ export type Pose = {
 export type Colors = { panel: string; off: string; on: string; alert: string; paper: string; edge: string; ink: string; font: string };
 
 /** The most blank discs below the board. */
-const SPARE = COUNT;
+const SPARE = 5200;
+/** The most discs that a board can have. The last one has more, smaller discs. */
+export const MOST = COUNT + SPARE;
 const SHADES = 12;
 const SPRITE = 96;
 const RADIUS = 0.43;
@@ -235,7 +237,7 @@ export class Renderer {
       ctx.globalAlpha = 1;
     }
     const loose: number[] = [];
-    const count = Math.min(COUNT, to.cols * to.rows);
+    const count = Math.min(MOST, to.cols * to.rows);
     for (let i = 0; i < count; i += 1) {
       if (fly > 0.02 || state[i * 4 + 3]! > 0.05 || state[i * 4]! < 1) {
         if (fly < 0.02) one(i, true);

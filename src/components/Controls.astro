@@ -14,7 +14,7 @@ const { id } = Astro.props as { id: string };
 <div class="controls" data-controls data-for={id} hidden>
   {id === "tbn-app" && (
   <>
-    <Choice name="radio-part" legend="볼 장면" options={[{ value: "pick", label: "지역 골라 듣기" }, { value: "here", label: "내 위치로 찾기" }]} />
+    <Choice name="radio-part" legend="볼 장면" options={[{ value: "here", label: "내 위치로 찾기" }, { value: "pick", label: "지역 골라 듣기" }]} />
     <div data-when="pick">
       <Choice cells name="region" legend="들을 지역" options={Object.entries(REGIONS).map(([value, { name }]) => ({ value, label: name }))} />
     </div>
@@ -51,10 +51,9 @@ const { id } = Astro.props as { id: string };
     <Choice name="ai-part" legend="볼 장면" options={[{ value: "line", label: "조건 정하기" }, { value: "exam", label: "시험 질문 30개로 확인하기" }]} />
     <p class="buttons" data-when="exam"><button type="button" class="button" data-act="exam">시험 결과 다시 보기</button></p>
     <div data-when="line">
-    <Choice name="question" legend="들어온 문의" options={[{ value: "known", label: "FAQ에 있는 내용" }, { value: "close", label: "비슷하지만 애매한 내용" }, { value: "unknown", label: "FAQ에 없는 내용" }]} />
     <label class="range">
       <span>답하는 기준</span>
-      <input type="range" min="1" max="9" step="1" value="6" />
+      <input type="range" min="1" max="9" step="0.5" value="3" />
       <span class="ends" aria-hidden="true"><span>낮게: 거의 모두 답변</span><span>높게: 거의 모두 사람에게</span></span>
     </label>
     </div>
@@ -66,6 +65,11 @@ const { id } = Astro.props as { id: string };
     <div data-when="screens">
       <Choice name="data" legend="연결할 데이터" options={[{ value: "-1", label: "모두" }, ...DATA.map((label, i) => ({ value: String(i), label }))]} />
     </div>
+    <label class="range" data-when="update">
+      <span>앱이 네트워크를 확인하는 때</span>
+      <input type="range" min="0.5" max="9.5" step="0.5" value="3" />
+      <span class="ends" aria-hidden="true"><span>신호가 오기 전</span><span>신호가 온 뒤</span></span>
+    </label>
   </>
   )}
   {id === "ios-26-4" && (

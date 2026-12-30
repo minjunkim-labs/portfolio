@@ -1,0 +1,48 @@
+// The last board: the name of the visitor beside mine. It comes back from the scene of the mobile ID, or is written here.
+import { NAME_THIN, ON, PAPER, type Frame } from "./frame.ts";
+import type { Layout } from "./renderer.ts";
+import type { Label } from "./labels.ts";
+import { PAD_COLS, PAD_ROWS, type Bits } from "./pad.ts";
+import type { Scene } from "./scenes.ts";
+
+/** Rows of both names together. */
+export const ENDING_ROWS = PAD_ROWS + 1 + 9;
+const TIMES = ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"];
+
+/** Where the names lie: `x`, `y` is the corner of the field for the visitor. */
+export type Place = { x: number; y: number };
+export const heart = ({ x, y }: Place) => ({ x: x + PAD_COLS / 2, y: y + PAD_ROWS });
+export const inField = ({ x, y }: Place, at: { x: number; y: number }) => at.x >= x && at.y >= y && at.x < x + PAD_COLS && at.y < y + PAD_ROWS;
+
+export function drawEnding(f: Frame, { x, y }: Place, name: Bits | null) {
+  if (name) name.forEach((on, i) => on && f.set(x + (i % PAD_COLS), y + Math.floor(i / PAD_COLS), PAPER));
+  // An empty line to write on.
+  else for (let c = 2; c < PAD_COLS - 2; c += 2) f.set(x + c, y + PAD_ROWS - 3, PAPER);
+  const top = y + PAD_ROWS + 1;
+  f.art(x + 1, top + 2, TIMES, PAPER);
+  NAME_THIN.forEach((glyph, i) => f.art(x + 10 + i * 10, top, glyph, ON));
+}
+export const endingLabel = ({ x, y }: Place, text: string): Label => ({ x: x + PAD_COLS / 2, y: y + PAD_ROWS / 2 - 1, text });
+
+/**
+ * The board of the last section: as wide as the window and as high as the section, with discs so small that both names have room.
+ * Beside the words they lie in the right half, above the words in the middle.
+ */
+export function endingView(width: number, height: number, window: number, stacked: boolean, most: number) {
+  const cell = stacked ? Math.min(width / PAD_COLS, (window * 0.44) / (ENDING_ROWS + 1)) : Math.min(width / (PAD_COLS * 2), (window * 0.6) / ENDING_ROWS);
+  const cols = Math.ceil(width / cell - 1e-6);
+  const rows = Math.min(Math.floor(most / cols), Math.ceil(height / cell) + 1);
+  const layout: Layout = { cols, rows };
+  return { cell, layout, place: { x: Math.round(cols * (stacked ? 0.5 : 0.75) - PAD_COLS / 2), y: stacked ? 0 : Math.max(1, Math.round((window * 0.36) / cell - ENDING_ROWS / 2)) } };
+}
+
+/** The same picture for a board that stands still. */
+export class EndingScene implements Scene {
+  name: Bits | null = null;
+  step() {
+    return false;
+  }
+  draw(f: Frame) {
+    drawEnding(f, { x: 10, y: 4 }, this.name);
+  }
+}

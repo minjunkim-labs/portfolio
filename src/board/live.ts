@@ -1,9 +1,10 @@
 // The scenes of the main cases. As in scenes.ts, each rule (`stationFor`, `answers`) stands apart from its drawing.
 import { ALERT, Frame, OFF, ON, PAPER, type Face } from "./frame.ts";
-import { MAP, REGIONS, type Region } from "./korea.ts";
+import { MAP, PLACES, REGIONS, type Region } from "./korea.ts";
 import type { Label } from "./labels.ts";
 import { PassScene } from "./pass.ts";
-import { SplashScene, type Scene } from "./scenes.ts";
+import { ReviveScene } from "./revive.ts";
+import type { Scene } from "./scenes.ts";
 
 const CHECK = ["........##", ".......###", "##....###.", "###..###..", ".######...", "..####....", "...##....."];
 const CROSS = ["##...##", "###.###", ".#####.", "..###..", ".#####.", "###.###", "##...##"];
@@ -43,22 +44,76 @@ export const regions = Object.keys(REGIONS) as Region[];
 /** The hole that the label of the stations points at: the lowest one of the mainland. */
 const LOWEST = regions.filter((key) => key !== "E").map((key) => REGIONS[key].at).reduce((a, b) => (b[1] > a[1] ? b : a));
 
-/** `pick`: the visitor chooses a region. `here`: the app finds the region of the place where the listener is. */
+type Spot = readonly [number, number];
+/** The place on land that is nearest to a place of the map. A car that leaves the coast stays on it. */
+export function ashore(x: number, y: number): Spot {
+  if (regionAt(Math.floor(x), Math.floor(y))) return [x, y];
+  let best: Spot = [0, 0];
+  let least = Infinity;
+  for (let r = 0; r < MAP_H; r += 1) for (let c = 0; c < MAP_W; c += 1) {
+    const d = (c + 0.5 - x) ** 2 + (r + 0.5 - y) ** 2;
+    if (d < least && regionAt(c, r)) [best, least] = [[c + 0.5, r + 0.5], d];
+  }
+  return best;
+}
+const middle = ([x, y]: Spot): Spot => [x + 0.5, y + 0.5];
+
+/** Where the car drives, a disc of the map is two by two discs of the board. The board shows a part of the country and follows the car up and down. */
+const ZOOM = 2;
+const LEFT = 1;
+const LAST = MAP_H * ZOOM - 40;
+/** The rows of the board between which the car stays while the map still has more to show. */
+const KEEP = [11, 28] as const;
+/** How fast the map follows, in discs a second. */
+const FOLLOWS = 34;
+const CAR = ["..#####..", ".##.#.##.", "#########", "#########", ".##...##."];
+/** How far from the middle of the car a hand can take it. */
+const REACH = 6;
+const FIRST_TRIP = 1.7;
+
+/** `pick`: the visitor chooses a region. `here`: the app finds the region of the place where the car is. */
 export type Tuning = "pick" | "here";
 export class MapScene implements Scene {
-  tuning: Tuning = "pick";
+  tuning: Tuning = "here";
   picked: Region = regions[0]!;
   rule: Rule = "near";
-  me: readonly [number, number] = [6, 14];
+  /** A hand has moved the car. */
+  driven = false;
+  /** Where the car is, in discs of the map, and where it drives by itself. */
+  private at: Spot = middle(PLACES.천안);
+  private from: Spot = middle(PLACES.서울);
+  private to: Spot = middle(PLACES.천안);
+  private trip = FIRST_TRIP;
+  /** Where the hand that holds the car is on the board. */
+  private hand: Spot | null = null;
+  /** The row of the large map at the top of the board. */
+  private top = 3;
   private clock = 0;
+  /** Seconds since the broadcast last changed. */
+  private heard = 0;
 
-  /** From the beginning. A choice of the visitor skips the opening. */
+  /** From the beginning: every region lights up once, or the car drives over the first border. A choice of the visitor skips it. */
   restart(opening = true) {
     this.clock = this.tuning === "pick" && !opening ? SWEEP : 0;
+    if (this.tuning === "pick") return;
+    [this.heard, this.top, this.at] = [0, 3, middle(PLACES.서울)];
+    this.drive(PLACES.천안, FIRST_TRIP);
+  }
+  /** The car drives to a disc of the map by itself. */
+  drive(to: Spot, seconds = 1.1) {
+    [this.from, this.to, this.trip, this.clock, this.hand] = [this.at, middle(to), seconds, 0, null];
+  }
+  /** The app looks for a station by another rule. The car stays where it is. */
+  change() {
+    this.heard = 0;
+  }
+  /** The disc of the map where the car is. */
+  get me(): Spot {
+    return [Math.floor(this.at[0]), Math.floor(this.at[1])];
   }
   /** Seconds since the chosen station was looked for. */
   private get tuned() {
-    return this.tuning === "pick" ? this.clock - SWEEP : this.clock;
+    return this.tuning === "pick" ? this.clock - SWEEP : this.heard + 0.9;
   }
   get home() {
     return this.tuning === "pick" ? this.picked : regionAt(...this.me)!;
@@ -70,64 +125,151 @@ export class MapScene implements Scene {
     return this.tuned < 0;
   }
   get arrived() {
-    return this.tuned > 0.9;
+    return this.tuned >= 0.9;
   }
-  /** Moves the listener, or the choice, to the disc of the board that was pressed. Returns false for the sea. */
+  /** Where the middle of the car is on the board. */
+  get car(): Spot {
+    return [LEFT + this.at[0] * ZOOM, this.at[1] * ZOOM - this.top];
+  }
+  /** Moves the car, or the choice, to the disc of the board that was pressed. Returns false for the sea. */
   go(x: number, y: number) {
-    const at = [x - MAP_X, y - MAP_Y] as const;
+    const near = this.tuning === "here";
+    const at: Spot = near ? [Math.floor((x - LEFT) / ZOOM), Math.floor((y + this.top) / ZOOM)] : [x - MAP_X, y - MAP_Y];
     const region = regionAt(...at);
-    if (!region) return false;
-    if (this.tuning === "pick") this.picked = region;
-    else this.me = at;
-    this.restart(false);
+    if (!region || (near && x > PHONE - 2)) return false;
+    if (near) this.drive(at);
+    else {
+      this.picked = region;
+      this.restart(false);
+    }
     return true;
   }
+  grabs(x: number, y: number) {
+    return this.tuning === "here" && Math.hypot(x - this.car[0], y - this.car[1]) < REACH;
+  }
+  /** A hand holds the car at this place of the board. The broadcast follows at once. */
+  drag(x: number, y: number) {
+    this.driven = true;
+    this.hand = [x, y];
+    this.clock = this.trip;
+    this.held();
+  }
+  release() {
+    this.hand = null;
+  }
+  private held() {
+    if (this.hand) this.moveTo((this.hand[0] - LEFT) / ZOOM, (Math.min(40, Math.max(0, this.hand[1])) + this.top) / ZOOM);
+  }
+  private moveTo(x: number, y: number) {
+    const { station } = this;
+    this.at = ashore(x, y);
+    if (this.station !== station) this.heard = 0;
+  }
+  /** The map follows the car. Returns whether it still moves. */
+  private follow(seconds: number) {
+    const row = this.at[1] * ZOOM;
+    const wanted = Math.min(LAST, Math.max(0, Math.min(row - KEEP[0], Math.max(row - KEEP[1], this.top))));
+    const way = wanted - this.top;
+    // Under a hand the map runs faster the nearer the hand is to the edge.
+    this.top += Math.sign(way) * Math.min(Math.abs(way), seconds * (this.hand ? 2 + Math.abs(way) * 4 : FOLLOWS));
+    // The hand stays where it is, so the car goes on over the map.
+    if (way) this.held();
+    return Math.abs(way) > 0.01;
+  }
   step(seconds: number) {
-    const end = this.tuning === "pick" ? SWEEP + PLAYS : PLAYS;
-    this.clock = Math.min(end, this.clock + seconds);
-    return this.clock < end;
+    if (this.tuning === "pick") {
+      this.clock = Math.min(SWEEP + PLAYS, this.clock + seconds);
+      return this.clock < SWEEP + PLAYS;
+    }
+    this.heard = Math.min(PLAYS - 0.9, this.heard + seconds);
+    if (this.clock < this.trip) {
+      this.clock = Math.min(this.trip, this.clock + seconds);
+      const way = this.clock / this.trip;
+      const ease = way * way * (3 - 2 * way);
+      this.moveTo(this.from[0] + (this.to[0] - this.from[0]) * ease, this.from[1] + (this.to[1] - this.from[1]) * ease);
+    }
+    const moves = this.follow(seconds);
+    return moves || this.clock < this.trip || this.heard < PLAYS - 0.9;
   }
   draw(f: Frame) {
-    const picking = this.tuning === "pick";
-    const [mx, my] = picking ? REGIONS[this.picked].at : this.me;
+    if (this.tuning === "pick") this.drawCountry(f);
+    else this.drawRoad(f);
+  }
+  /** The whole country. The chosen region lights up from its station. */
+  private drawCountry(f: Frame) {
+    const [mx, my] = REGIONS[this.picked].at;
     const wave = this.tuned * 34;
     const turn = Math.floor((this.clock / SWEEP) * regions.length);
     for (let y = 0; y < MAP_H; y += 1) {
       for (let x = 0; x < MAP_W; x += 1) {
         const real = regionAt(x, y);
         if (!real) continue;
-        const heard = this.opening ? regions.indexOf(real) === turn : (picking ? real : stationFor(x, y, this.rule)) === this.station && Math.hypot(x - mx, y - my) < wave;
-        f.set(MAP_X + x, MAP_Y + y, heard ? (real === this.station || this.opening ? ON : ALERT) : PAPER);
+        const heard = this.opening ? regions.indexOf(real) === turn : real === this.picked && Math.hypot(x - mx, y - my) < wave;
+        f.set(MAP_X + x, MAP_Y + y, heard ? ON : PAPER);
       }
     }
-    // A small hole for each of the 13 stations. The listener is a clear ring around one disc.
-    if (picking) for (const key of regions) f.set(MAP_X + REGIONS[key].at[0], MAP_Y + REGIONS[key].at[1], OFF);
-    else {
-      f.rect(MAP_X + mx - 1, MAP_Y + my - 1, 3, 3, OFF);
-      f.set(MAP_X + mx, MAP_Y + my, PAPER);
+    // A small hole for each of the 13 stations.
+    for (const key of regions) f.set(MAP_X + REGIONS[key].at[0], MAP_Y + REGIONS[key].at[1], OFF);
+    this.drawPhone(f, 36, 5, 19, 30, 2);
+  }
+  /** The map around the car, with the borders. The region of the car lights up, and turns orange where the app would play another station. */
+  private drawRoad(f: Frame) {
+    const { home, station } = this;
+    const top = Math.round(this.top);
+    for (let r = 0; r < f.rows; r += 1) for (let c = 0; c < MAP_W * ZOOM; c += 1) {
+      const [x, y] = [Math.floor(c / ZOOM), Math.floor((r + top) / ZOOM)];
+      const real = regionAt(x, y);
+      if (!real) continue;
+      const next = (dx: number, dy: number) => regionAt(Math.floor((c + dx) / ZOOM), Math.floor((r + top + dy) / ZOOM));
+      // One line between two regions, on the side of the first, and one along the sea.
+      const line = [next(1, 0), next(0, 1)].some((other) => other !== real) || !next(-1, 0) || !next(0, -1);
+      if (real === home) f.set(LEFT + c, r, stationFor(x, y, this.rule) === real ? ON : ALERT);
+      else if (line) f.set(LEFT + c, r, PAPER);
     }
-    // The phone plays what was chosen or found. The bars stop after a while.
-    const wrong = this.home !== this.station;
-    const [px, py] = [36, 5];
-    f.box(px, py, 19, 30, PAPER);
-    f.rect(px + 7, py + 2, 5, 1, PAPER);
-    const face = !this.arrived ? PAPER : wrong ? ALERT : ON;
+    const [cx, cy] = this.car.map(Math.round) as [number, number];
+    if (this.rule === "near") {
+      // The straight line that the old rule measures.
+      const [sx, sy] = [LEFT + (REGIONS[station].at[0] + 0.5) * ZOOM, (REGIONS[station].at[1] + 0.5) * ZOOM - top];
+      const steps = Math.max(1, Math.round(Math.hypot(sx - cx, sy - cy) / 2));
+      for (let i = 0; i <= steps; i += 1) f.set(Math.round(cx + ((sx - cx) * i) / steps), Math.round(cy + ((sy - cy) * i) / steps), home === station ? ON : ALERT);
+    }
+    for (const key of regions) {
+      const [x, y] = [LEFT + REGIONS[key].at[0] * ZOOM, REGIONS[key].at[1] * ZOOM - top];
+      f.rect(x - 1, y - 1, 4, 4, OFF);
+      f.rect(x, y, 2, 2, key !== station ? PAPER : home === station ? ON : ALERT);
+    }
+    f.rect(cx - 5, cy - 4, 11, 7, OFF);
+    f.art(cx - 4, cy - 3, CAR, PAPER);
+    this.drawPhone(f, PHONE, 7, 14, 28, 1);
+  }
+  /** The phone plays what was chosen or found. The bars stop after a while. */
+  private drawPhone(f: Frame, x: number, y: number, w: number, h: number, wide: number) {
+    f.rect(x - 1, 0, w + 1, f.rows, OFF);
+    f.box(x, y, w, h, PAPER);
+    f.rect(x + Math.floor(w / 2) - 2, y + 2, 5, 1, PAPER);
+    const face = !this.arrived ? PAPER : this.home !== this.station ? ALERT : ON;
+    const [left, long] = [x + (wide > 1 ? 3 : 2), w - (wide > 1 ? 5 : 4)];
     for (let i = 0; i < 5; i += 1) {
       const still = [4, 8, 11, 7, 5][i]!;
       const height = !this.arrived ? 1 : this.tuned >= PLAYS ? still : 3 + Math.round(Math.abs(Math.sin(this.tuned * (4 + i * 0.7) + i)) * 9);
-      f.rect(px + 3 + i * 3, py + 18 - height, 2, height, face);
+      f.rect(left + i * (wide + 1), y + 18 - height, wide, height, face);
     }
-    f.rect(px + 3, py + 21, 14, 1, PAPER);
-    f.rect(px + 3, py + 21, Math.round((Math.max(0, this.tuned) / PLAYS) * 14), 1, face);
-    f.rect(px + 7, py + 24, 2, 4, face);
-    f.rect(px + 11, py + 24, 2, 4, face);
+    f.rect(left, y + 21, long, 1, PAPER);
+    f.rect(left, y + 21, Math.round((Math.max(0, this.tuned) / PLAYS) * long), 1, face);
+    f.rect(x + Math.floor(w / 2) - 2, y + 23, 2, 3, face);
+    f.rect(x + Math.floor(w / 2) + 1, y + 23, 2, 3, face);
   }
   labels(): Label[] {
-    const phone = { x: 45.5, y: 2, text: this.arrived ? `${REGIONS[this.station].name} 방송` : "앱" };
-    if (this.tuning === "pick") return [{ x: 28, y: 36, text: `방송국 ${regions.length}곳`, to: [MAP_X + LOWEST[0], MAP_Y + LOWEST[1]] }, phone];
-    return [{ x: 7.5, y: 1.6, text: "지금 있는 곳", to: [MAP_X + this.me[0], MAP_Y + this.me[1]] }, phone];
+    const name = this.arrived ? `${REGIONS[this.station].name} 방송` : "앱";
+    if (this.tuning === "pick") return [{ x: 28, y: 36, text: `방송국 ${regions.length}곳`, to: [MAP_X + LOWEST[0], MAP_Y + LOWEST[1]] }, { x: 45.5, y: 2, text: name }];
+    // Where the car really is, beside what the phone plays.
+    const [x, y] = this.car;
+    const text = this.driven || this.clock < this.trip ? `지금 ${REGIONS[this.home].name}` : "자동차를 끌어 보세요";
+    return [{ x: Math.max(this.driven ? 5 : 11, x), y: y < 10 ? y + 5 : y - 6, text }, { x: PHONE + 7, y: 3.5, text: name }];
   }
 }
+/** The column where the phone beside the large map begins. */
+const PHONE = 45;
 
 // ---------------------------------------------------------------- 장병e음: the visitor's own pass (pass.ts), issued in six steps, checked offline
 
@@ -264,9 +406,6 @@ export class IdScene implements Scene {
 
 // ---------------------------------------------------------------- answers from the FAQ, or a person
 
-/** How well the best FAQ entry fits each question of the picture, 0..1. Made up for the picture. */
-export const QUESTIONS = { known: { score: 0.86, best: 4 }, close: { score: 0.52, best: 1 }, unknown: { score: 0.18, best: 8 } } as const;
-export type Question = keyof typeof QUESTIONS;
 /** Below the line nothing is answered: the question goes to a person. */
 export const answers = (score: number, line: number) => score >= line;
 
@@ -277,49 +416,106 @@ const OUTSIDE = [8, 17, 25];
 const EXAM_STEP = 0.095;
 const EXAM_ENDS = EXAM.all * EXAM_STEP + 1;
 
-const PAGE_COLS = 3;
+/** Questions of the picture: how well the best FAQ entry fits, 0..1, and whether the FAQ has an answer at all. All of it is made up. */
+export const EXAMPLES = Array.from({ length: 30 }, (_, i) => {
+  const outside = OUTSIDE.indexOf(i);
+  return outside < 0 ? { score: 0.56 + ((i * 11) % 27) * 0.0158, known: true } : { score: [0.14, 0.33, 0.48][outside]!, known: false };
+});
+/** Where the questions stand: as high as their score, side by side where two would touch. */
+const SPOTS = (() => {
+  const taken: { x: number; y: number }[] = [];
+  EXAMPLES.forEach(({ score }, i) => {
+    const y = rowOf(score * 10) - 1;
+    const free = Array.from({ length: 8 }, (_, n) => 1 + ((n * 3 + i * 7) % 8) * 4).find((x) => taken.every((t) => t.x !== x || Math.abs(t.y - y) > 3));
+    taken.push({ x: free ?? 1 + (i % 8) * 4, y });
+  });
+  return taken;
+})();
+/** The row of the line, for 1..9. */
+function rowOf(line: number) {
+  return 38 - Math.round((line / 10) * 36);
+}
+/** The first question falls at once, the last one after this many seconds. Each falls this long. */
+const RAIN = 1.9;
+const FALLS = 0.7;
+
 export type AnswerPart = "line" | "exam";
 export class AnswerScene implements Scene {
   part: AnswerPart = "line";
-  question: Question = "known";
-  /** 1..9, the line in tenths. */
-  line = 6;
+  /** 1..9, the line in tenths. It begins too low, so that there is something to put right. */
+  line = 3;
+  /** A hand has moved the line. */
+  moved = false;
   clock = 0;
 
   restart() {
     this.clock = 0;
   }
-  /** Straight to the end, while the line is being dragged. */
-  finish() {
-    this.clock = 3.4;
+  /** Moves the line. The questions that are still falling land at once. */
+  put(line: number) {
+    this.line = Math.min(9, Math.max(1, Math.round(line * 2) / 2));
+    this.moved = true;
+    this.clock = RAIN + FALLS;
   }
-  get score() {
-    return QUESTIONS[this.question].score;
+  grabs(x: number, y: number) {
+    return this.part === "line" && x < 39 && Math.abs(y - rowOf(this.line) - 0.5) < 4;
   }
-  get answered() {
-    return answers(this.score, this.line / 10);
+  drag(y: number) {
+    this.put(((38.5 - y) / 36) * 10);
+  }
+  /** The questions that have landed, as the line splits them now. */
+  get split() {
+    const landed = EXAMPLES.filter((_, i) => this.clock >= (i / 29) * RAIN + FALLS);
+    const answered = landed.filter(({ score }) => answers(score, this.line / 10));
+    const passed = landed.filter((q) => !answered.includes(q));
+    return { answered, passed, wrong: answered.filter((q) => !q.known).length, needless: passed.filter((q) => q.known).length };
   }
   get over() {
-    return this.clock > 2.2;
+    return this.clock >= RAIN + FALLS;
   }
   /** Questions of the test that have reached their place. */
   get tested() {
     return Math.min(EXAM.all, Math.max(0, Math.floor((this.clock - 0.5) / EXAM_STEP)));
   }
   step(seconds: number) {
-    const end = this.part === "exam" ? EXAM_ENDS : 3.4;
+    const end = this.part === "exam" ? EXAM_ENDS : RAIN + FALLS;
     this.clock = Math.min(end, this.clock + seconds);
     return this.clock < end;
   }
   labels(): Label[] {
     if (this.part === "exam") return [{ x: 11.5, y: 1.2, text: "시험 질문" }, { x: 47, y: 1, text: "FAQ에 근거 있음" }, { x: 53.2, y: 31, text: "답하지 않음" }];
+    const { answered, passed } = this.split;
+    const at = rowOf(this.line);
     return [
-      { x: 13.5, y: 0.6, text: "FAQ" },
-      { x: 35.5, y: 0.6, text: "근거 점수" },
-      { x: 29.5, y: 38 - (this.line / 10) * 36, text: "기준" },
-      { x: 51, y: 0.8, text: "AI 답변" },
-      { x: 52, y: 19.6, text: "사람에게" },
+      { x: 49, y: 1.2, text: `AI가 답변 ${answered.length}개` },
+      { x: 49, y: 21.2, text: `사람에게 ${passed.length}개` },
+      ...(this.moved ? [] : [{ x: 17, y: at + 3.6, text: "기준선을 끌어 보세요" }]),
     ];
+  }
+  /** The questions stand as high as their score. The line splits them, and the two sides on the right fill up. */
+  private drawLine(f: Frame) {
+    const { answered, passed } = this.split;
+    const at = rowOf(this.line);
+    EXAMPLES.forEach(({ score, known }, i) => {
+      const { x, y } = SPOTS[i]!;
+      const t = Math.min(1, Math.max(0, (this.clock - (i / 29) * RAIN) / FALLS));
+      const row = Math.round(-4 + (y + 4) * t * t);
+      const up = t === 1 && answers(score, this.line / 10);
+      f.rect(x, row, 3, 3, up ? (known ? ON : ALERT) : PAPER);
+      // A question without an answer in the FAQ is a ring.
+      if (!known) f.set(x + 1, row + 1, OFF);
+    });
+    f.rect(0, at - 1, 36, 3, OFF);
+    f.rect(0, at, 36, 1, PAPER);
+    // The handle.
+    f.rect(33, at - 3, 5, 7, OFF);
+    f.art(34, at - 2, [".#.", "###", "###", "###", ".#."], PAPER);
+    const pile = (list: typeof answered, top: number, face: (q: (typeof answered)[number]) => Face) => {
+      f.box(39, top, 21, 17, list.length ? PAPER : OFF);
+      list.forEach((q, n) => f.rect(41 + (n % 6) * 3, top + 2 + Math.floor(n / 6) * 3, 2, 2, face(q)));
+    };
+    pile([...answered].sort((a, b) => b.score - a.score), 3, (q) => (q.known ? ON : ALERT));
+    pile([...passed].sort((a, b) => a.score - b.score), 23, () => PAPER);
   }
   /** Thirty questions go through the line. Those with their source go up, the others to a person. */
   private drawExam(f: Frame) {
@@ -346,39 +542,8 @@ export class AnswerScene implements Scene {
     if (this.tested === EXAM.all) f.text(3, 12, String(EXAM.all), PAPER, 2);
   }
   draw(f: Frame) {
-    if (this.part === "exam") return this.drawExam(f);
-    const { best } = QUESTIONS[this.question];
-    // The FAQ on the left, read page by page.
-    const reading = Math.floor(this.clock / 0.12);
-    for (let i = 0; i < 9; i += 1) {
-      const [x, y] = [1 + (i % PAGE_COLS) * 9, 2 + Math.floor(i / PAGE_COLS) * 13];
-      const found = reading >= 9 && i === best;
-      const face = found ? ON : PAPER;
-      f.box(x, y, 8, 11, face);
-      if (found) f.rect(x + 1, y + 1, 6, 9, this.score > 0.3 ? ON : OFF);
-      const ink: Face = found && this.score > 0.3 ? OFF : face;
-      if (i <= reading) for (let row = 0; row < 3; row += 1) f.rect(x + 2, y + 3 + row * 2, row === 2 ? 2 : 4, 1, ink);
-    }
-    // How well the best page fits, against the line.
-    const rise = Math.min(1, Math.max(0, (this.clock - 1.1) / 0.8));
-    const height = Math.round(this.score * rise * 36);
-    const pass = this.answered;
-    f.rect(33, 38 - height, 5, height, !this.over ? PAPER : pass ? ON : ALERT);
-    const at = 38 - Math.round((this.line / 10) * 36);
-    for (let x = 31; x < 40; x += 1) if (x < 33 || x > 37 || height < 38 - at) f.set(x, at, PAPER);
-    // Where the question goes: an answer above, a person below.
-    const up = this.over && pass ? ON : PAPER;
-    const down = this.over && !pass ? ON : PAPER;
-    f.box(43, 3, 16, 13, up);
-    f.rect(46, 16, 2, 1, up);
-    f.set(46, 17, up);
-    if (this.over && pass) f.art(46, 6, CHECK, ON);
-    else for (const y of [7, 10]) f.rect(46, y, y === 7 ? 10 : 6, 1, up);
-    f.rect(49, 22, 5, 5, down);
-    f.rect(48, 23, 7, 3, down);
-    f.rect(46, 29, 11, 8, down);
-    f.rect(45, 31, 13, 6, down);
-    if (this.over) for (const x of [40, 42]) f.set(x, pass ? 9 : 31, ON);
+    if (this.part === "exam") this.drawExam(f);
+    else this.drawLine(f);
   }
 }
 
@@ -399,32 +564,93 @@ export type Chapter = (typeof CHAPTERS)[number];
 /** The notice picture in discs of 3 MB, before and after. */
 export const PICTURE = Math.round(653 / 3);
 
+/** Where a picture of the data waits, and the part of the board that takes it: the app. */
+const waits = (i: number) => ({ x: 5, y: 5 + i * 10 });
+const APP = { from: 17, to: 40 };
+/** Seconds that a picture flies when nobody carries it. */
+const FLIGHT = 0.7;
+const JOINED = 2.2;
+
 export class AppScene implements Scene {
   chapter: Chapter = "screens";
-  /** One kind of data, or all four. */
-  source: number | null = null;
-  clock = 0;
-  private splash = Object.assign(new SplashScene(), { fixed: true });
+  readonly revive = new ReviveScene();
+  /** For each kind of data: seconds since it was connected, or null. */
+  private since: (number | null)[] = DATA.map(() => null);
+  /** The picture that a hand carries, or that flies by itself. */
+  private held: { i: number; x: number; y: number } | null = null;
+  private flight: { i: number; t: number } | null = null;
+  /** A hand has carried one. */
+  carried = false;
+  private clock = 0;
 
+  /** From the beginning. The first kind of data connects by itself, the others wait for the visitor. */
   restart() {
-    this.clock = 0;
-    this.splash.restart();
+    [this.clock, this.held] = [0, null];
+    this.revive.restart();
+    if (this.chapter !== "screens") return;
+    this.since = DATA.map(() => null);
+    this.flight = { i: 0, t: -0.5 };
+  }
+  /** Connects these and only these. */
+  connect(list: number[]) {
+    [this.held, this.flight] = [null, null];
+    this.since = DATA.map((_, i) => (list.includes(i) ? 0 : null));
+  }
+  get joined() {
+    return DATA.flatMap((_, i) => (this.since[i] === null ? [] : [i]));
+  }
+  /** Which picture is at this place of the board and still waits. */
+  private waiting(x: number, y: number) {
+    return DATA.findIndex((_, i) => this.since[i] === null && Math.abs(x - waits(i).x) < 6 && Math.abs(y - waits(i).y) < 5);
+  }
+  grabs(x: number, y: number) {
+    if (this.chapter === "update") return this.revive.grabs(x, y);
+    return this.chapter === "screens" && (this.held !== null || this.waiting(x, y) >= 0);
+  }
+  drag(x: number, y: number, first: boolean) {
+    if (this.chapter === "update") return this.revive.drag(x);
+    if (first) {
+      const i = this.waiting(x, y);
+      if (this.flight) this.land(this.flight.i);
+      this.held = i < 0 ? null : { i, x, y };
+      this.carried = true;
+    } else if (this.held) Object.assign(this.held, { x, y });
+  }
+  /** Over the app it connects. A mere press sends it there, and anywhere else it goes back. */
+  release() {
+    if (!this.held) return;
+    const { i, x, y } = this.held;
+    this.held = null;
+    if (x > APP.from && x < APP.to) this.land(i);
+    else if (Math.hypot(x - waits(i).x, y - waits(i).y) < 6) this.flight = { i, t: 0 };
+  }
+  onJoin = () => {};
+  private land(i: number) {
+    this.since[i] = 0;
+    this.flight = null;
+    this.onJoin();
   }
   step(seconds: number) {
+    if (this.chapter === "update") return this.revive.step(seconds);
     this.clock = Math.min(3.6, this.clock + seconds);
-    if (this.chapter === "update") return this.splash.step(seconds);
-    return this.clock < 3.6;
+    if (this.chapter !== "screens") return this.clock < 3.6;
+    if (this.flight && (this.flight.t += seconds) >= FLIGHT) this.land(this.flight.i);
+    this.since = this.since.map((t) => (t === null ? null : Math.min(JOINED, t + seconds)));
+    return this.flight !== null || this.since.some((t) => t !== null && t < JOINED);
   }
-  /** Screens that are lit. They come one by one, after the data. */
+  /** Screens that are lit. They come one by one, after the first data. */
   get screens() {
-    return Math.min(SCREENS, Math.max(0, Math.floor((this.clock - 1.3) / 0.3)));
+    return Math.min(SCREENS, Math.max(0, Math.floor((Math.max(0, ...this.since.map((t) => t ?? 0)) - 0.5) / 0.25)));
   }
   labels(): Label[] {
     switch (this.chapter) {
       case "update":
-        return this.splash.labels();
-      case "screens":
-        return [{ x: 15.4, y: 1.6, text: this.source === null ? `데이터 ${DATA.length}종` : DATA[this.source]! }, { x: 28.5, y: 0.5, text: "MyD 앱" }, { x: 49.5, y: 39.2, text: `만든 화면 ${SCREENS}개` }];
+        return this.revive.labels();
+      case "screens": {
+        const { joined } = this;
+        const hint = this.carried || joined.length === DATA.length || this.flight ? `데이터 ${joined.length}종 연결` : "앱으로 끌어 보세요";
+        return [{ x: 28.5, y: 0.5, text: "MyD 앱" }, { x: 28.5, y: 39.2, text: hint }, { x: 49.5, y: 39.2, text: `만든 화면 ${SCREENS}개` }].filter((_, i) => i < 2 || this.carried || joined.length === DATA.length);
+      }
       case "image":
         return [{ x: 40.5, y: 4, text: "원본 약 653MB" }, ...(this.clock > 2.4 ? [{ x: 11.5, y: 23, text: "약 3MB" }] : [])];
       case "mix":
@@ -432,21 +658,22 @@ export class AppScene implements Scene {
     }
   }
   private drawScreens(f: Frame) {
-    ICONS.forEach((icon, i) => {
-      const on = this.source === null || this.source === i;
-      const y = 1 + i * 10;
-      f.art(1, y, icon, on ? ON : PAPER);
-      if (!on) return;
-      // It runs to the app, and the way stays.
-      const reach = Math.min(1, Math.max(0, (this.clock - (this.source === null ? i * 0.15 : 0)) / 0.8));
-      for (let c = 0; c < 10; c += 1) if (c / 10 < reach && (c % 2 === 0 || this.clock < 1.3)) f.set(10 + c, Math.round(y + 4 + ((19.5 - y - 4) * c) / 12), ON);
-    });
-    f.box(21, 2, 15, 36, PAPER);
+    const over = this.held && this.held.x > APP.from && this.held.x < APP.to;
+    f.box(21, 2, 15, 36, over ? ON : PAPER);
     f.rect(26, 4, 5, 1, PAPER);
-    ICONS.forEach((_, i) => {
-      const on = (this.source === null || this.source === i) && this.clock > 0.8 + (this.source === null ? i * 0.12 : 0);
-      f.rect(23, 7 + i * 7, 11, 5, on ? ON : OFF);
-      if (!on) f.box(23, 7 + i * 7, 11, 5, PAPER);
+    ICONS.forEach((icon, i) => {
+      const t = this.since[i] ?? null;
+      const y = 1 + i * 10;
+      if (t !== null) {
+        f.art(1, y, icon, ON);
+        // It runs to the app, and the way stays.
+        for (let c = 0; c < 10; c += 1) if (c / 10 < t / 0.5 && (c % 2 === 0 || t < 0.9)) f.set(10 + c, Math.round(y + 4 + ((19.5 - y - 4) * c) / 12), ON);
+        f.rect(23, 7 + i * 7, 11, 5, ON);
+        return;
+      }
+      f.box(23, 7 + i * 7, 11, 5, PAPER);
+      if (this.held?.i !== i && this.flight?.i !== i) f.art(1, y, icon, PAPER);
+      else for (const [c, r] of [[1, y], [8, y], [1, y + 7], [8, y + 7]] as const) f.set(c, r, PAPER);
     });
     for (let i = 0; i < SCREENS; i += 1) {
       const [x, y] = [40 + (i % 2) * 10, 1 + Math.floor(i / 2) * 13];
@@ -461,9 +688,17 @@ export class AppScene implements Scene {
       if (i === 4) f.art(x + 2, y + 3, ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"], ON);
       if (i === 5) for (const [c, r] of [[2, 2], [5, 2], [2, 6], [5, 6]] as const) f.rect(x + c, y + r, 2, 3, ON);
     }
+    // The picture on its way, over everything else.
+    const { flight } = this;
+    const way = flight ? Math.max(0, flight.t / FLIGHT) : 0;
+    const at = this.held ?? (flight && { i: flight.i, x: waits(flight.i).x + (28 - waits(flight.i).x) * way * way, y: waits(flight.i).y + (9.5 + flight.i * 7 - waits(flight.i).y) * way * way });
+    if (!at) return;
+    const [x, y] = [Math.round(at.x) - 4, Math.round(at.y) - 4];
+    f.rect(x - 1, y - 1, 10, 10, OFF);
+    f.art(x, y, ICONS[at.i]!, ON);
   }
   draw(f: Frame) {
-    if (this.chapter === "update") return this.splash.draw(f);
+    if (this.chapter === "update") return this.revive.draw(f);
     if (this.chapter === "screens") return this.drawScreens(f);
     if (this.chapter === "image") {
       // Grows to its full size, then only the size of the screen is kept. An outline still tells how large it was.

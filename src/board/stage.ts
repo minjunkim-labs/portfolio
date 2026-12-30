@@ -1,9 +1,11 @@
 // Ties the board to the page: where it sits, which scene it shows, and when it needs a new picture.
 // Scrolling drives the board directly, so a visitor can stop, reverse or skip every move.
-import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
-import { Renderer, type Layout, type Pose } from "./renderer.ts";
+import { drawEnding, endingLabel, endingView, heart, inField } from "./ending.ts";
+import { COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
+import { blank, stroke, type Bits } from "./pad.ts";
+import { MOST, Renderer, type Layout, type Pose } from "./renderer.ts";
 import type { Scene } from "./scenes.ts";
-import { drawYears, heroScenes, heroView, LETTER_COLS, LETTER_ENDS, letters as letterScenes, mailCentre, RIGHT, yearsView } from "./story.ts";
+import { drawYears, heroScenes, heroView, yearsView } from "./story.ts";
 import { flights, places } from "./swarm.ts";
 import { wireTouch, type Grip } from "./touch.ts";
 import { Waves } from "./waves.ts";
@@ -21,10 +23,6 @@ const TAKES = 0.44;
 const EARLY = 0.15;
 /** A press on a case that is not on the board brings it up. It stays until the scroll has come to it, or gone this far, in window heights. */
 const HOLD = 0.25;
-/** The rings of the last screen end this many discs from the letter, before they reach the words. */
-const RING = 22;
-/** The small letter beside the words stands nearer to them. */
-const RING_ASIDE = 9;
 /** When each picture of the first screen comes, in milliseconds. It ends on the name, within five seconds. */
 const SHOW = [[0, 0], [1000, 1], [1850, 2], [2700, 3], [3550, 4], [4400, 0]] as const;
 const SHOW_END = 4950;
@@ -35,8 +33,6 @@ const UNDER = 0.3;
 /** Between these two points on the way of the board to its place the name is in the air. */
 const OFF_AT = 0.04;
 const LANDS_AT = 0.94;
-/** How fast the wave runs over the last board after the letter was opened, in discs per second. */
-const WAVE = 70;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => v * v * (3 - 2 * v);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -52,8 +48,10 @@ export type StageParts = {
   blocks: HTMLElement[];
   /** The pinned section where scrolling moves through the months. */
   years: HTMLElement;
-  /** The last section. The board fills it, and #mail inside it takes the drawing. */
+  /** The last section. The board fills it, and the visitor can write on it. */
   mail: HTMLElement;
+  /** The words on the last section. */
+  mailText: HTMLElement[];
   scenes: Scene[];
   /** The months where the texts of the years change, the first one 0. */
   stops: number[];
@@ -66,8 +64,8 @@ export type StageParts = {
   grip(index: number): Grip | undefined;
   /** The month the visitor has scrolled to, 0.. */
   onMonth(month: number): void;
-  /** The visitor turned a disc of the last board. */
-  onPaint(): void;
+  /** The visitor wrote on the last board and let go. */
+  onWrite(name: Bits): void;
 };
 
 /** When, 0..1 across a scene change, each disc turns. Every change sweeps in its own direction. */
@@ -94,23 +92,27 @@ export function mountStage(parts: StageParts) {
       return f;
     });
   const heroes = { wide: drawn(GRID), tall: drawn(TALL) };
-  /** The letter on the wide board and on the tall one, each with a smaller one for a board that is wider than the window. */
-  const letters = { wide: new Frame(GRID.cols, GRID.rows), aside: new Frame(GRID.cols, GRID.rows), tall: new Frame(TALL.cols, TALL.rows), small: new Frame(TALL.cols, TALL.rows) };
-  const drawLetters = (open: boolean) => {
-    for (const size of ["wide", "aside", "tall", "small"] as const) letterScenes[size](letters[size].clear(), open);
-  };
-  drawLetters(false);
-  let letterSize: keyof typeof letters = "wide";
   const frames = scenes.map(() => new Frame());
   const yearsFrame = new Frame();
   // One more than the scenes: the years come after the last one.
   const order = sweeps(blocks.length + 1);
 
-  const paint = new Uint8Array(COUNT);
   const poke = new Float64Array(COUNT);
-  const from = new Uint8Array(COUNT);
-  const to = new Uint8Array(COUNT);
-  const turn = new Float32Array(COUNT).fill(1);
+  const from = new Uint8Array(MOST);
+  const to = new Uint8Array(MOST);
+  const turn = new Float32Array(MOST).fill(1);
+  /** The last board: how large its discs are, where the names lie, and its picture. */
+  let ending = endingView(1200, 800, 800, false, MOST);
+  let closingFrame = new Frame(ending.layout.cols, ending.layout.rows);
+  /** The name of the visitor. */
+  let guest: Bits | null = null;
+  /** It was drawn by hand here, so another stroke adds to it. */
+  let byHand = false;
+  /** A finger has pressed the field once. Before that it scrolls the page. */
+  let armed = false;
+  let zone = "";
+  let writing = false;
+  const finger = matchMedia("(pointer: coarse)").matches;
   const { state } = renderer;
 
   const sharp = Math.min(devicePixelRatio || 1, 2);
@@ -137,8 +139,6 @@ export function mountStage(parts: StageParts) {
   let active = -1;
   /** How clearly the words on the board show, 0..1. Only a finished picture has them. */
   let words = 0;
-  /** The disc the keyboard is on while it draws, or -1. */
-  let cursor = -1;
   let moving = false;
   let queued = 0;
   let last = 0;
@@ -149,8 +149,6 @@ export function mountStage(parts: StageParts) {
   /** The show of the first screen: when it began, and whether a scroll ended it. */
   let began = 0;
   let ended = false;
-  /** When the letter was opened, for the wave that runs over the board. */
-  let opened = -Infinity;
   let month = -1;
   /** How far the first screen scrolls before it is pinned, when it is taller than the window. */
   let over = 0;
@@ -167,23 +165,18 @@ export function mountStage(parts: StageParts) {
   const measure = () => {
     [width, height] = [canvas.clientWidth, canvas.clientHeight];
     const layout = getComputedStyle(parts.face.querySelector(".tall")!).display === "none" ? GRID : TALL;
-    // The two layouts number their discs differently, so a drawing does not survive the change.
-    if (layout !== heroLayout) paint.fill(0);
     heroLayout = layout;
-    waves.size(layout.cols, layout.rows);
     over = Math.max(0, -Number.parseFloat(getComputedStyle(parts.face.parentElement!).top) || 0);
     jumpTop = Number.parseFloat(getComputedStyle(blocks[1]!).scrollMarginTop) || 0;
-    sizeLetter(mail.getBoundingClientRect().height);
+    // Words below the names, as in index.astro.
+    const stacked = getComputedStyle(mail.parentElement!.querySelector(".contact")!).gridTemplateColumns.split(" ").length === 1;
+    ending = endingView(width, mail.getBoundingClientRect().height, height, stacked, MOST);
+    redrawEnding();
     renderer.resize(width, height, ratio);
   };
-  /** How large a disc of the last board is, and which letter fits on it. */
-  function sizeLetter(high: number) {
-    const cover = Math.max(width / heroLayout.cols, high / heroLayout.rows) * 1.02;
-    // The words begin at 46% of the window (index.astro). Where they make the section higher than the window, the letter comes down with it.
-    const ends = high / 2 + (LETTER_ENDS - TALL.rows / 2) * cover;
-    if (heroLayout === GRID) letterSize = RIGHT * cover > width / 2 ? "aside" : "wide";
-    else letterSize = cover * LETTER_COLS > width * 0.92 || ends > height * 0.45 ? "small" : "tall";
-    return cover;
+  function redrawEnding() {
+    closingFrame = new Frame(ending.layout.cols, ending.layout.rows);
+    drawEnding(closingFrame, ending.place, guest);
   }
 
   const wake = () => {
@@ -273,19 +266,18 @@ export function mountStage(parts: StageParts) {
       };
     }
     if (mailBox.top > height || mailBox.bottom < 0) return null;
-    const cover = sizeLetter(mailBox.height);
     return {
       ...flat,
       zone: "mail" as const,
       rim: 0,
-      from: heroLayout,
-      to: heroLayout,
+      from: ending.layout,
+      to: ending.layout,
       t: clamp((height - mailBox.top) / Math.min(height, mailBox.height)),
       x: width / 2,
-      y: mailBox.top + mailBox.height / 2,
-      cell: cover,
-      tiltX: light.y * 0.03,
-      tiltY: light.x * 0.04,
+      y: mailBox.top + (ending.layout.rows * ending.cell) / 2,
+      cell: ending.cell,
+      tiltX: light.y * 0.02,
+      tiltY: light.x * 0.025,
     };
   }
 
@@ -375,20 +367,29 @@ export function mountStage(parts: StageParts) {
     // The name lands as the first picture, so there is nothing to turn over between the two.
     const before = frames[Math.max(0, index - 2)]!;
     const after = index < 1 ? before : (frames[index - 1] ?? yearsFrame);
-    // The last screen: a ring runs out from the letter as the section comes up, and once more when the letter is opened.
+    // The last screen: a ring runs out between the two names as the section comes up, and leaves them behind.
     const mailing = at.zone === "mail";
-    const page = letters[letterSize];
-    const centre = mailCentre[letterSize];
-    const reach = at.t * 62;
-    const ring = letterSize === "aside" ? RING_ASIDE : RING;
-    const waved = ((now - opened) / 1000) * WAVE;
-    if (mailing && waved < 90) busy = true;
-    const closing = (i: number): Face => {
-      const d = Math.hypot((i % page.cols) - centre.x, Math.floor(i / page.cols) - centre.y);
-      if (d < ring && Math.abs(d - waved) < 2.5) return ON;
+    const { layout: closing, place: names } = ending;
+    const middle = heart(names);
+    const reach = at.t * 46 - 8;
+    const lastFace = (i: number): Face => {
+      const [x, y] = [i % closing.cols, Math.floor(i / closing.cols)];
+      const d = Math.hypot(x - middle.x, y - middle.y);
       if (d > reach) return OFF;
-      return d < ring && d > reach - 2.5 ? PAPER : (page.data[i] as Face);
+      return d > reach - 2 && d < 26 && x >= names.x && y < names.y + 32 ? PAPER : (closingFrame.data[i] as Face);
     };
+    const cells = mailing ? closing.cols * closing.rows : COUNT;
+    if (at.zone !== zone) {
+      // The last board counts its discs in another way. Nothing of the one before is on it.
+      if (mailing || zone === "mail") {
+        to.fill(OFF);
+        from.fill(OFF);
+        turn.fill(1);
+      }
+      zone = at.zone;
+    }
+    if (mailing) waves.size(closing.cols, closing.rows);
+    else waves.size(heroLayout.cols, heroLayout.rows);
     // The first screen. Once the board leaves, the discs of the name fly up and land as a phone.
     const first = at.zone === "hero";
     if (first && !began) began = now;
@@ -419,18 +420,17 @@ export function mountStage(parts: StageParts) {
     }
     waves.step(dt);
     if (!waves.still) busy = true;
-    const under = !waves.still && first ? beneath(at) : null;
+    const under = !waves.still && (first || mailing) ? beneath(at, mailing ? parts.mailText : parts.heroText) : null;
+    const { cols: across } = mailing ? closing : heroLayout;
     // The months are already in the window while the board still shows the last case.
     const still = (at.zone === "stage" && part === 1 && index === active + 1) || (inYears && at.t === 0);
     const sweep = order[index]!;
     const hurry = still && active >= 0 && scenes[active]!.quick ? 2.2 : 1;
-    for (let i = 0; i < COUNT; i += 1) {
-      let face = mailing ? closing(i) : ((first ? opening(i) : (part > sweep[i]! ? after : before).data[i]) as Face);
+    for (let i = 0; i < cells; i += 1) {
+      let face = mailing ? lastFace(i) : ((first ? opening(i) : (part > sweep[i]! ? after : before).data[i]) as Face);
       // A disc that flies off, or lands, is not turned over.
       if (first && flown > 0) [from[i], to[i], turn[i]] = [face, face, 1];
-      if (mailing && paint[i]) face = PAPER;
-      if (mailing && i === cursor) face = ALERT;
-      if (poke[i]! > now) {
+      if (!mailing && poke[i]! > now) {
         face = face === OFF ? ON : OFF;
         busy = true;
       }
@@ -451,7 +451,7 @@ export function mountStage(parts: StageParts) {
       if (under) {
         // A wave lifts the discs and leans them over. On its top they show their other side.
         const wave = waves.height[i]!;
-        const share = i % heroLayout.cols === heroLayout.cols - 1 || under(i % heroLayout.cols, Math.floor(i / heroLayout.cols)) ? UNDER : 1;
+        const share = (first && i % across === across - 1) || under(i % across, Math.floor(i / across)) ? UNDER : 1;
         state[i * 4 + 3]! += Math.max(0, wave) * 1.6 * share;
         if (turn[i]! >= 1) {
           state[i * 4] = Math.min(1, Math.abs(wave) * 1.5) * share;
@@ -460,19 +460,20 @@ export function mountStage(parts: StageParts) {
         }
       }
     }
-    const labels = still && active >= 0 ? scenes[active]!.labels?.() : undefined;
+    const hint = mailing && at.t > 0.9 && !guest;
+    const labels = hint ? [endingLabel(names, finger && !armed ? "눌러서 이름 쓰기" : "여기에 이름을 써 보세요")] : still && active >= 0 ? scenes[active]!.labels?.() : undefined;
     words = labels ? Math.min(1, words + dt * 4) : 0;
     if (labels && words < 1) busy = true;
-    const lit = labels && scenes[active]!.lit?.();
+    const lit = labels && !hint && scenes[active]!.lit?.();
     renderer!.draw({ ...at, swarm: flown > 0 && flown < 1 ? swarm!.at(flown) : undefined, lit: lit ? { ...lit, alpha: words } : undefined, words: { labels: labels ?? [], alpha: words } }, width, height);
     if (busy || moving) wake();
     else last = 0;
   }
 
   /** Tells the discs of the first screen that have words on them. */
-  function beneath(at: { x: number; y: number; cell: number }) {
-    const boxes = parts.heroText.flatMap((text) => [...text.children]).map((e) => e.getBoundingClientRect());
-    const { cols, rows } = heroLayout;
+  function beneath(at: { x: number; y: number; cell: number; from: Layout }, words: HTMLElement[]) {
+    const boxes = words.flatMap((text) => [...text.children]).map((e) => e.getBoundingClientRect());
+    const { cols, rows } = at.from;
     return (c: number, r: number) => {
       const [x, y] = [at.x + (c + 0.5 - cols / 2) * at.cell, at.y + (r + 0.5 - rows / 2) * at.cell];
       return boxes.some((b) => x > b.left - at.cell && x < b.right + at.cell && y > b.top - at.cell && y < b.bottom + at.cell);
@@ -497,7 +498,7 @@ export function mountStage(parts: StageParts) {
   addEventListener("pointermove", (e) => {
     light.tx = (e.clientX / width) * 2 - 1;
     light.ty = (e.clientY / height) * 2 - 1;
-    if (pose?.zone === "hero") {
+    if (pose?.zone === "hero" || (pose?.zone === "mail" && !writing)) {
       const p = pointAt(e.clientX, e.clientY);
       // The faster the hand, the higher the wave.
       if (p) waves.push(p.x, p.y, Math.min(0.3, Math.hypot(e.movementX, e.movementY) / pose.cell * 0.12), 1.5);
@@ -538,48 +539,27 @@ export function mountStage(parts: StageParts) {
   // The words fade out but stay reachable. Moving the focus to them brings the first screen back.
   for (const text of parts.heroText) text.addEventListener("focusin", () => !stopped && scrollY > over + height * 0.1 && scrollTo(0, over));
 
-  // Drawing on the last board. A mouse draws at once. A finger draws only after the visitor asks, so it still scrolls the page.
-  let drawing = false;
-  let brush: 0 | 1 | null = null;
-  const dab = (e: PointerEvent) => {
-    const c = cellAt(e.clientX, e.clientY);
-    if (!c || brush === null) return;
-    paint[c.y * c.grid.cols + c.x] = brush;
-    parts.onPaint();
-    wake();
+  // Writing on the last board. A press anywhere else makes a wave, as on the first screen.
+  let trail: readonly [number, number] | null = null;
+  const grip: Grip = {
+    grabs: (x, y, touch) => (armed || !touch) && inField(ending.place, { x, y }),
+    drag(x, y, first) {
+      if (first && !byHand) guest = blank();
+      [byHand, writing] = [true, true];
+      const at = [x - ending.place.x, y - ending.place.y] as const;
+      stroke((guest ??= blank()), first || !trail ? at : trail, at);
+      trail = at;
+      redrawEnding();
+      wake();
+    },
+    release() {
+      [trail, writing] = [null, false];
+      if (guest) parts.onWrite(guest);
+    },
   };
-  mail.addEventListener("pointerdown", (e) => {
-    const c = cellAt(e.clientX, e.clientY);
-    if (!c || (e.pointerType === "touch" && !drawing)) return;
-    brush = paint[c.y * c.grid.cols + c.x] ? 0 : 1;
-    mail.setPointerCapture(e.pointerId);
-    dab(e);
-  });
-  mail.addEventListener("pointermove", dab);
-  for (const type of ["pointerup", "pointercancel"] as const) mail.addEventListener(type, () => (brush = null));
-
-  mail.addEventListener("keydown", (e) => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const { cols, rows } = heroLayout;
-    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
-    if (step === undefined && e.key !== " ") return;
-    e.preventDefault();
-    if (cursor < 0) cursor = middle();
-    else if (step === undefined) {
-      paint[cursor] = paint[cursor] ? 0 : 1;
-      parts.onPaint();
-    }
-    else if (Math.abs(step) === 1 ? Math.floor((cursor + step) / cols) === Math.floor(cursor / cols) : cursor + step >= 0 && cursor + step < cols * rows) cursor += step;
-    wake();
-  });
-  const middle = () => mailCentre[letterSize].y * heroLayout.cols + mailCentre[letterSize].x;
-  mail.addEventListener("focus", () => {
-    if (!mail.matches(":focus-visible")) return;
-    cursor = middle();
-    wake();
-  });
-  mail.addEventListener("blur", () => {
-    cursor = -1;
+  wireTouch(mail, (x, y) => (pose?.zone === "mail" ? pointAt(x, y) : null), () => grip, (x, y) => {
+    if (inField(ending.place, { x, y })) armed = true;
+    waves.push(x + 0.5, y + 0.5, 0.9, 2);
     wake();
   });
 
@@ -627,35 +607,19 @@ export function mountStage(parts: StageParts) {
       renderer!.clear();
       for (const text of parts.heroText) text.removeAttribute("style");
     },
-    openMail() {
-      drawLetters(true);
-      opened = performance.now();
+    /** The visitor asked for the address: a wave runs out from between the two names. */
+    cheer() {
+      const { x, y } = heart(ending.place);
+      if (pose?.zone === "mail") waves.push(x, y, 1.2, 3);
       wake();
     },
-    touchDraws(on: boolean) {
-      drawing = on;
-    },
-    erase() {
-      paint.fill(0);
+    /** The name of the visitor, or null: none. */
+    welcome(name: Bits | null) {
+      // What was just written here comes back this way as well. The next stroke still belongs to it.
+      if (name && guest?.every((on, i) => on === name[i])) return;
+      [guest, byHand] = [name && name.slice(), false];
+      redrawEnding();
       wake();
-    },
-    /** The last board as braille, two by four discs a letter, so it can be pasted into a mail. */
-    picture() {
-      const { cols, rows, data } = letters[letterSize];
-      const lines: string[] = [];
-      for (let y = 0; y < rows; y += 4) {
-        let line = "";
-        for (let x = 0; x < cols; x += 2) {
-          let code = 0;
-          [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [0, 3], [1, 3]].forEach(([dx, dy], b) => {
-            const i = (y + dy!) * cols + x + dx!;
-            if (paint[i] || data[i] !== OFF) code |= 1 << b;
-          });
-          line += String.fromCharCode(0x2800 + code);
-        }
-        lines.push(line);
-      }
-      return lines.join("\n");
     },
   };
 }

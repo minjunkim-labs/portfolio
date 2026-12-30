@@ -76,19 +76,20 @@ const upToWords = (page: Page) =>
 /** The controls of the four cases on the home page, with the big board and with the still pictures. */
 async function tryMainScenes(page: Page) {
   const radio = await scene(page, "tbn-app");
-  await expect(radio.output).toContainText("경인 방송이 나옵니다", { timeout: 10_000 });
-  await radio.root.getByRole("radio", { name: "제주" }).check();
-  await expect(radio.output).toContainText("제주 방송이 나옵니다");
-  // Only the controls of the chosen part are there.
-  await expect(radio.root.getByRole("radio", { name: /시도 경계/ })).toHaveCount(0);
-  await radio.root.getByRole("radio", { name: "내 위치로 찾기" }).check();
+  // The car has driven over the first border, and the old rule plays the station of the neighbours.
+  await expect(radio.output).toContainText("천안은 충남인데, 충북 방송이 나옵니다", { timeout: 10_000 });
   await expect(radio.root.getByRole("radio", { name: "제주" })).toHaveCount(0);
-  await expect(radio.output).toContainText("충북 방송이 나옵니다");
   await radio.root.getByRole("radio", { name: /시도 경계/ }).check();
   await expect(radio.output).not.toContainText("충북 방송이 나옵니다");
   await expect(radio.output).toContainText("맞게 골랐습니다");
   await radio.root.getByRole("radio", { name: "강릉" }).check();
-  await expect(radio.output).toContainText("강원");
+  await expect(radio.output).toContainText("강릉에서 앱을 켜면 강원 방송");
+  // Only the controls of the chosen part are there.
+  await radio.root.getByRole("radio", { name: "지역 골라 듣기" }).check();
+  await expect(radio.root.getByRole("radio", { name: /시도 경계/ })).toHaveCount(0);
+  await expect(radio.output).toContainText("경인 방송이 나옵니다", { timeout: 10_000 });
+  await radio.root.getByRole("radio", { name: "제주" }).check();
+  await expect(radio.output).toContainText("제주 방송이 나옵니다");
 
   const qr = await scene(page, "qr-session");
   // The tests serve plain files. No phone can be connected here, so the scene goes on by itself on this screen.
@@ -115,12 +116,11 @@ async function tryMainScenes(page: Page) {
   await expect(qr.output).toContainText("확인에 실패했습니다", { timeout: 10_000 });
 
   const answer = await scene(page, "cs-answer");
-  await answer.root.getByRole("radio", { name: "FAQ에 있는 내용", exact: true }).check();
-  await expect(answer.output).toContainText("찾은 FAQ로 답합니다");
-  await answer.root.getByRole("radio", { name: "FAQ에 없는 내용" }).check();
-  await expect(answer.output).toContainText("운영자에게 넘깁니다");
-  await answer.root.getByRole("slider").fill("1");
-  await expect(answer.output).toContainText("기준이 너무 낮습니다");
+  await expect(answer.output).toContainText("FAQ에 답이 없는 질문 2개에도 AI가 답합니다", { timeout: 10_000 });
+  await answer.root.getByRole("slider").fill("9");
+  await expect(answer.output).toContainText("까지 사람에게 넘깁니다. 기준이 너무 높습니다");
+  await answer.root.getByRole("slider").fill("5");
+  await expect(answer.output).toContainText("질문 27개에는 답하고, 답이 없는 3개는 사람에게 넘깁니다");
   await answer.root.getByRole("radio", { name: /시험 질문 30개/ }).check();
   await expect(answer.output).toContainText("시험 질문 30개에서 모두 기대한 검색 결과가 나왔고, FAQ에 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 
@@ -128,7 +128,11 @@ async function tryMainScenes(page: Page) {
   await expect(myd.output).toContainText("핵심 화면 6개", { timeout: 10_000 });
   await myd.root.getByRole("radio", { name: "건강검진" }).check();
   await expect(myd.output).toContainText("건강검진 데이터를 앱에 연결했습니다", { timeout: 10_000 });
-  for (const [name, text] of [["8시간 긴급 배포", "8시간"], ["공지 이미지 한 장", "653MB"], ["세 기술이 섞인 앱", "Swift"], ["만든 화면과 데이터", "핵심 화면 6개"]] as const) {
+  await myd.root.getByRole("radio", { name: "8시간 긴급 배포" }).check();
+  await expect(myd.output).toContainText("앱이 시작 화면에 멈춘 모습입니다", { timeout: 10_000 });
+  await myd.root.getByRole("slider").fill("8");
+  await expect(myd.output).toContainText("앱이 열렸습니다", { timeout: 10_000 });
+  for (const [name, text] of [["공지 이미지 한 장", "653MB"], ["세 기술이 섞인 앱", "Swift"], ["만든 화면과 데이터", "핵심 화면 6개"]] as const) {
     await myd.root.getByRole("radio", { name }).check();
     await expect(myd.output).toContainText(text, { timeout: 10_000 });
   }
@@ -223,6 +227,36 @@ test("보드에 손으로 이름을 쓰면 그 획이 보드에 남고, 확인�
   await expect(output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
 });
 
+test("자동차와 기준선을 끌면 결과 글이 바로 따라오고, 그동안 페이지는 움직이지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const drag = async (from: [number, number], to: [number, number]) => {
+    const slot = (await page.locator("#slot").boundingBox())!;
+    const at = ([x, y]: [number, number]) => [slot.x + (slot.width * (x + 0.7)) / 61.4, slot.y + (slot.height * (y + 0.7)) / 41.4] as const;
+    await page.mouse.move(...at(from));
+    await expect(page.locator("#slot")).toHaveClass(/grab/);
+    await page.mouse.down();
+    await page.mouse.move(...at(to), { steps: 12 });
+  };
+  const radio = await scene(page, "tbn-app");
+  await expect(radio.output).toContainText("충북 방송이 나옵니다", { timeout: 10_000 });
+  await page.waitForTimeout(1200);
+  const top = await page.evaluate(() => scrollY);
+  // From Cheonan over the border to the north-east.
+  await drag([14, 26], [30, 12]);
+  await expect(radio.output).toContainText("강원 방송이 나옵니다");
+  await page.mouse.up();
+  expect(await page.evaluate(() => scrollY)).toBe(top);
+
+  const answer = await scene(page, "cs-answer");
+  await expect(answer.output).toContainText("기준이 너무 낮습니다", { timeout: 10_000 });
+  await page.waitForTimeout(1200);
+  await drag([20, 27.5], [20, 6]);
+  await expect(answer.output).toContainText("기준이 너무 높습니다");
+  await page.mouse.up();
+  expect(Number(await answer.root.getByRole("slider").inputValue())).toBeGreaterThan(8);
+});
+
 test("첫 화면을 누르면 다음 그림이 나오고, 조금 내리면 이름으로 돌아온다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -296,7 +330,7 @@ test("메뉴의 작업으로 와도 보드에 두 그림이 섞이지 않고, �
       (document.activeElement as HTMLElement).blur();
       location.hash = "#tbn-app";
     });
-    await expect(page.locator("#tbn-app output"), `${width}x${height}`).toContainText("경인 방송이 나옵니다", { timeout: 10_000 });
+    await expect(page.locator("#tbn-app output"), `${width}x${height}`).toContainText("충북 방송이 나옵니다", { timeout: 10_000 });
   }
 });
 
@@ -330,7 +364,7 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await scene(page, "tbn-app");
-  await expect(page.locator("#tbn-app output")).toContainText("경인 방송이 나옵니다");
+  await expect(page.locator("#tbn-app output")).toContainText("충북 방송이 나옵니다");
   const qr = page.locator("#qr-session");
   await qr.evaluate((e, part) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - innerHeight * part), part);
   const at = await page.evaluate(() => scrollY);
@@ -356,7 +390,7 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
   }
 });
 
-test("연락 화면에서 봉투가 글 뒤로 지나가지 않는다", async ({ page }) => {
+test("연락 화면에서 이름과 물결이 글 뒤로 지나가지 않는다", async ({ page }) => {
   test.slow();
   for (const [width, height] of [[390, 844], [360, 640], [430, 932], [820, 1180], [820, 844], [1024, 768], [1280, 720], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
@@ -542,10 +576,10 @@ test("보드가 넘어오기 전에 누른 것도 그대로 이어진다", async
   await page.goto("/");
   await expect(page.locator("html")).toHaveClass(/live/);
   // Pressed without scrolling there first: the scenes are not on the board yet.
-  await page.locator("#cs-answer").getByRole("radio", { name: "FAQ에 없는 내용" }).dispatchEvent("click");
+  await page.locator("#cs-answer").getByRole("radio", { name: /시험 질문 30개/ }).dispatchEvent("click");
   const answer = await scene(page, "cs-answer");
-  await expect(answer.root.getByRole("radio", { name: "FAQ에 없는 내용" })).toBeChecked();
-  await expect(answer.output).toContainText("운영자에게 넘깁니다");
+  await expect(answer.root.getByRole("radio", { name: /시험 질문 30개/ })).toBeChecked();
+  await expect(answer.output).toContainText("FAQ에 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 });
 
 test("움직임 줄이기에서는 보드 대신 멈춘 그림이 나오고 조작은 그대로 된다", async ({ page }) => {
@@ -577,9 +611,7 @@ test("키보드만으로 사례를 만질 수 있다", async ({ page }) => {
   await expect(page.getByRole("link", { name: "본문으로 가기" })).toBeFocused();
   const { root, output } = await scene(page, "tbn-app");
   await expect(output).not.toBeEmpty();
-  await root.getByRole("radio", { name: "지역 골라 듣기" }).focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(output).toContainText("충북 방송이 나옵니다");
+  await expect(output).toContainText("충북 방송이 나옵니다", { timeout: 10_000 });
   await root.getByRole("radio", { name: /가까운 방송국/ }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(root.getByRole("radio", { name: /시도 경계/ })).toBeChecked();
@@ -740,8 +772,7 @@ test("맡길 수 있는 일을 고르면 그 사례로 가고, 아래 길잡이�
 test("앞 사례의 조작도 보드가 다음 사례로 넘어간 뒤에 끝까지 간다", async ({ page }) => {
   await page.goto("/");
   await scene(page, "cs-answer");
-  await expect(page.locator("#cs-answer output")).toContainText("답합니다");
-  await page.locator("#tbn-app input[value=here]").dispatchEvent("click");
+  await expect(page.locator("#cs-answer output")).toContainText("AI가 답합니다", { timeout: 10_000 });
   await page.locator("#tbn-app input[value=강릉]").dispatchEvent("click");
   await expect(page.locator("#tbn-app output")).toContainText("강원 방송이 나옵니다");
   await expect(page.locator("#tbn-app [data-done]")).toContainText("강원 방송이 나옵니다");
@@ -854,7 +885,7 @@ test("화면 읽기 프로그램에는 조작한 뒤의 끝난 결과만 알린�
   await expect(live).toContainText("초기화를 다시 실행했습니다");
 });
 
-test("이메일 주소는 눌러야 나오고, 마지막 보드에 그린 그림은 글자로 복사된다", async ({ page, context }) => {
+test("이메일 주소는 눌러야 나오고, 한 번에 복사된다", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
   expect(await page.content()).not.toContain("minjunkim.dev@");
@@ -863,39 +894,50 @@ test("이메일 주소는 눌러야 나오고, 마지막 보드에 그린 그림
   await page.getByRole("button", { name: "주소 복사" }).click();
   await expect(page.getByRole("button", { name: "복사했습니다" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^\S+@\S+$/);
+});
 
-  const mail = page.locator("#mail");
-  await page.evaluate(() => document.querySelector("#contact")!.scrollIntoView());
-  const copy = async () => {
-    await page.getByRole("button", { name: "그림 복사" }).click();
-    await expect(page.locator("[data-note]")).toContainText("복사했습니다");
-    return page.evaluate(() => navigator.clipboard.readText());
-  };
-  const box = (await mail.boundingBox())!;
-  // The tools for a drawing come with the first stroke.
-  await expect(page.getByRole("button", { name: "그림 복사" })).toHaveCount(0);
-  await page.mouse.move(box.x + 20, box.y + 20);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2, box.y + 24, { steps: 12 });
-  await page.mouse.up();
-  const drawn = await copy();
-  await page.getByRole("button", { name: "지우기" }).click();
-  const before = await copy();
-  expect(before.split("\n")).toHaveLength(10);
-  expect(drawn).not.toBe(before);
-  // All of it goes: the board is the same after another stroke is wiped away.
-  await page.mouse.move(box.x + 40, box.y + 60);
-  await page.mouse.down();
-  await page.mouse.move(box.x + 200, box.y + 60, { steps: 6 });
-  await page.mouse.up();
-  expect(await copy()).not.toBe(before);
-  await page.getByRole("button", { name: "지우기" }).click();
-  expect(await copy()).toBe(before);
+test("신분증에 쓴 이름이 마지막 보드에 제 이름과 나란히 나오고, 거기서 새로 쓰거나 지울 수 있다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 813 });
+  await page.goto("/");
+  const { root, output } = await scene(page, "qr-session");
+  await expect(output).toContainText("보드에 이름을 그리거나", { timeout: 15_000 });
+  await root.getByRole("textbox", { name: "이름" }).fill("민준");
+  await root.getByRole("button", { name: "확인 받기" }).click();
+  await expect(output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
+  const kept = () => page.evaluate(() => sessionStorage.getItem("visitor-name"));
+  const first = await kept();
+  expect(first).toMatch(/^[\w-]{134}$/);
 
-  // The same picture tool from the keyboard: the first key shows the cursor, then arrows move and Space turns a disc.
-  await mail.focus();
-  for (const key of [...Array(13).fill("ArrowDown"), "ArrowRight", "Space"]) await page.keyboard.press(key);
-  expect(await copy()).not.toBe(before);
+  const contact = page.locator("#contact");
+  await contact.evaluate((e) => e.scrollIntoView());
+  await page.mouse.move(10, 10);
+  await page.waitForTimeout(3500);
+  const named = await lit(page);
+  const erase = contact.getByRole("button", { name: "지우기" });
+  await erase.click();
+  await page.waitForTimeout(3500);
+  const empty = await lit(page);
+  expect(named).toBeGreaterThan(empty * 1.2);
+  await expect(erase).toBeDisabled();
+  await contact.getByRole("textbox", { name: "이름" }).fill("홍길동");
+  await expect(erase).toBeEnabled();
+  expect(await kept()).not.toBe(first);
+  await erase.click();
+  // By hand, on the board itself. The way to write to me stays in sight.
+  await page.mouse.move(900, 200);
+  await page.mouse.down();
+  await page.mouse.move(1200, 260, { steps: 15 });
+  await page.mouse.up();
+  await expect(erase).toBeEnabled();
+  // A letter has more than one stroke: the second one stays beside the first.
+  const strokes = async () => atob((await kept())!.replaceAll("-", "+").replaceAll("_", "/")).split("").reduce((sum, c) => sum + c.charCodeAt(0).toString(2).replaceAll("0", "").length, 0);
+  const once = await strokes();
+  await page.mouse.move(900, 300);
+  await page.mouse.down();
+  await page.mouse.move(1200, 330, { steps: 15 });
+  await page.mouse.up();
+  expect(await strokes()).toBeGreaterThan(once * 1.5);
+  await expect(contact.getByRole("button", { name: "이메일 주소 보기" })).toBeInViewport({ ratio: 1 });
 });
 
 test("연락 영역에서 이력서 PDF를 받을 수 있다", async ({ page, request }) => {
