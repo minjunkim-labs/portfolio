@@ -3,7 +3,7 @@
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { Renderer, type Layout, type Pose } from "./renderer.ts";
 import { nameScene, type Scene } from "./scenes.ts";
-import { aside, drawYears, heroScenes, LETTER_COLS, LETTER_ENDS, letters as letterScenes, mailCentre, PICTURE_ROWS, RIGHT, yearsView } from "./story.ts";
+import { drawYears, heroScenes, heroView, LETTER_COLS, LETTER_ENDS, letters as letterScenes, mailCentre, RIGHT, yearsView } from "./story.ts";
 import { MONTHS } from "../data/career.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
@@ -110,7 +110,6 @@ export function mountStage(parts: StageParts) {
   let heroLayout = GRID;
   /** Whether the months need more width than the window has. The words then stand below them (#years in index.astro). */
   const narrow = matchMedia("(max-aspect-ratio: 7/5)");
-  let wordsEnd = 0;
   /** How far down the window a jump to a case stops, in pixels: below the pinned board, or 0 where the board is beside the words. */
   let jumpTop = 0;
   /** The case that a press brought up, or -1, and where the page was then. */
@@ -159,22 +158,8 @@ export function mountStage(parts: StageParts) {
     over = Math.max(0, -Number.parseFloat(getComputedStyle(parts.face.parentElement!).top) || 0);
     jumpTop = Number.parseFloat(getComputedStyle(blocks[1]!).scrollMarginTop) || 0;
     sizeLetter(mail.getBoundingClientRect().height);
-    wordsEnd = endOfWords();
     renderer.resize(width, height, ratio);
   };
-  /** Where the words of the first screen end on the right, counting only the lines at the height of the picture. */
-  function endOfWords() {
-    const { top, height: high } = parts.face.getBoundingClientRect();
-    const cover = Math.max(width / heroLayout.cols, high / heroLayout.rows) * 1.02;
-    const [from, to] = PICTURE_ROWS.map((row) => top + high / 2 + (row - heroLayout.rows / 2) * cover) as [number, number];
-    const range = document.createRange();
-    let end = 0;
-    for (const text of parts.heroText.flatMap((e) => [...e.querySelectorAll("h1, p, li")])) {
-      range.selectNodeContents(text);
-      for (const line of range.getClientRects()) if (line.bottom > from && line.top < to) end = Math.max(end, line.right);
-    }
-    return end;
-  }
   /** How large a disc of the last board is, and which letter fits on it. */
   function sizeLetter(high: number) {
     const cover = Math.max(width / heroLayout.cols, high / heroLayout.rows) * 1.02;
@@ -205,12 +190,12 @@ export function mountStage(parts: StageParts) {
     if (heroBox.bottom > 0) {
       const t = smooth(recede);
       const face = parts.face.clientHeight;
-      const cover = Math.max(width / heroLayout.cols, face / heroLayout.rows) * 1.02;
+      const tall = heroLayout === TALL;
+      const wide = heroView(width, face);
+      const cover = tall ? Math.max(width / TALL.cols, face / TALL.rows) * 1.02 : wide.cell;
       // A board that is higher than its place loses its top. The tall picture begins at row 8 and stays below the menu.
-      const drop = heroLayout === TALL ? Math.max(0, MENU + (TALL.rows / 2 - 8) * cover - face / 2) : 0;
-      // In a window that is nearly square the wide board loses its sides. It moves over, so that the picture beside the words stays whole.
-      const step = heroLayout === GRID ? aside(width, cover, wordsEnd) : 0;
-      const sway = heroLayout === TALL ? smooth(t) : 1;
+      const drop = tall ? Math.max(0, MENU + (TALL.rows / 2 - 8) * cover - face / 2) : 0;
+      const sway = tall ? smooth(t) : 1;
       const pinned = Number.parseFloat(getComputedStyle(slot).top) || 0;
       const end = { x: slotBox.left + slotBox.width / 2, y: Math.max(pinned, 0) + slotBox.height / 2, cell: slotBox.width / (COLS + 1.4) };
       const swing = Math.sin(t * Math.PI);
@@ -218,10 +203,12 @@ export function mountStage(parts: StageParts) {
         ...base,
         zone: "hero" as const,
         t,
-        x: mix(width / 2 - step, end.x, t),
-        y: mix(face / 2 + drop - Math.min(-heroBox.top, over), end.y, t),
+        x: mix(width / 2, end.x, t),
+        y: mix((tall ? face / 2 + drop : wide.y) - Math.min(-heroBox.top, over), end.y, t),
         cell: cover * (end.cell / cover) ** t,
-        morph: heroLayout === GRID ? 1 : smooth(clamp((t - 0.1) / 0.8)),
+        morph: tall ? smooth(clamp((t - 0.1) / 0.8)) : 1,
+        // The blank rows go first, and the panel under them draws in while the board leaves.
+        more: tall ? undefined : { rows: wide.rows, alpha: clamp(1 - t * 4), panel: wide.rows * (1 - t) },
         tiltX: swing * 0.42 + light.y * 0.05 * sway,
         tiltY: -swing * 0.5 + light.x * 0.06 * sway,
       };
@@ -526,7 +513,6 @@ export function mountStage(parts: StageParts) {
 
   colors();
   measure();
-  // The words are as wide as their font, and the board makes room for them.
   document.fonts.ready.then(resize);
   // The first picture turns up disc by disc from an empty board.
   wake();

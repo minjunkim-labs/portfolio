@@ -21,8 +21,8 @@ export type Pose = {
   lightY: number;
   /** How clearly the edge and the shadow of the board show, 0..1. */
   rim?: number;
-  /** Blank rows below the board, for a window that is higher than it, and how clearly they show, 0..1. */
-  more?: { rows: number; alpha: number };
+  /** Blank rows below the board, for a window that is higher than it, and how clearly they show, 0..1. `panel` is how many rows the panel reaches down with them. */
+  more?: { rows: number; alpha: number; panel?: number };
   /** The words on the board, and how clearly they show, 0..1. */
   words?: { labels: Label[]; alpha: number };
 };
@@ -128,6 +128,7 @@ export class Renderer {
       return [(pose.x + x * cell * k) * ratio, (pose.y + y * cell * k) * ratio] as const;
     };
 
+    const below = pose.more?.panel ?? 0;
     const slab = (grow: number, dx: number, dy: number, z: number) => {
       const [hw, hh, r] = [cols / 2 + 0.7 + grow, rows / 2 + 0.7 + grow, 1.1 + grow];
       ctx.beginPath();
@@ -135,7 +136,7 @@ export class Renderer {
         const corner = i >> 3;
         const a = ((corner + (i % 8) / 7) * Math.PI) / 2;
         const [sx, sy] = [corner === 0 || corner === 3 ? 1 : -1, corner < 2 ? 1 : -1];
-        const [x, y] = project(sx * (hw - r) + Math.cos(a) * r + dx, sy * (hh - r) + Math.sin(a) * r + dy, z);
+        const [x, y] = project(sx * (hw - r) + Math.cos(a) * r + dx, sy * (hh - r) + Math.sin(a) * r + dy + (sy > 0 ? below : 0), z);
         if (i) ctx.lineTo(x, y);
         else ctx.moveTo(x, y);
       }

@@ -118,7 +118,7 @@ export const works: Work[] = [
       ],
       parts: [
         { name: "신분증 앱", detail: "신분을 확인받을 QR을 보여 줍니다", from: 1, over: 1 },
-        { name: "WebSocket 세션", detail: "거래마다 세션을 하나씩 둡니다. QR이 바뀌어도 먼저 시작한 거래의 세션은 그대로입니다", from: 2, over: 3 },
+        { name: "WebSocket 세션", detail: "거래마다 세션을 하나씩 둡니다", from: 2, over: 3 },
       ],
       asks: [
         { question: "QR이 바뀌면 진행 중이던 확인은 어떻게 되나?", answer: "거래 ID마다 세션을 나눠, 먼저 시작한 확인이 자기 세션에서 이어지게 했습니다." },

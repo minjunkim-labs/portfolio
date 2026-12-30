@@ -181,6 +181,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   #hero-face { position: relative; overflow: hidden; color: var(--on-board); background: var(--board); }
   .live #hero-face { background: none; }
   #hero-face .still { position: absolute; inset: 0; height: 100%; border-radius: 0; }
+  /* As wide as the window, like heroView in src/board/story.ts. In the middle of its place, or at the top with blank rows below. */
+  #hero-face .wide { inset: min(0px, (100% - 100vw * 2 / 3) / 2) 0 auto; height: auto; overflow: visible; }
   #hero-face .tall { display: none; }
   .live #hero-face .still { visibility: hidden; }
   #hero-face .hero-fade { position: absolute; inset: auto 0 0; padding-bottom: 7.6rem; }
@@ -213,9 +215,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #hero .act .button { color: var(--bg); background: var(--text); border-color: var(--text); }
     #hero .act .quiet { color: var(--text); background: transparent; }
   }
-  /* Here the picture beside the words is as large as it is in a wider window, so the words have less room. */
+  /* The picture takes the right half, so the words stay in the left one. */
   @media (min-width: 40rem) and (max-width: 47.99rem) and (min-aspect-ratio: 83/100) {
-    #hero-face .hero-fade > * { max-width: 19.5rem; }
+    #hero-face .hero-fade > * { max-width: 46vw; }
     #hero-face .roomy { display: none; }
   }
   /* Words below the picture instead of beside it. src/board/stage.ts looks which picture is here. */

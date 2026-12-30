@@ -4,12 +4,12 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { dots } from "../src/board/dots.ts";
 import { BUILT, SERVED } from "../src/board/hash.ts";
-import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER } from "../src/board/frame.ts";
+import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS } from "../src/board/frame.ts";
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { LARGEST, PAD, size, wide } from "../src/board/labels.ts";
 import { answers, AnswerScene, AppScene, CHAPTERS, Checks, EXAM, IdScene, LANES, MapScene, proves, QrScene, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
-import { aside, drawYears, FIRST, heroScenes, letters, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
+import { drawYears, FIRST, heroScenes, heroView, letters, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
 import { MONTHS } from "../src/data/career.ts";
 import { LISTED, MAIN, works } from "../src/data/works.ts";
@@ -44,15 +44,16 @@ test("넓은 보드의 그림과 봉투는 창이 보여 주는 열 안에 있�
   }
 });
 
-test("정사각형에 가까운 창에서만 보드가 비켜서고, 글에는 닿지 않는다", () => {
-  // Width, size of a disc, and where the words end: 768x800, 1440x900, and a phone on its side.
-  assert.ok(753 / 2 + RIGHT * 13.87 > 753, "without the step the picture would be cut");
-  assert.ok(753 / 2 + RIGHT * 13.87 - aside(753, 13.87, 360) <= 753);
-  assert.equal(aside(1425, 24.2, 680), 0);
-  assert.equal(aside(652, 16.3, 340), 0);
-  for (const words of [300, 340, 380, 500]) {
-    const step = aside(652, 16.3, words);
-    assert.ok(step === 0 || 652 / 2 + 16.3 - step >= words + 8);
+test("첫 화면의 넓은 보드는 창의 폭에 맞고, 모자란 높이는 빈 줄이 채운다", () => {
+  // Window width, and height of the place of the board: 640x640, 700x700, 768x800, 1440x900, and phones on their side.
+  for (const [width, height] of [[640, 544], [700, 544], [753, 544], [1425, 900], [667, 640], [640, 640]]) {
+    const { cell, y, rows } = heroView(width, height);
+    assert.ok(width / 2 + RIGHT * cell <= width, `${width}: the picture is whole`);
+    // Column 31 is the first one with a picture. The words end at half of the window at the latest (index.astro).
+    assert.ok(width / 2 + (31 - COLS / 2) * cell > width / 2 + 8);
+    assert.ok(y - (ROWS / 2) * cell <= 1e-6, `${width}: no gap above`);
+    assert.ok(y + (ROWS / 2 + rows) * cell >= height - 1e-6, `${width}: no gap below`);
+    assert.ok(rows * COLS <= COUNT);
   }
 });
 

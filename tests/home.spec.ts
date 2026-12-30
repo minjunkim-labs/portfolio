@@ -407,9 +407,21 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
         expect(free, `${width} ${id} ${i}`).toBe(true);
       }
     }
+    // Nor over what I did, nor over the list of the cases.
+    for (const at of ["#cs-answer .role", "#work .offer li:last-child a"]) {
+      await page.locator(at).evaluate((e) => scrollBy({ top: e.getBoundingClientRect().bottom - innerHeight + 90, behavior: "instant" }));
+      await page.waitForTimeout(200);
+      for (let i = 0; i < 3; i += 1) {
+        await page.evaluate(() => scrollBy({ top: -33, behavior: "instant" }));
+        await page.waitForTimeout(150);
+      }
+      await expect(rail, `${width} ${at}`).not.toBeInViewport();
+    }
     // Controls that grow under a bar that is already there send it away as well.
     await page.locator("#qr-session").evaluate((e) => {
       const controls = e.querySelector(".controls")!;
+      // The bar also keeps off the words below, so make room for it between them and the controls.
+      e.querySelector<HTMLElement>(".mine")!.style.marginTop = "12rem";
       scrollBy(0, controls.getBoundingClientRect().bottom - innerHeight + 260);
     });
     await page.waitForTimeout(200);
@@ -559,7 +571,7 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
 
 test("첫 화면의 이름과 그림이 글 뒤로 들어가지 않는다", async ({ page }) => {
   test.slow();
-  for (const [width, height] of [[820, 844], [700, 690], [667, 375], [800, 500], [1024, 768], [1440, 900]] as const) {
+  for (const [width, height] of [[640, 640], [700, 700], [767, 767], [820, 844], [667, 375], [800, 500], [1024, 768], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     // The name first, then the picture of a case.
@@ -582,16 +594,36 @@ test("첫 화면의 이름과 그림이 글 뒤로 들어가지 않는다", asyn
         });
         return { words: Math.max(...lines.map((r) => count(r.left, r.top, r.width, r.height))), all: count(0, 0, innerWidth, innerHeight), edge: count(canvas.clientWidth - 3, 0, 3, innerHeight) };
       });
-      // A narrower or lower window has no room to keep the picture whole.
-      if (width >= 768 && height >= 768) expect(lit.edge, `${width}x${height} ${wait}`).toBe(0);
+      expect(lit.edge, `${width}x${height} ${wait}`).toBe(0);
       expect(lit.words, `${width}x${height} ${wait}`).toBe(0);
       expect(lit.all, `${width}x${height} ${wait}`).toBeGreaterThan(0);
     }
   }
 });
 
+test("움직임 줄이기에서도 첫 화면의 이름이 잘리거나 글에 닿지 않는다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height] of [[640, 640], [700, 700], [767, 767], [820, 844], [667, 375], [1440, 900]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const { name, words, face, board } = await page.evaluate(() => {
+      const range = document.createRange();
+      const lines = [...document.querySelectorAll("#hero .hero-fade :is(h1, p, li)")].flatMap((e) => {
+        range.selectNodeContents(e);
+        return [...range.getClientRects()];
+      });
+      const box = (path: string) => document.querySelector(`#hero .wide ${path}`)!.getBoundingClientRect();
+      return { name: box(".on"), words: Math.max(...lines.map((r) => r.right)), face: document.querySelector("#hero-face")!.getBoundingClientRect(), board: box(".off") };
+    });
+    expect(name.right, `${width}x${height}`).toBeLessThanOrEqual(face.right);
+    expect(name.left, `${width}x${height}`).toBeGreaterThan(words);
+    // The blank discs reach the lower edge.
+    expect(board.bottom, `${width}x${height}`).toBeGreaterThan(face.bottom - face.width / 60);
+  }
+});
+
 test("창이 첫 화면보다 낮으면 끝까지 내려 본 뒤에 보드가 물러난다", async ({ page }) => {
-  for (const [width, height] of [[375, 553], [360, 640], [844, 390], [667, 375], [640, 400]] as const) {
+  for (const [width, height] of [[375, 553], [360, 640], [844, 390], [667, 375], [640, 400], [640, 640]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const nav = (await page.locator(".site-nav").boundingBox())!;

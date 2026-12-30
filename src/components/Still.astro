@@ -16,7 +16,8 @@ const { scene, cols = COLS, rows = ROWS, class: name, cover = false } = Astro.pr
 const frame = new Frame(cols, rows);
 scene.draw(frame);
 const paths = toPaths(frame);
-const all = Array.from({ length: rows }, (_, y) => `M0 ${y}h${cols - 1 + 0.01}`).join("");
+// The first screen may be higher than its board. index.astro lets these blank rows show below it.
+const all = Array.from({ length: rows + (cover ? 20 : 0) }, (_, y) => `M0 ${y}h${cols - 1 + 0.01}`).join("");
 ---
 
 <svg class:list={["still", name]} viewBox={cover ? `-0.5 -0.5 ${cols} ${rows}` : `-1.2 -1.2 ${cols + 1.4} ${rows + 1.4}`} preserveAspectRatio={cover ? "xMidYMid slice" : undefined} aria-hidden="true">
