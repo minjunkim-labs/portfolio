@@ -1245,6 +1245,21 @@ test("다른 페이지에서 지운 이름은 뒤로 가기로 되살아난 홈�
   await browser.close();
 });
 
+test("좁은 휴대폰에서도 구조 그림의 괄호는 안의 말과 한 줄에 있다", async ({ page }) => {
+  for (const width of [320, 360, 390, 500]) {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto("/work/qr-session/");
+    await page.evaluate(() => document.fonts.ready);
+    const lines = await page.locator(".plan .part strong").evaluateAll((all) =>
+      all.flatMap((e) => [...e.childNodes]).filter((n) => n.textContent!.startsWith("(")).map((n) => {
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        return [n.textContent, new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size];
+      }));
+    expect(lines, `${width}`).toEqual([["(WebSocket)", 1]]);
+  }
+});
+
 test("뒤로 가기로 다시 연 페이지에서 고른 조작과 장면이 어긋나지 않는다", async ({ page }) => {
   const answer = await work(page, "cs-answer");
   await answer.root.getByRole("slider").fill("7");
