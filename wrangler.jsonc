@@ -2,15 +2,29 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "portfolio",
   "compatibility_date": "2026-11-16",
-  // Static assets only: no Worker script, no bindings.
+  // The site is static. The script joins a board with a phone on the two paths below (worker/index.ts). Any other address gets its file, or the 404 page.
+  "main": "./worker/index.ts",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/P/*", "/live", "/live/*"]
   },
+  "durable_objects": {
+    "bindings": [{ "name": "BOARD", "class_name": "Board" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board"] }],
   // Workers Logs, kept here so a deploy matches the dashboard (the config file is the source of truth).
   "observability": {
-    "enabled": true
+    "enabled": true,
+    // The address of a request holds the code of a QR. It is not written down.
+    "logs": { "enabled": true, "invocation_logs": false }
   },
-  // Required by `wrangler preview` (the PR preview command in Workers Builds). Empty: previews share the settings above.
-  "previews": {}
+  // Used by `wrangler preview` (the PR preview command in Workers Builds). Every preview gets boards of its own.
+  // Bindings are not shared with production, so they stand here once more.
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "BOARD", "class_name": "Board" }]
+    }
+  }
 }

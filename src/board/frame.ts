@@ -158,3 +158,17 @@ export function toPaths(frame: Frame) {
   }
   return paths;
 }
+
+/** The light behind the paper discs of one part, as path data for lines a whole disc wide. */
+export function toLight(frame: Frame, part: { x: number; y: number; cols: number; rows: number }) {
+  let path = "";
+  for (let y = part.y; y < part.y + part.rows; y += 1) {
+    for (let x = part.x; x < part.x + part.cols; ) {
+      let end = x;
+      while (end < part.x + part.cols && frame.get(end, y) === PAPER) end += 1;
+      if (end > x) path += `M${x - 0.5} ${y}h${end - x}`;
+      x = end + 1;
+    }
+  }
+  return path;
+}

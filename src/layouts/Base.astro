@@ -10,8 +10,10 @@ interface Props {
   onBoard?: boolean;
   /** The background of the first part of the page (--tone-* in DESIGN.md). */
   tone?: string;
+  /** Without the menu, the footer and the page analytics. */
+  bare?: boolean;
 }
-const { noindex = false, onBoard = false, tone, title, description = "iOS·React Native 모바일 엔지니어 김민준. 4년 4개월 동안 앱을 개발하고 출시하고 운영했습니다. 배포와 서버도 다룹니다." } = Astro.props;
+const { noindex = false, onBoard = false, bare = false, tone, title, description = "iOS·React Native 모바일 엔지니어 김민준입니다. 4년 4개월 동안 앱의 개발과 출시, 운영을 맡았고, 배포와 서버도 다룹니다." } = Astro.props;
 
 const menu = [
   { href: "/#work", label: "작업" },
@@ -110,21 +112,27 @@ const here = Astro.url.pathname.replace(/\/?$/, "/");
         *, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
       }
     </style>
-    <PostHog />
+    {!bare && <PostHog />}
   </head>
   <body>
-    <a class:list={["skip", "button", { over: onBoard }]} href="#main">본문으로 가기</a>
-    <nav class:list={["wrap", "site-nav", { over: onBoard }]} aria-label="사이트">
-      <a class="home" href="/" aria-current={here === "/" ? "page" : undefined}>김민준</a>
-      {menu.map((m) => (
-        <a href={m.href} aria-current={m.href === here ? "page" : undefined}>{m.label}</a>
-      ))}
-    </nav>
+    {!bare && (
+      <>
+        <a class:list={["skip", "button", { over: onBoard }]} href="#main">본문으로 가기</a>
+        <nav class:list={["wrap", "site-nav", { over: onBoard }]} aria-label="사이트">
+          <a class="home" href="/" aria-current={here === "/" ? "page" : undefined}>김민준</a>
+          {menu.map((m) => (
+            <a href={m.href} aria-current={m.href === here ? "page" : undefined}>{m.label}</a>
+          ))}
+        </nav>
+      </>
+    )}
     <slot />
-    <slot name="footer">
-      <footer class="wrap site-footer">
-        <p>Astro로 만들고 Cloudflare에 배포했습니다. 코드는 <a href="https://github.com/minjunkim-labs/portfolio">GitHub</a>에 있습니다.</p>
-      </footer>
-    </slot>
+    {!bare && (
+      <slot name="footer">
+        <footer class="wrap site-footer">
+          <p>Astro로 만들고 Cloudflare에 배포했습니다. 코드는 <a href="https://github.com/minjunkim-labs/portfolio">GitHub</a>에 있습니다.</p>
+        </footer>
+      </slot>
+    )}
   </body>
 </html>

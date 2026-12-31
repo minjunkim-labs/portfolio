@@ -1,0 +1,42 @@
+---
+// The page behind the QR code of the board. The server gives it out at /P/<code> (worker/index.ts).
+// No menu and no page analytics here: what is written on it goes to the board of the same visitor and nowhere else.
+import { LONGEST, PAD_COLS, PAD_ROWS } from "../board/pad";
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="체험용 신분증 · 김민준" noindex bare>
+  <main id="main" class="wrap">
+    <h1>이 휴대폰이 신분증이 됩니다</h1>
+    <canvas id="pad" width={PAD_COLS} height={PAD_ROWS} aria-hidden="true"></canvas>
+    <p id="status" role="status">보드와 연결하는 중입니다.</p>
+    <noscript><p>이 화면은 스크립트가 켜져 있어야 움직입니다.</p></noscript>
+    <label><span>이름. 위에 손가락으로 써도 됩니다.</span><input id="name" type="text" maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" disabled /></label>
+    <p class="buttons">
+      <button type="button" class="button" id="check" disabled>확인 받기</button>
+      <button type="button" class="button quiet" id="clear" disabled>지우기</button>
+    </p>
+    <p class="note">체험용 장면이고, 실제 신분 확인이 아닙니다. 쓴 이름은 연결한 두 화면에만 보이고 서버에 저장하지 않으며, 탭을 닫으면 사라집니다.</p>
+    <p id="after" hidden>국방부 앱의 모바일 신분증을 iOS로 만든 김민준의 포트폴리오입니다. <a href="/#qr-session">이 휴대폰에서 보기</a></p>
+  </main>
+</Base>
+
+<script>
+  import "../board/phone.ts";
+</script>
+
+<style>
+  :global(html) { background: var(--board); }
+  main { display: grid; gap: 1rem; align-content: start; max-width: 34rem; min-height: 100vh; min-height: 100svh; padding-block: 1.2rem 2rem; color: var(--on-board); }
+  h1 { font-size: var(--fs-heading); }
+  canvas { display: block; width: calc(100% + 1.6rem); margin: -0.4rem -0.8rem; aspect-ratio: 48 / 28; }
+  #status { min-height: 5.2em; font-weight: 640; }
+  label { display: grid; gap: 0.4rem; font-size: var(--fs-small); }
+  input { width: 100%; min-height: 2.9rem; padding: 0.55rem 0.8rem; font: inherit; font-size: var(--fs-body); color: var(--on-board); background: var(--disc-off); border: 2px solid var(--on-board); border-radius: var(--radius); }
+  .buttons { display: flex; gap: 0.6rem; }
+  .button { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
+  .button.quiet { color: var(--on-board); background: transparent; }
+  .note { font-size: var(--fs-small); color: var(--board-muted); }
+  a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 640; }
+  [hidden] { display: none; }
+</style>

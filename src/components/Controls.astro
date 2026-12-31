@@ -5,6 +5,7 @@ import Choice from "./Choice.astro";
 import { BUILT, SERVED } from "../board/hash";
 import { PLACES, REGIONS } from "../board/korea";
 import { DATA, STEPS } from "../board/live";
+import { LONGEST } from "../board/pad";
 import { BATCH, CUTS } from "../board/scenes";
 
 const { id } = Astro.props as { id: string };
@@ -13,7 +14,7 @@ const { id } = Astro.props as { id: string };
 <div class="controls" data-controls data-for={id} hidden>
   {id === "tbn-app" && (
   <>
-    <Choice name="radio-part" legend="볼 장면" options={[{ value: "pick", label: "지역 골라 듣기" }, { value: "here", label: "내 위치로 찾기" }]} />
+    <Choice name="radio-part" legend="볼 장면" options={[{ value: "here", label: "내 위치로 찾기" }, { value: "pick", label: "지역 골라 듣기" }]} />
     <div data-when="pick">
       <Choice cells name="region" legend="들을 지역" options={Object.entries(REGIONS).map(([value, { name }]) => ({ value, label: name }))} />
     </div>
@@ -25,17 +26,24 @@ const { id } = Astro.props as { id: string };
   )}
   {id === "qr-session" && (
   <>
-    <Choice name="id-part" legend="볼 장면" options={[{ value: "issue", label: `발급 ${STEPS}단계` }, { value: "offline", label: "오프라인 확인" }, { value: "renew", label: "QR이 바뀔 때" }]} />
+    <Choice name="id-part" legend="볼 장면" options={[{ value: "pass", label: "내 휴대폰으로 해 보기" }, { value: "issue", label: `발급 ${STEPS}단계` }, { value: "offline", label: "오프라인 확인" }]} />
+    <div data-when="pass">
+      <div data-where><Choice name="pass-on" legend="신분증이 될 화면" options={[{ value: "phone", label: "휴대폰" }, { value: "here", label: "이 화면" }]} /></div>
+      <Choice name="links" legend="확인하는 연결" options={[{ value: "each", label: "확인마다 따로 (고친 뒤)" }, { value: "one", label: "하나뿐 (고치기 전)" }]} />
+      <p class="buttons" data-on="phone"><button type="button" class="button" data-act="qr">새 QR 띄우기</button></p>
+      <div class="sign" data-on="here" hidden>
+        <label class="file"><span>이름</span><input type="text" data-name maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" /></label>
+        <p class="buttons">
+          <button type="button" class="button" data-act="check">확인 받기</button>
+          <button type="button" class="button quiet" data-act="clear">지우기</button>
+          <button type="button" class="button quiet" data-act="rejoin" hidden>휴대폰 다시 연결하기</button>
+        </p>
+      </div>
+      <p class="try-only">쓴 이름은 연결한 두 화면에만 보이고 서버에 저장하지 않으며, 탭을 닫으면 사라집니다.</p>
+    </div>
     <p class="buttons" data-when="issue"><button type="button" class="button" data-act="issue">처음부터 발급하기</button></p>
     <div data-when="offline">
       <Choice name="proof" legend="QR에 담긴 증명" options={[{ value: "same", label: "만든 그대로" }, { value: "changed", label: "조금 바꿔서" }]} />
-    </div>
-    <div data-when="renew">
-    <Choice name="links" legend="확인하는 연결" options={[{ value: "one", label: "하나뿐 (고치기 전)" }, { value: "each", label: "확인마다 따로 (고친 뒤)" }]} />
-    <p class="buttons">
-      <button type="button" class="button" data-act="scan">QR 스캔하기</button>
-      <button type="button" class="button quiet" data-act="renew">지금 QR 바꾸기</button>
-    </p>
     </div>
   </>
   )}
@@ -44,10 +52,9 @@ const { id } = Astro.props as { id: string };
     <Choice name="ai-part" legend="볼 장면" options={[{ value: "line", label: "조건 정하기" }, { value: "exam", label: "시험 질문 30개로 확인하기" }]} />
     <p class="buttons" data-when="exam"><button type="button" class="button" data-act="exam">시험 결과 다시 보기</button></p>
     <div data-when="line">
-    <Choice name="question" legend="들어온 문의" options={[{ value: "known", label: "FAQ에 있는 내용" }, { value: "close", label: "비슷하지만 애매한 내용" }, { value: "unknown", label: "FAQ에 없는 내용" }]} />
     <label class="range">
       <span>답하는 기준</span>
-      <input type="range" min="1" max="9" step="1" value="6" />
+      <input type="range" min="1" max="9" step="0.5" value="3" />
       <span class="ends" aria-hidden="true"><span>낮게: 거의 모두 답변</span><span>높게: 거의 모두 사람에게</span></span>
     </label>
     </div>
@@ -57,8 +64,13 @@ const { id } = Astro.props as { id: string };
   <>
     <Choice pairs name="chapter" legend="볼 장면" options={[{ value: "screens", label: "만든 화면과 데이터" }, { value: "update", label: "8시간 긴급 배포" }, { value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "세 기술이 섞인 앱" }]} />
     <div data-when="screens">
-      <Choice name="data" legend="연결할 데이터" options={[{ value: "-1", label: "모두" }, ...DATA.map((label, i) => ({ value: String(i), label }))]} />
+      <Choice many name="data" legend="앱에 연결할 데이터(여러 개 선택)" options={DATA.map((label, i) => ({ value: String(i), label }))} />
     </div>
+    <label class="range" data-when="update">
+      <span>앱이 네트워크를 확인하는 때</span>
+      <input type="range" min="0.5" max="9.5" step="0.5" value="3" />
+      <span class="ends" aria-hidden="true"><span>신호가 오기 전</span><span>신호가 온 뒤</span></span>
+    </label>
   </>
   )}
   {id === "ios-26-4" && (

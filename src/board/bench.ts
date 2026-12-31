@@ -22,6 +22,7 @@ if (!desks.calm) {
   board = mountSolo(canvas, scene, {
     step: (done) => desk.scenes.length && desk.stepped(0, done),
     press: (x, y) => desk.scenes.length && desk.press(0, x, y),
+    grip: () => (desk.scenes.length ? desk.grip(0) : undefined),
   });
 }
 root.classList.toggle("moving", !!board);

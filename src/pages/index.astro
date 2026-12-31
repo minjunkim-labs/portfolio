@@ -1,5 +1,7 @@
 ---
-import { heroScenes, mailScene } from "../board/story";
+import { EndingScene } from "../board/ending";
+import { LONGEST } from "../board/pad";
+import { heroScenes } from "../board/story";
 import Career from "../components/Career.astro";
 import Email from "../components/Email.astro";
 import Item from "../components/Item.astro";
@@ -14,21 +16,21 @@ const listed = LISTED.map((id) => works.find((w) => w.id === id)!);
 const folded = works.filter((w) => ![...MAIN, ...LISTED].includes(w.id));
 const resume = links.find((l) => l.href.endsWith(".pdf"))!;
 
-/** What a team can hand over, by the case that shows it. */
+/** The four cases: what each one is, and what I did there. */
 const offers: Record<string, { title: string; proof: string; short: string }> = {
-  "tbn-app": { title: "앱을 다시 만들어 스토어에 출시합니다", proof: "tbn교통방송, 13개 지역의 라디오 앱", short: "라디오 앱" },
-  "qr-session": { title: "신분증처럼 보안이 중요한 기능을 만듭니다", proof: "국방부 장병e음 앱의 모바일 신분증", short: "신분증" },
-  "cs-answer": { title: "고객 문의에 답하는 AI를 실제 서비스에 적용합니다", proof: "데이터 지갑 앱 MyD, 근거가 약하면 사람에게 넘기는 서버", short: "AI 답변" },
-  "myd-app": { title: "데이터를 연동하는 기능을 만들고 오래 운영합니다", proof: "데이터 지갑 앱 MyD, 4년 4개월", short: "MyD" },
+  "tbn-app": { title: "13개 지역의 교통방송을 듣는 앱", proof: "tbn교통방송을 React Native로 함께 다시 만들어 출시했습니다", short: "라디오 앱" },
+  "qr-session": { title: "국방부 앱에 들어간 모바일 신분증", proof: "장병e음 신분증의 iOS 코드를 직접 만들었습니다", short: "신분증" },
+  "cs-answer": { title: "고객 문의에 답하는 AI", proof: "근거가 약하면 답하지 않고 넘기는 서버를 운영에 연결했습니다", short: "AI 답변" },
+  "myd-app": { title: "데이터를 제공하고 포인트를 받는 앱", proof: "MyD의 iOS 기능을 만들고 출시와 운영을 맡았습니다", short: "MyD" },
 };
 /** What the board of the years says, from which month on. */
 const years = [
   { at: [2022, 6], title: "2022년 6월부터 MyD를 개발했습니다", body: "데이터를 기업에 제공하고 포인트를 받는 앱의 iOS 기능을 만들었습니다." },
-  { at: [2024, 11], title: "국방부 앱 모바일 신분증의 iOS 개발을 맡았습니다", body: "신분증 발급과 온라인·오프라인 확인을 만들어 장병e음 앱에 통합했습니다." },
-  { at: [2025, 9], title: "tbn교통방송 앱을 다시 만들기 시작했습니다", body: "공동 개발 중 주력 개발자로 React Native 앱을 만들었습니다." },
-  { at: [2026, 5], title: "tbn교통방송을 iOS·Android에 출시했습니다", body: "앱 서명과 스토어 심사도 맡았습니다." },
-  { at: [2026, 6], title: "서버와 SDK 설계, 사내 배포도 맡았습니다", body: "AI 답변 서버를 운영에 연결하고, 고객사 앱에 넣는 SDK(전달 전에 중단)와 인증 서버를 설계했습니다. 구현은 AI 코딩 에이전트 위주로 했습니다." },
-  { at: [2026, 10], title: "새로 합류할 팀을 찾고 있습니다", body: "서울·경기에서 출근, 하이브리드, 원격 모두 가능합니다." },
+  { at: [2024, 11], title: "국방부 앱에 들어갈 모바일 신분증을 iOS로 개발했습니다", body: "신분증 발급과 온라인·오프라인 확인을 만들어 장병e음 앱에 통합했습니다." },
+  { at: [2025, 9], title: "tbn교통방송 앱을 다시 만들기 시작했습니다", body: "동료와 함께 React Native로 개발했고, 주력 개발자를 맡았습니다." },
+  { at: [2026, 5], title: "tbn교통방송을 iOS·Android에 출시했습니다", body: "앱 서명과 스토어 심사도 제가 진행했습니다." },
+  { at: [2026, 6], title: "2026년 6월부터 AI 답변 서버, 사내 배포, SDK를 차례로 맡았습니다", body: "답변 서버를 운영에 연결하고, 고객사 앱에 넣는 SDK와 인증 서버를 설계했습니다(SDK는 전달 전에 중단). 구현은 AI 코딩 에이전트 위주로 했습니다." },
+  { at: [2026, 10], title: "새로 합류할 팀을 찾고 있습니다", body: "2022년 6월에 입사해 2026년 10월까지 일했습니다." },
 ] as const;
 const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"]];
 ---
@@ -43,13 +45,17 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           <Still scene={heroScenes[0]!} cover cols={40} rows={60} class="tall" />
           <div class="wrap hero-fade">
             <h1>iOS·React Native <br />모바일 엔지니어</h1>
-            <p class="motto">성공이라고 떠도, 직접 확인합니다.</p>
-            <p class="brief">4년 4개월 동안 모바일 앱의 개발부터 출시와 운영까지 맡았습니다. 지금은 새로 합류할 팀을 찾고 있습니다.</p>
+            <p class="motto">출시한 뒤에도 앱을 점검했습니다.</p>
+            <p class="brief">4년 4개월 동안 모바일 앱의 개발과 출시, 운영을 맡았습니다. 지금은 새로 합류할 팀을 찾고 있습니다.</p>
             <ul class="proof">
-              <li data-picture="1">tbn교통방송<span class="roomy">, 13개 지역의 라디오 앱</span>: 공동 개발 중 주력 개발자로 정식 출시</li>
+              <li data-picture="1">tbn교통방송<span class="roomy">, 13개 지역의 라디오 앱</span>: 공동 개발에서 주력 개발을 맡아 정식 출시</li>
               <li data-picture="2">장병e음: 국방부 앱 모바일 신분증의 iOS 개발<span class="roomy">, 발급부터 오프라인 확인까지</span></li>
-              <li data-picture="4">MyD: 데이터 연동과 핵심 화면 6개 개발<span class="roomy">, iOS 개발·운영 4년 4개월</span></li>
+              <li data-picture="4">MyD: 데이터 연동과 핵심 화면 6개 개발<span class="roomy">, 2022년부터 2026년까지 iOS 개발·운영</span></li>
             </ul>
+          </div>
+          <div class="hero-fade poke" data-names={["이름", ...MAIN.map((id) => offers[id]!.short)].join()}>
+            <button type="button">보드를 눌러 보세요</button>
+            <span class="sr" role="status"></span>
           </div>
         </div>
         <p class="wrap act hero-fade">
@@ -57,17 +63,17 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           <a class="button quiet" href={resume.href}>{resume.label}</a>
           <a class="cue" href="#work">
             <svg viewBox="-0.5 -0.5 7 8" aria-hidden="true">{["M0 0h.01M6 0h.01M1 1h.01M5 1h.01M2 2h.01M4 2h.01M3 3h.01", "M0 4h.01M6 4h.01M1 5h.01M5 5h.01M2 6h.01M4 6h.01M3 7h.01"].map((d) => <path d={d}></path>)}</svg>
-            <span>아래로 내려 네 가지 사례를 조작해 보세요</span>
+            <span>아래로 내려 네 가지 사례를 만져 보세요</span>
           </a>
         </p>
       </div>
     </header>
 
-    <section id="work" class="wrap show" aria-label="맡길 수 있는 일과 사례">
+    <section id="work" class="wrap show" aria-label="대표 작업과 사례">
       <div class="column">
         <div class="scene intro" data-block>
-          <h2>이런 일을 <br />맡기실 수 있습니다</h2>
-          <p class="lead">네 가지 모두 실제 서비스에서 한 일입니다. 하나를 고르면 그 사례로 이동합니다.</p>
+          <h2>대표 작업 <br />네 가지</h2>
+          <p class="lead">네 가지 모두 실제 서비스에 들어간 작업입니다. 하나를 고르면 그 사례로 이동합니다. 점으로 그린 장면은 시뮬레이션이고, 실제 앱 화면이 아닙니다.</p>
           <noscript><p class="lead">지금은 스크립트가 꺼져 있어 조작할 수 없습니다. 장면마다 한 순간을 그림으로 보여 드립니다.</p></noscript>
         </div>
         <div class="scene offer" data-block data-scene="offer">
@@ -99,7 +105,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
       <section class="wrap band" id="career" aria-labelledby="career-title">
         <div class="opening">
           <h2 id="career-title">4년 4개월 동안 한 일</h2>
-          <p>Personal AI(구 SNPLAB) 개발팀에서 선임연구원으로 일했습니다. 앱에서 시작해 서버, SDK, 배포로 맡는 일을 넓혔습니다.</p>
+          <p>Personal AI(구 SNPLAB) 개발팀에서 선임연구원으로 일했습니다. 앱을 주로 만들었고, 2026년에는 서버와 SDK, 사내 배포도 맡았습니다.</p>
         </div>
         <Career />
         <p class="school">세종대학교 데이터사이언스학과를 소프트웨어융합대학 수석으로 졸업했습니다(2018.03 – 2022.02, 학점 4.42/4.5).</p>
@@ -108,7 +114,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
       <section class="wrap band" aria-labelledby="others-title">
         <h2 id="others-title">다른 작업</h2>
-        <p class="who">AI 코딩 에이전트를 쓴 작업에는 그 사실과 제가 맡은 일을 적었습니다.</p>
+        <p class="who">AI 코딩 에이전트로 구현한 작업은 각 페이지에 제가 맡은 부분을 따로 적었습니다.</p>
         <ul class="others">{listed.map((w) => <Item work={w} />)}</ul>
         <details class="folded">
           <summary><span class="more-of">다른 작업 {folded.length}개 더 보기</span><span class="less-of">다른 작업 {folded.length}개 접기</span></summary>
@@ -118,24 +124,23 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     </div>
 
     <section id="contact" class="on-board" aria-labelledby="contact-title">
-      <div id="mail" tabindex="0" role="application" aria-label="그림판. 화살표 키로 움직이고 스페이스 키로 디스크를 뒤집습니다."></div>
+      <div id="mail" aria-hidden="true"></div>
       <div class="wrap contact">
         <div>
           <h2 id="contact-title">함께 일하고 싶으시면 <br />연락 주세요</h2>
-          <p class="lead">새로 합류할 팀을 찾고 있습니다. 서울·경기에서 출근, 하이브리드, 원격 모두 가능합니다.</p>
+          <p class="lead">서울·경기로 출근할 수 있고, 하이브리드와 원격 근무도 가능합니다.</p>
           <p class="buttons"><Email /></p>
           <ul class="list-links">{links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul>
         </div>
         <div class="draw">
-          <Still scene={mailScene} />
-          <div id="draw-tools" hidden>
-            <p class="note" data-note aria-live="polite">이 보드에 그림을 그리면 글자로 복사해 메일에 붙여 넣을 수 있습니다. 키보드로는 화살표 키와 스페이스 키를 씁니다.</p>
-            <p class="buttons">
-              <button type="button" class="button quiet" data-act="draw" aria-pressed="false">손가락으로 그리기</button>
-              <button type="button" class="button quiet" data-act="copy" hidden>그림 복사</button>
-              <button type="button" class="button quiet" data-act="erase" hidden>지우기</button>
-            </p>
-          </div>
+          <Still scene={new EndingScene()} />
+          <div id="names"></div>
+        </div>
+        <div id="guest" hidden>
+          <label for="guest-name">이름</label>
+          <input id="guest-name" type="text" maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" />
+          <button type="button" class="button quiet">지우기</button>
+          <p class="note">이름을 쓰면 보드에 제 이름과 나란히 나옵니다. 이 브라우저에서만 쓰고, 탭을 닫으면 사라집니다.</p>
         </div>
       </div>
     </section>
@@ -175,11 +180,13 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
   /* First screen. The board covers #hero-face; the words lie on it.
      It is as high as the window, or as the words need (min-height). When that is more, it scrolls to its end before it is pinned (top). */
-  .live #hero::after { content: ""; display: block; height: 34vh; height: 34svh; }
+  .live #hero::after { content: ""; display: block; height: 16vh; height: 16svh; }
   #hero .pin { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100svh; min-height: 40rem; }
   .live #hero .pin { position: sticky; z-index: 4; top: min(0px, 100vh - 40rem); top: min(0px, 100svh - 40rem); }
   #hero-face { position: relative; overflow: hidden; color: var(--on-board); background: var(--board); }
   .live #hero-face { background: none; }
+  /* A finger that moves sideways makes waves on the board; up and down it scrolls. */
+  .live #hero .pin { touch-action: pan-y pinch-zoom; }
   #hero-face .still { position: absolute; inset: 0; height: 100%; border-radius: 0; }
   /* As wide as the window, like heroView in src/board/story.ts. In the middle of its place, or at the top with blank rows below. */
   #hero-face .wide { inset: min(0px, (100% - 100vw * 2 / 3) / 2) 0 auto; height: auto; overflow: visible; }
@@ -192,7 +199,14 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   #hero-face .motto { margin-top: 1rem; font-weight: 700; }
   #hero-face .proof { display: grid; gap: 0.15rem; margin-top: 0.9rem; font-size: var(--fs-body); font-weight: 580; line-height: 1.6; }
   #hero-face .proof li { width: fit-content; transition: color 0.2s; }
+  /* The line whose picture is on the board. */
+  .live #hero-face .proof .now { color: var(--brand); }
   @media (hover: hover) { .live #hero-face .proof li:hover { color: var(--brand); } }
+  /* Says once that the board can be pressed. Under the picture, whose middle is 15.5 discs right of the middle of the board. The keyboard finds it later, too. */
+  #hero-face .poke { display: none; }
+  .live #hero-face .poke { display: block; inset: auto auto 7.6rem calc(50% + 15.5 * 1.7vw); padding: 0; transform: translateX(-50%); }
+  .poke button { min-height: 2.75rem; padding: 0.4rem 1.1rem; font: inherit; font-size: var(--fs-small); font-weight: 640; white-space: nowrap; color: var(--on-board); background: var(--board); border: 2px solid var(--on-board); border-radius: var(--radius); cursor: pointer; transition: opacity 0.25s; }
+  .poke.known button:not(:focus-visible) { opacity: 0; pointer-events: none; }
   #hero .act { position: absolute; inset: auto 0 2.4rem; flex-wrap: nowrap; }
   #hero .act .button { flex: none; }
   #hero .act .button { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
@@ -208,6 +222,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #hero .pin { grid-template-rows: minmax(0, max(68vw, 34rem)) auto; align-content: start; min-height: 44.4rem; }
     .live #hero .pin { top: min(0px, 100vh - 44.4rem); top: min(0px, 100svh - 44.4rem); }
     #hero-face .hero-fade { padding-bottom: 1.8rem; }
+    .live #hero-face .poke { bottom: 1.8rem; }
     /* The board may be a little higher than its place. The buttons lie on the page, not on the board. */
     #hero .act { position: static; flex-wrap: wrap; padding-block: 1.1rem 0.5rem; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
     .cue { flex-basis: 100%; margin: 0; padding: 0; color: var(--text); background: none; }
@@ -232,9 +247,22 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #hero-face .roomy { display: none; }
     #hero-face .wide { display: none; }
     #hero-face .tall { display: block; }
+    /* In the rows below the name (src/board/stage.ts). The pictures need them, so it makes room for those. */
+    .live #hero-face .poke { inset: auto auto auto 50%; transform: translate(-50%, -50%); }
+    .poke.busy button:not(:focus-visible) { opacity: 0; pointer-events: none; }
   }
   @media (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
     #hero-face .brief { font-size: var(--fs-small); }
+  }
+  /* Here the words take one more line, and the title would come up to the button above it. */
+  @media (max-width: 23.4rem) and (max-aspect-ratio: 83/100) {
+    #hero .pin { min-height: 45.4rem; }
+    .live #hero .pin { top: min(0px, 100vh - 45.4rem); top: min(0px, 100svh - 45.4rem); }
+  }
+  /* And here one more. */
+  @media (max-width: 21rem) and (max-aspect-ratio: 83/100) {
+    #hero .pin { min-height: 48.6rem; }
+    .live #hero .pin { top: min(0px, 100vh - 48.6rem); top: min(0px, 100svh - 48.6rem); }
   }
   @media (min-width: 40rem) and (max-aspect-ratio: 83/100) {
     #hero .pin { min-height: calc(60vw + 30rem); }
@@ -249,6 +277,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .scene { display: grid; gap: 1.1rem; align-content: center; padding-block: 4rem; }
   .scene .where { margin-top: -0.6rem; font-size: var(--fs-small); color: var(--muted); }
   .lead { max-width: var(--measure); }
+  /* The same phones for which src/board/card.ts begins on this screen. */
+  .on-phone { display: none; }
+  @media (pointer: coarse) and (max-width: 47.99rem) { .on-computer { display: none; } .on-phone { display: inline; } }
   .scene .note, .scene .role { max-width: var(--measure); font-size: var(--fs-small); }
   .scene .note { color: var(--muted); }
   .mine > div { display: grid; gap: 0.4rem; align-content: start; }
@@ -262,6 +293,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .live .side { display: block; }
   .live #slot { position: sticky; aspect-ratio: 61.4 / 41.4; }
   .live #slot.pressable { cursor: pointer; }
+  .live #slot.grab { cursor: grab; }
+  .live #slot.holding { cursor: grabbing; }
   @media (min-width: 62rem) {
     .live .show { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 4vw, 4.5rem); }
     .live .scene { min-height: 112vh; }
@@ -383,25 +416,34 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
   /* The last screen. As on the first one, the board fills it and the words lie on it. */
   #contact { position: relative; color: var(--on-board); background: var(--board); }
-  .contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: center; padding-block: clamp(4rem, 9vw, 8rem) 3rem; }
+  .contact { display: grid; grid-template: "words draw" auto "guest draw" 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 1.6rem clamp(2rem, 6vw, 6rem); align-content: center; padding-block: clamp(1.5rem, 9vh, 8rem) clamp(1.5rem, 5vh, 3rem); }
+  .contact .draw { grid-area: draw; align-self: end; }
+  #guest { grid-area: guest; align-self: end; }
   .contact > div { display: grid; gap: 1.2rem; }
   .contact h2 { font-size: var(--fs-title); font-weight: 800; line-height: 1.16; letter-spacing: -0.04em; }
   #mail { display: none; }
   .live #contact { display: grid; min-height: 100vh; min-height: 100svh; }
-  .live #mail { position: absolute; inset: 0; z-index: 3; display: block; cursor: crosshair; }
+  .live #mail { position: absolute; inset: 0; z-index: 3; display: block; touch-action: pan-y pinch-zoom; }
+  .live #mail.grab, .live #mail.holding { cursor: crosshair; }
   .live .contact { position: relative; z-index: 4; pointer-events: none; }
-  .live .contact :is(h2, p, ul, a, button) { pointer-events: auto; }
-  .live .contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .live .contact :is(h2, p, ul, a, button, label, input) { pointer-events: auto; }
   .live .contact .still { display: none; }
-  .live .contact .draw { align-self: end; }
-  #mail:focus-visible { outline-offset: -6px; }
-  #mail.drawing { touch-action: none; }
-  #draw-tools { display: grid; gap: 0.9rem; }
-  #draw-tools[hidden], .button[hidden] { display: none; }
+  /* The place for both names, in the middle of the right half of the window. The board draws them there (src/board/ending.ts).
+     It is always beside or above the field to write in, and low enough that both are in the window at the end of the page. */
+  #names { display: none; }
+  .live #names { display: block; width: min(50vw - 3rem, 80vh); width: min(50vw - 3rem, 80svh); aspect-ratio: 4 / 3; transform: translateX(calc(25vw - 50% - clamp(1rem, 3vw, 3rem))); }
+  #guest { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; max-width: 27rem; }
+  #guest > :is(label, .note) { grid-column: 1 / -1; }
+  #guest label { width: fit-content; font-size: var(--fs-small); font-weight: 640; }
+  #guest input { min-width: 0; min-height: 3rem; padding: 0.55rem 0.8rem; font: inherit; color: var(--on-board); background: var(--disc-off); border: 2px solid var(--on-board); border-radius: var(--radius); }
+  #guest .button:disabled { opacity: 0.55; }
+  #guest[hidden], .button[hidden] { display: none; }
   .contact .note { min-height: 1.7em; font-size: var(--fs-small); color: var(--board-muted); }
   @media (max-aspect-ratio: 83/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
-    .live .contact { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; align-content: end; padding-block: 46vh 1.6rem; padding-block: 46svh 1.6rem; }
-    .live .contact > div { gap: 0.8rem; }
+    .contact { grid-template: "words" auto "draw" auto "guest" auto / minmax(0, 1fr); padding-block: clamp(1.5rem, 6vh, 5rem) 1.6rem; }
+    .contact > div { gap: 0.8rem; }
+    /* What is left of the window beside the field, its note and the line below the section. */
+    .live #names { width: clamp(12rem, 133vh - 24.8rem, min(100%, 40rem)); width: clamp(12rem, 133svh - 24.8rem, min(100%, 40rem)); margin-inline: auto; transform: none; }
   }
   .site-check { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: center; margin-top: 0.8rem; }
   .site-check[hidden] { display: none; }

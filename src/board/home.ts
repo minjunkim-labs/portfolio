@@ -1,9 +1,12 @@
 // The home page: one board that follows the scroll from the first screen to the letter at the end.
 // With reduced motion there is no big board: the picture beside each text is redrawn instead.
-import { makeDesk, move } from "./desk.ts";
+import { makeDesk } from "./desk.ts";
 import * as desks from "./desk.ts";
+import { EndingScene } from "./ending.ts";
+import { Frame, toPaths } from "./frame.ts";
 import { wireSiteCheck } from "./site.ts";
 import { mountStage } from "./stage.ts";
+import { forget, remember, visitor, written } from "./visitor.ts";
 
 const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) => root.querySelector<T>(selector)!;
 const root = document.documentElement;
@@ -16,7 +19,6 @@ let stage: ReturnType<typeof mountStage> = null;
 /** The scene on the board, or -1. The background and the bar go with it. */
 let shown = -1;
 let follow = () => {};
-const drawTools = [...document.querySelectorAll<HTMLElement>("#draw-tools [data-act=copy], #draw-tools [data-act=erase]")];
 if (!desks.calm) {
   root.classList.add("live");
   stage = mountStage({
@@ -24,27 +26,36 @@ if (!desks.calm) {
     hero: $("#hero"),
     face: $("#hero-face"),
     heroText: [...document.querySelectorAll<HTMLElement>(".hero-fade")],
+    poke: $("#hero .poke"),
     slot,
     blocks,
     years: $("#years"),
     mail: $("#mail"),
+    names: $("#names"),
+    mailText: [...document.querySelectorAll<HTMLElement>("#contact .contact > div:not(.draw)")],
     scenes: desk.scenes,
     stops: captions.map((c) => Number(c.dataset.from)),
     onScene(i) {
       shown = i;
       follow();
-      if (i < 0) return;
+      if (i < 0) return desk.depart();
       slot.classList.toggle("pressable", desk.pressable(i));
       desk.arrive(i);
     },
     onStep: desk.stepped,
     onCell: desk.press,
+    grip: desk.grip,
     onMonth(month) {
       const now = captions.filter((c) => Number(c.dataset.from) <= month).at(-1);
       for (const c of captions) c.classList.toggle("now", c === now);
     },
-    onPaint() {
-      for (const tool of drawTools) tool.hidden = false;
+    onWrite: (name) => remember(name),
+    onPicture(n, pressed) {
+      const poke = $("#hero .poke");
+      poke.classList.toggle("busy", n > 0);
+      for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) line.classList.toggle("now", line.dataset.picture === String(n));
+      // What the ring brought, for those who only hear the page.
+      if (pressed) $("[role=status]", poke).textContent = poke.dataset.names!.split(",")[n]!;
     },
   });
   if (!stage) root.classList.remove("live");
@@ -59,7 +70,6 @@ desk.onCalm(() => {
   stage?.stop();
   stage = null;
   root.classList.remove("live");
-  $("#draw-tools").hidden = true;
   desk.use(null);
   for (const run of toStill) run();
   if (reading.id === "years") $("#career").scrollIntoView();
@@ -150,30 +160,43 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
 // ---------------------------------------------------------------- contact
 
 {
-  const tools = $("#draw-tools");
-  if (stage) tools.hidden = false;
-  const [toggle, erase, copy] = ["draw", "erase", "copy"].map((a) => $<HTMLButtonElement>(`[data-act=${a}]`, tools));
-  const note = $("[data-note]", tools);
-  // A mouse or a keyboard can always draw. A finger needs the switch, or it could not scroll past the board.
-  toggle!.hidden = !matchMedia("(any-pointer: coarse)").matches;
-  toggle!.addEventListener("click", () => {
-    const on = toggle!.getAttribute("aria-pressed") !== "true";
-    toggle!.setAttribute("aria-pressed", String(on));
-    toggle!.textContent = on ? "그리기 끝내기" : "손가락으로 그리기";
-    $("#mail").classList.toggle("drawing", on);
-    stage?.touchDraws(on);
+  const tools = $("#guest");
+  const field = $<HTMLInputElement>("input", tools);
+  const erase = $<HTMLButtonElement>("button", tools);
+  const picture = new EndingScene();
+  /** Shows the name on the moving board, and in the picture that stands for it. */
+  const show = () => {
+    const name = visitor();
+    const some = name?.includes(1) ? name : null;
+    stage?.welcome(some);
+    picture.name = some;
+    const frame = new Frame();
+    picture.draw(frame);
+    for (const [face, d] of Object.entries(toPaths(frame))) $(`#contact .still .${face}`).setAttribute("d", d);
+    erase.disabled = !some;
+  };
+  let own = false;
+  // From the scene of the mobile ID, or from a hand on this board.
+  addEventListener("visitor", () => {
+    if (!own) field.value = "";
+    show();
   });
+  field.addEventListener("input", () => {
+    own = true;
+    if (field.value.trim()) remember(written(field.value));
+    else forget();
+    own = false;
+  });
+  // The keyboard of a phone goes, and the names are in sight.
+  field.addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && field.blur());
+  erase.addEventListener("click", () => {
+    forget();
+    field.focus();
+  });
+  tools.hidden = false;
+  show();
+  toStill.push(show);
   wireSiteCheck($<HTMLButtonElement>("#check-site button"), $("#check-site [data-site]"));
   $("#check-site").hidden = false;
-  $("#contact .email").addEventListener("click", () => stage?.openMail());
-  erase!.addEventListener("click", () => stage?.erase());
-  copy!.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(stage!.picture());
-      note.textContent = "그림을 글자로 복사했습니다. 메일이나 메신저에 붙여 넣으세요.";
-      move(copy!, [{ transform: "scale(0.92)" }, { transform: "scale(1.05)" }, { transform: "none" }], 320);
-    } catch {
-      note.textContent = "복사하지 못했습니다. 브라우저가 클립보드를 막았습니다.";
-    }
-  });
+  $("#contact .email").addEventListener("click", () => stage?.cheer());
 }

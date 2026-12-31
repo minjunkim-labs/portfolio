@@ -9,6 +9,10 @@ export interface Scene {
   draw(frame: Frame): void;
   /** What stands where in the picture. */
   labels?(): Label[];
+  /** The part with a light behind its paper discs (Pose in renderer.ts). */
+  lit?(): { x: number; y: number; cols: number; rows: number } | null;
+  /** The discs turn faster, to keep up with a hand. */
+  readonly quick?: boolean;
 }
 
 /** Runs a scene to its end, for static pictures and reduced motion. */

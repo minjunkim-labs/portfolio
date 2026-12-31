@@ -28,11 +28,13 @@ const ended = <T extends Scene>(scene: T) => {
   settle(scene);
   return scene;
 };
+const app = new AppScene();
+app.connect([0, 1, 2, 3]);
 export const stills: Record<string, Scene> = {
   "tbn-app": ended(new MapScene()),
   "qr-session": ended(new IdScene()),
   "cs-answer": ended(new AnswerScene()),
-  "myd-app": ended(new AppScene()),
+  "myd-app": ended(app),
   "ios-26-4": splash,
   "tbn-force-update": gate,
   "web-deploy": hash,

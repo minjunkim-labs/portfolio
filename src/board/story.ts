@@ -64,6 +64,16 @@ const thinName = (f: Frame, x: number, y: number) => NAME_THIN.forEach((glyph, i
 /** Before anyone scrolls the board shows what is below: the name, a picture of each main case, the name again. */
 export const heroScenes: Scene[] = [hero(thinName, [31, 15], [7, 13]), ...pictures.map((p) => hero(p, [32, 8], [7, 8]))];
 
+/** The phone that the name turns into. The pictures of the offer are on its screen. */
+export function drawPhone(f: Frame) {
+  const [x, y, w, h] = [15, 0, 30, 40];
+  f.box(x, y, w, h, ON);
+  // Round corners.
+  for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]] as const) for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) f.set(sx ? x + w - 1 - dx : x + dx, sy ? y + h - 1 - dy : y + dy, OFF);
+  for (const [px, py] of [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]] as const) f.set(x + px, y + py, ON);
+  f.rect(26, 3, 8, 1, ON);
+  f.rect(24, 36, 12, 1, ON);
+}
 /** The picture of the offer that the visitor is reading or pointing at. A new one wipes over the old one. */
 export class OfferScene implements Scene {
   private now = 0;
@@ -82,10 +92,12 @@ export class OfferScene implements Scene {
   draw(f: Frame) {
     const [x, y] = [17, 9];
     pictures[this.now]!(f, x, y);
-    if (this.wipe >= 1) return;
-    const old = new Frame();
-    pictures[this.before]!(old, x, y);
-    for (let i = 0; i < f.data.length; i += 1) if (i % COLS > this.wipe * COLS) f.data[i] = old.data[i]!;
+    if (this.wipe < 1) {
+      const old = new Frame();
+      pictures[this.before]!(old, x, y);
+      for (let i = 0; i < f.data.length; i += 1) if (i % COLS > this.wipe * COLS) f.data[i] = old.data[i]!;
+    }
+    drawPhone(f);
   }
 }
 
@@ -124,48 +136,3 @@ export function drawYears(f: Frame, month: number, view: { left: number; small: 
   for (let i = m + 1; i < MONTHS; i += 1) if (i % 3 === 0) f.set(FIRST + i, top, PAPER);
 }
 export const yearsScene: Scene = still((f) => drawYears(f, monthsFrom(END), { left: 0, small: false, down: 6 }));
-
-// ---------------------------------------------------------------- the letter
-
-const envelope = (f: Frame, x: number, y: number, w: number, h: number, flap: -1 | 1) => {
-  f.box(x, y, w, h, ON);
-  for (let i = 1; i < w / 2; i += 1) {
-    const at = y + flap * Math.round(i * 0.72);
-    f.set(x + i, at, ON);
-    f.set(x + w - 1 - i, at, ON);
-  }
-};
-const TICK = ["..........##", ".........###", "........###.", "##.....###..", "###...###...", ".###.###....", "..#####.....", "...###......", "....#......."];
-/** The letter, closed or with its flap up and a checked page looking out. */
-function drawLetter(f: Frame, x: number, y: number, open: boolean) {
-  if (!open) return envelope(f, x, y, LETTER_COLS, 17, 1);
-  // Both end on the same row, so that the open one does not come nearer to the words below.
-  y -= 2;
-  envelope(f, x, y + 4, LETTER_COLS, 15, -1);
-  f.rect(x + 3, y + 4, 20, 1, OFF);
-  f.rect(x + 3, y, 1, 15, PAPER);
-  f.rect(x + 22, y, 1, 15, PAPER);
-  f.rect(x + 3, y, 20, 1, PAPER);
-  f.art(x + 7, y + 4, TICK, ON);
-}
-function drawSmallLetter(f: Frame, x: number, y: number, open: boolean) {
-  if (!open) return envelope(f, x, y, 16, 11, 1);
-  envelope(f, x, y + 2, 16, 9, -1);
-  f.rect(x + 2, y + 2, 12, 1, OFF);
-  f.rect(x + 2, y - 2, 1, 11, PAPER);
-  f.rect(x + 13, y - 2, 1, 11, PAPER);
-  f.rect(x + 2, y - 2, 12, 1, PAPER);
-  f.art(x + 5, y + 1, ["......#", ".....#.", "#...#..", ".#.#...", "..#...."], ON);
-}
-export const LETTER_COLS = 26;
-/** The row below the letter on a tall board. */
-export const LETTER_ENDS = 27;
-/** Beside the words on a wide board, above them on a tall one. The small ones are for windows that do not show the whole board: nearly square ones, and phones. */
-export const letters = {
-  wide: (f: Frame, open: boolean) => drawLetter(f, 32, 4, open),
-  aside: (f: Frame, open: boolean) => drawSmallLetter(f, 30, 7, open),
-  tall: (f: Frame, open: boolean) => drawLetter(f, 7, 10, open),
-  small: (f: Frame, open: boolean) => drawSmallLetter(f, 12, 5, open),
-};
-export const mailCentre = { wide: { x: 45, y: 12 }, aside: { x: 38, y: 10 }, tall: { x: 20, y: 13 }, small: { x: 20, y: 8 } };
-export const mailScene: Scene = still((f) => letters.wide(f, false));

@@ -7,15 +7,17 @@ interface Props {
   pairs?: boolean;
   /** Seven equal cells in a row, for many short names. */
   cells?: boolean;
+  /** Each is on or off by itself. Otherwise one of them is chosen. */
+  many?: boolean;
 }
-const { name, legend, options, pairs, cells } = Astro.props;
+const { name, legend, options, pairs, cells, many } = Astro.props;
 ---
 
-<fieldset class:list={["choice", { pairs, cells }]}>
+<fieldset class:list={["choice", { pairs, cells, many }]}>
   <legend>{legend}</legend>
   <div>
     {options.map((o, i) => (
-      <label><input type="radio" name={name} value={o.value} checked={i === 0} /><span>{o.label}</span></label>
+      <label><input type={many ? "checkbox" : "radio"} name={name} value={o.value} checked={!many && i === 0} /><span>{o.label}</span></label>
     ))}
   </div>
 </fieldset>

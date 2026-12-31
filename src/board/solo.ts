@@ -2,6 +2,7 @@
 import { COLS, COUNT, Frame, ROWS, type Face } from "./frame.ts";
 import { Renderer } from "./renderer.ts";
 import type { Scene } from "./scenes.ts";
+import { wireTouch, type Grip } from "./touch.ts";
 
 const GRID = { cols: COLS, rows: ROWS };
 /** How long the picture takes to turn up, in milliseconds, and after which part of it the scene starts. */
@@ -9,10 +10,11 @@ export const TURN_UP = 700;
 export const STARTS = 0.3;
 const smooth = (v: number) => v * v * (3 - 2 * v);
 
-export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(done: boolean): unknown; press(x: number, y: number): unknown }) {
+export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(done: boolean): unknown; press(x: number, y: number): unknown; grip?(): Grip | undefined }, { grid = GRID, calm = false } = {}) {
   const renderer = Renderer.create(canvas);
   if (!renderer) return null;
-  const frame = new Frame();
+  const frame = new Frame(grid.cols, grid.rows);
+  const count = grid.cols * grid.rows;
   const [from, to, turn] = [new Uint8Array(COUNT), new Uint8Array(COUNT), new Float32Array(COUNT).fill(1)];
   const light = { x: -0.4, y: -0.7, tx: -0.4, ty: -0.7 };
   let [width, height, cell] = [0, 0, 1];
@@ -35,24 +37,25 @@ export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(do
     last = now;
     light.x += (light.tx - light.x) * Math.min(1, dt * 7);
     light.y += (light.ty - light.y) * Math.min(1, dt * 7);
+    if (calm) [light.x, light.y] = [light.tx, light.ty];
     let busy = Math.abs(light.tx - light.x) + Math.abs(light.ty - light.y) > 0.01;
     // The picture turns up from the left, and the scene starts under way. All of it must end within five seconds.
-    const shown = (now - born) / TURN_UP;
+    const shown = calm ? 2 : (now - born) / TURN_UP;
     if (shown < 1.2) busy = true;
     if (moving && shown > STARTS) {
       moving = scene.step(dt);
       on.step(!moving);
     }
     scene.draw(frame.clear());
-    for (let i = 0; i < COUNT; i += 1) {
-      const face = (i % COLS) / COLS < shown ? (frame.data[i] as Face) : 0;
+    for (let i = 0; i < count; i += 1) {
+      const face = (i % grid.cols) / grid.cols < shown ? (frame.data[i] as Face) : 0;
       if (turn[i]! >= 1 && to[i] !== face) {
         from[i] = to[i]!;
         to[i] = face;
         turn[i] = 0;
       }
       if (turn[i]! < 1) {
-        turn[i] = Math.min(1, turn[i]! + dt * (4.2 + (i % 7) * 0.35));
+        turn[i] = calm ? 1 : Math.min(1, turn[i]! + dt * (4.2 + (i % 7) * 0.35) * (scene.quick ? 2.2 : 1));
         busy = true;
       }
       renderer!.state[i * 4] = smooth(turn[i]!);
@@ -60,14 +63,16 @@ export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(do
       renderer!.state[i * 4 + 2] = to[i]!;
       renderer!.state[i * 4 + 3] = Math.sin(turn[i]! * Math.PI) * 0.35;
     }
-    renderer!.draw({ x: width / 2, y: height / 2, cell, from: GRID, to: GRID, morph: 1, tiltX: light.y * 0.035, tiltY: light.x * 0.05, lightX: light.x, lightY: light.y, words: { labels: scene.labels?.() ?? [], alpha: Math.min(1, Math.max(0, shown * 3 - 2.6)) } }, width, height);
+    const alpha = Math.min(1, Math.max(0, shown * 3 - 2.6));
+    const lit = scene.lit?.();
+    renderer!.draw({ x: width / 2, y: height / 2, cell, from: grid, to: grid, morph: 1, tiltX: light.y * 0.035, tiltY: light.x * 0.05, lightX: light.x, lightY: light.y, lit: lit ? { ...lit, alpha } : undefined, words: { labels: scene.labels?.() ?? [], alpha } }, width, height);
     if (busy || moving) wake();
     else last = 0;
   }
   const measure = () => {
     [width, height] = [canvas.clientWidth, canvas.clientHeight];
     // The canvas is a little larger than the board, so that the shadow and the tilt have room.
-    cell = width / (COLS + 4);
+    cell = width / (grid.cols + 4);
     renderer!.resize(width, height, Math.min(devicePixelRatio || 1, 2));
     wake();
   };
@@ -79,11 +84,11 @@ export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(do
     light.ty = (e.clientY / innerHeight) * 2 - 1;
     wake();
   }, { passive: true });
-  canvas.addEventListener("click", (e) => {
+  const at = (clientX: number, clientY: number) => {
     const box = canvas.getBoundingClientRect();
-    const [x, y] = [Math.floor((e.clientX - box.left - width / 2) / cell + COLS / 2), Math.floor((e.clientY - box.top - height / 2) / cell + ROWS / 2)];
-    if (x >= 0 && y >= 0 && x < COLS && y < ROWS) on.press(x, y);
-  });
+    return { x: (clientX - box.left - width / 2) / cell + grid.cols / 2, y: (clientY - box.top - height / 2) / cell + grid.rows / 2 };
+  };
+  wireTouch(canvas, at, () => on.grip?.(), (x, y) => x >= 0 && y >= 0 && x < grid.cols && y < grid.rows && on.press(x, y));
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
     colors();
     wake();
