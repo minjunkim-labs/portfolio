@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { chromium, expect, test, type Locator, type Page } from "@playwright/test";
 import { loadDesign } from "../design.mjs";
 
@@ -1243,6 +1244,50 @@ test("다른 페이지에서 지운 이름은 뒤로 가기로 되살아난 홈�
     await expect(page.locator("#contact").getByRole("button", { name: "지우기" })).toBeEnabled({ enabled: Boolean(last) });
   }
   await browser.close();
+});
+
+test("방문자가 쓴 글자와 그 그림은 방문 통계가 읽지 않는 자리에만 나온다", async ({ page }) => {
+  // The build of the tests has no key, so this checks what the page tells the library.
+  const setup = readFileSync("src/components/PostHog.astro", "utf8");
+  for (const off of ["capture_dead_clicks: false", "disable_session_recording: true", "capture_heatmaps: false"]) expect(setup).toContain(off);
+  const name = "가나다라마바사아자차카타파하거너더러";
+  /** Where the name stands: in a text, an attribute or a field. `open` are the places that the library may read. */
+  const places = () => page.evaluate((start) => {
+    const said = [...document.body.querySelectorAll("*")].filter((e) =>
+      [...e.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.includes(start)) ||
+      [...e.attributes].some((a) => a.value.includes(start)) ||
+      (e instanceof HTMLInputElement && e.value.includes(start)));
+    const drawn = [...document.querySelectorAll(".still path")];
+    return { said: said.map((e) => e.localName), drawn: drawn.length, open: [...said, ...drawn].filter((e) => !e.closest(".ph-no-capture")).map((e) => e.outerHTML.slice(0, 120)) };
+  }, name.slice(0, 3));
+  // Without motion every scene has its still picture, and the name is drawn into it.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.locator("#qr-session [data-name]").fill(name);
+  await expect(page.locator("#qr-session output")).toContainText("이름이 길어서");
+  await page.locator("#guest-name").fill(name);
+  await expect(page.locator("#guest .note")).toContainText("이름이 길어서");
+  const home = await places();
+  expect(home.open).toEqual([]);
+  expect(home.said).toEqual(expect.arrayContaining(["input", "output", "p"]));
+  expect(home.drawn).toBeGreaterThan(0);
+
+  const phone = await work(page, "qr-session");
+  await phone.root.getByRole("radio", { name: "이 화면" }).check();
+  await phone.root.locator("[data-name]").fill(name);
+  await expect(phone.output).toContainText("이름이 길어서");
+  const detail = await places();
+  expect(detail.open).toEqual([]);
+  expect(detail.said).toEqual(expect.arrayContaining(["input", "output"]));
+
+  const hash = await work(page, "web-deploy");
+  await hash.root.getByRole("textbox").fill(name);
+  const file = await places();
+  expect(file.open).toEqual([]);
+  expect(file.said).toContain("input");
+  // The page of the phone has no statistics at all.
+  await page.goto("/pass/");
+  expect(await page.content()).not.toContain("posthog");
 });
 
 test("좁은 휴대폰에서도 구조 그림의 괄호는 안의 말과 한 줄에 있다", async ({ page }) => {

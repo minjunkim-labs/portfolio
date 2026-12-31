@@ -117,9 +117,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
         </div>
         <div id="guest" hidden>
           <label for="guest-name">이름</label>
-          <input id="guest-name" type="text" maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" />
+          <input id="guest-name" class="ph-no-capture" type="text" maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" />
           <button type="button" class="button quiet">지우기</button>
-          <p class="note">이름을 쓰면 보드에 제 이름과 나란히 나옵니다. 이 브라우저에서만 쓰고, 탭을 닫으면 사라집니다.</p>
+          <p class="note ph-no-capture">이름을 쓰면 보드에 제 이름과 나란히 나옵니다. 이 브라우저에서만 쓰고, 탭을 닫으면 사라집니다.</p>
         </div>
       </div>
     </section>
