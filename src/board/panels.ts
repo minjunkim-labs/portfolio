@@ -183,8 +183,13 @@ function app(): Panel {
       scene.connect(DATA.map((_, i) => i));
       mark();
     },
+    press(x, y) {
+      if (!scene.press(x, y)) return false;
+      mark();
+      return true;
+    },
     grip: {
-      grabs: (x, y) => scene.grabs(x, y),
+      grabs: (x, y, finger) => scene.grabs(x, y, finger),
       drag(x, y, first) {
         scene.drag(x, y, first);
         mark();

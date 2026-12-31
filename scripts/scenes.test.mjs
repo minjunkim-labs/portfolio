@@ -387,13 +387,16 @@ test("MyD: 데이터 그림을 앱으로 끌거나 누르면 연결되고, 다�
   assert.deepEqual(connected(scene), [0, 1, 2]);
   // Three of four open nothing. The last one opens all of the screens.
   assert.equal(scene.screens, 0);
+  // A finger takes only a picture that waits, not its name, so that the page can still be scrolled there.
+  assert.deepEqual([scene.grabs(5, 35, true), scene.grabs(14, 35, true), scene.grabs(14, 35)], [true, false, true]);
   assert.deepEqual(carry([14, 35], [14, 35]), [0, 1, 2, 3]);
   assert.equal(scene.screens, SCREENS);
-  // Pressed again, or put back where it came from, it is out, and the screens close.
-  assert.deepEqual(carry([5, 5], [5, 5]), [1, 2, 3]);
-  assert.equal(scene.screens, 0);
-  assert.deepEqual(carry([5, 15], [32, 20]), [1, 2, 3]);
-  assert.equal(scene.grabs(50, 15), false);
+  // What is connected cannot be dragged away by accident. A press takes it out, and the screens close.
+  for (const y of [5, 15, 25, 35]) assert.equal(scene.grabs(5, y), false);
+  assert.equal(scene.press(5, 5), true);
+  settle(scene);
+  assert.deepEqual([scene.joined, scene.screens], [[1, 2, 3], 0]);
+  assert.equal(scene.press(33, 20), false);
 });
 
 test("MyD: 선택 칸은 하나씩 켜고 끄며, 날아가는 도중에 다시 눌러도 어긋나지 않는다", () => {
@@ -569,11 +572,12 @@ test("답변: 근거 점수가 기준에 닿을 때만 답하고, 기준을 옮�
 test("연락: 두 이름은 어떤 창에서도 보드 안에 온전히 있고, 글이 있는 쪽을 비워 둔다", () => {
   // Window width and height, height of the section, and whether the words stand below the names.
   for (const [width, height, section, stacked] of [[390, 844, 900, true], [360, 640, 760, true], [430, 932, 932, true], [820, 1180, 1180, true], [1024, 1366, 1366, true], [640, 640, 720, false], [820, 844, 844, false], [1024, 768, 768, false], [1440, 813, 813, false], [1440, 900, 900, false], [844, 500, 640, false], [2560, 1080, 1080, false], [3440, 1440, 1440, false]]) {
-    for (const below of [0, 77]) {
-      const { cell, layout, place } = endingView(width, section, height, stacked, MOST, below);
-      const at = `${width}x${height} ${below}`;
-      // At the end of the page the top of the board is out of the window, but not the names.
-      if (stacked) assert.ok(place.y * cell >= below - 1e-6, at);
+    for (const lost of [0, 77 + Math.max(0, section - height)]) {
+      const { cell, layout, place } = endingView(width, section, height, stacked, MOST, lost);
+      const at = `${width}x${height} ${lost}`;
+      // At the end of the page the top of the board is out of the window, but not the names. Only a short window has no room for both.
+      if (stacked && height > 800) assert.ok(place.y * cell >= lost - 1e-6, at);
+      if (stacked) assert.ok(place.y >= 0 && cell * 40 >= width * 0.6, at);
       assert.ok(layout.cols * layout.rows <= MOST, at);
       assert.ok(layout.cols * cell >= width - 1e-6 && layout.rows * cell >= section, `${at} ${layout.cols}x${layout.rows}`);
       const frame = new Frame(layout.cols, layout.rows);

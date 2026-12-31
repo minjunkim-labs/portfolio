@@ -596,7 +596,7 @@ export class AppScene implements Scene {
   /** For each kind of data: seconds since it was connected, or null. */
   private since: (number | null)[] = DATA.map(() => null);
   /** The picture that a hand carries, or that flies by itself. */
-  private held: { i: number; x: number; y: number; from: Spot; out: boolean } | null = null;
+  private held: { i: number; x: number; y: number; from: Spot } | null = null;
   private flight: { i: number; t: number } | null = null;
   /** A hand has carried one. */
   carried = false;
@@ -643,28 +643,34 @@ export class AppScene implements Scene {
   private under(x: number, y: number) {
     return DATA.findIndex((_, i) => x > -1 && x < 20 && Math.abs(y - waits(i).y) < 5);
   }
-  grabs(x: number, y: number) {
+  /** Only a picture that waits can be dragged. A finger has to be on the picture itself, or it could not scroll the page there. */
+  grabs(x: number, y: number, finger = false) {
     if (this.chapter === "update") return this.revive.grabs(x, y);
-    return this.chapter === "screens" && (this.held !== null || this.under(x, y) >= 0);
+    const i = finger && x > 11 ? -1 : this.under(x, y);
+    return this.chapter === "screens" && (this.held !== null || (i >= 0 && this.since[i] === null));
+  }
+  /** A press connects a picture, or takes it out. Returns false beside the pictures. */
+  press(x: number, y: number) {
+    const i = this.chapter === "screens" ? this.under(x, y) : -1;
+    if (i >= 0) this.toggle(i);
+    return i >= 0;
   }
   drag(x: number, y: number, first: boolean) {
     if (this.chapter === "update") return this.revive.drag(x);
     if (first) {
       const i = this.under(x, y);
       if (this.flight) this.land(this.flight.i);
-      this.held = i < 0 ? null : { i, x, y, from: [x, y], out: this.since[i] !== null };
+      this.held = i < 0 ? null : { i, x, y, from: [x, y] };
       this.carried = true;
-      // Taken out of the app: whatever the hand does now, it was connected before.
-      if (this.held?.out) this.leave(i);
     } else if (this.held) Object.assign(this.held, { x, y });
   }
-  /** Over the app it connects. A mere press sends it there, or takes it out, and anywhere else it goes back. */
+  /** Over the app it connects. A mere press sends it there, and anywhere else it goes back. */
   release() {
     if (!this.held) return;
-    const { i, x, y, from, out } = this.held;
+    const { i, x, y, from } = this.held;
     this.held = null;
     if (x > APP.from && x < APP.to) this.land(i);
-    else if (!out && Math.hypot(x - from[0], y - from[1]) < 4) this.flight = { i, t: 0 };
+    else if (Math.hypot(x - from[0], y - from[1]) < 4) this.flight = { i, t: 0 };
   }
   onJoin = () => {};
   private land(i: number) {

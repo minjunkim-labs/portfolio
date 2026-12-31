@@ -145,7 +145,7 @@ test("연결이 하나뿐이면 도중에 바뀐 QR이 휴대폰의 연결을 �
   await expect(phone.status).toContainText("연결이 끊겼습니다");
   // The old code is worth nothing now.
   const late = await openPhone(browser, board.tokens[0]!);
-  await expect(late.status).toContainText("만료됐습니다");
+  await expect(late.status).toContainText("이미 썼거나 만료된 QR입니다");
   await phone.context.close();
   await late.context.close();
 });
@@ -179,7 +179,10 @@ test("서버는 이 사이트의 보드와 휴대폰만 받고, 이름이 아닌
   }), [token, message]);
   const token = board.tokens[0]!;
   expect(await closed(token, JSON.stringify({ t: "draw", name: "<b>글</b>" }))).toBe(4006);
-  expect(await closed(token, "x".repeat(201))).toBe(4006);
+  // A code works once, also for one that did not behave. The board then asks for the next.
+  expect(await closed(token, "x".repeat(201))).toBe(4001);
+  await expect.poll(() => board.tokens.length).toBeGreaterThan(1);
+  expect(await closed(board.tokens.at(-1)!, "x".repeat(201))).toBe(4006);
   // Wrong codes, more than one board bears, do not spoil the codes that come after them.
   for (let i = 0; i < 11; i += 1) expect(await closed(`${token.slice(0, 9)}000000`, "")).toBe(4001);
   const before = board.tokens.length;

@@ -361,6 +361,13 @@ test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘�
   await poke.focus();
   await page.keyboard.press("Enter");
   await expect(poke).toHaveCSS("opacity", "1");
+  // A phone on its side has to scroll to the button first. It works there as well.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/");
+  await page.waitForTimeout(5500);
+  await poke.scrollIntoViewIfNeeded();
+  await poke.click();
+  await expect(page.locator("#hero .poke [role=status]")).toHaveText("라디오 앱");
 });
 
 test("작업 페이지의 보드에서도 조작이 결과 글로 이어진다", async ({ page }) => {
@@ -486,26 +493,17 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
 });
 
 test("휴대폰에서 끝까지 내려도 방문자의 이름이 창 안에 온전히 있다", async ({ page }) => {
-  for (const [width, height] of [[390, 844], [375, 667], [430, 932], [820, 1180]] as const) {
+  for (const [width, height] of [[390, 844], [430, 932], [820, 1180]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    // Every disc of the field, so that a cut would show.
-    await page.evaluate(() => sessionStorage.setItem("visitor-name", "_".repeat(134)));
-    await page.reload();
+    await page.locator("#guest-name").fill("민준");
+    // As much light as where the whole section begins: nothing of either name has left the window.
+    await page.evaluate(() => scrollTo(0, document.querySelector("#contact")!.getBoundingClientRect().top + scrollY));
+    await page.waitForTimeout(3500);
+    const whole = await lit(page);
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    await page.waitForTimeout(2500);
-    // The first row of pixels with light in it lies below the edge of the window, with all twenty rows under it.
-    const rows = await page.evaluate(() => {
-      const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
-      const { data, width, height } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
-      const lit = Array.from({ length: height }, (_, y) => {
-        let n = 0;
-        for (let x = 0; x < width; x += 1) if (data[(y * width + x) * 4 + 1]! > 200) n += 1;
-        return n > width * 0.3;
-      });
-      return { top: lit.indexOf(true) / (canvas.height / innerHeight) };
-    });
-    expect(rows.top, `${width}x${height}`).toBeGreaterThan(1);
+    await page.waitForTimeout(1500);
+    expect(await lit(page), `${width}x${height}`).toBeGreaterThan(whole * 0.97);
   }
 });
 

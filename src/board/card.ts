@@ -21,6 +21,8 @@ export function card(): Panel {
   /** This screen took over because no phone could be connected. */
   let alone = false;
   let missing = false;
+  /** The visitor asked for a QR, and hears what comes of it. */
+  let asked = false;
   let last: readonly [number, number] | null = null;
 
   const field = () => $<HTMLInputElement>("[data-name]", root);
@@ -35,8 +37,16 @@ export function card(): Panel {
   };
   /** The same for something that the phone did. */
   const tell = () => {
+    if (scene.part !== "pass") return show();
     mark();
     host.news();
+  };
+  /** The same for a QR, or for the news that there is none. Nobody has to hear of one that came by itself. */
+  const answer = () => {
+    const now = asked;
+    asked = false;
+    if (now) tell();
+    else show();
   };
   /** The board may be out of sight, or its tab asleep. The phone still gets the end of its check. */
   const conclude = () => {
@@ -59,7 +69,7 @@ export function card(): Panel {
         if (!next) return alonely();
         if (pass.phase === "opening" || pass.phase === "qr") code();
         else pass.turn += 1;
-        return show();
+        return answer();
       case "in":
         pass.own();
         pass.show("write");
@@ -81,7 +91,9 @@ export function card(): Panel {
         pass.show("cut");
         break;
       case "out":
-        if (pass.phase === "write" || pass.phase === "check") meeting?.say({ t: "next" }), pass.show("opening");
+        if (pass.phase !== "write" && pass.phase !== "check") return;
+        meeting?.say({ t: "next" });
+        pass.show("opening");
         break;
     }
     tell();
@@ -92,7 +104,7 @@ export function card(): Panel {
     $<HTMLInputElement>("input[name=pass-on][value=here]", root).checked = true;
     pass.begin();
     pass.show("write");
-    show();
+    answer();
   };
   const open = () => {
     if (meeting) return;
@@ -127,6 +139,11 @@ export function card(): Panel {
       code();
     } else open();
     show();
+  };
+  /** Back at a pass that rested. The name that the visitor wrote is still on it. */
+  const resume = () => {
+    if (pass.here && !pass.empty && !pass.example) pass.show("write");
+    else again();
   };
   pass.onChange = () => {
     if (!pass.here) meeting?.say({ t: "next" });
@@ -174,7 +191,7 @@ export function card(): Panel {
       clearTimeout(grace);
       if (scene.part !== "pass" || pass.phase !== "idle") return;
       if (!pass.here) open();
-      else if (!matchMedia("(pointer: coarse)").matches) again();
+      else if (!matchMedia("(pointer: coarse)").matches) resume(), show();
     },
     leave() {
       clearTimeout(grace);
@@ -192,7 +209,7 @@ export function card(): Panel {
     chapter: () => (scene.part === "pass" && pass.phase === "check" ? `check${pass.turn}` : ""),
     press() {
       if (scene.part !== "pass") return false;
-      if (pass.phase === "idle") again();
+      if (pass.phase === "idle") resume();
       else if (!pass.here || pass.phase !== "write" || pass.armed) return false;
       pass.armed = true;
       return true;
@@ -255,11 +272,17 @@ export function card(): Panel {
         run();
         host.play();
       });
-      act("qr", again);
-      act("rejoin", () => {
-        [alone, pass.here] = [false, false];
-        $<HTMLInputElement>("input[name=pass-on][value=phone]", root).checked = true;
+      act("qr", () => {
+        asked = true;
         again();
+      });
+      act("rejoin", () => {
+        [alone, pass.here, asked] = [false, false, true];
+        const phone = $<HTMLInputElement>("input[name=pass-on][value=phone]", root);
+        phone.checked = true;
+        again();
+        // The button is gone now.
+        phone.focus({ preventScroll: true });
       });
       act("clear", () => {
         again();
@@ -270,7 +293,7 @@ export function card(): Panel {
       });
       act("check", () => {
         if (pass.phase === "check") return;
-        if (pass.phase === "idle") again();
+        if (pass.phase === "idle") resume();
         missing = pass.empty;
         pass.show(missing ? "write" : "check");
       });

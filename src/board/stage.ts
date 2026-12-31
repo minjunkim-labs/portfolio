@@ -181,9 +181,10 @@ export function mountStage(parts: StageParts) {
     jumpTop = Number.parseFloat(getComputedStyle(blocks[1]!).scrollMarginTop) || 0;
     // Words below the names, as in index.astro.
     const stacked = getComputedStyle(mail.parentElement!.querySelector(".contact")!).gridTemplateColumns.split(" ").length === 1;
+    const section = mail.getBoundingClientRect().height;
     // What follows the section may be opened, but only its closed height counts.
-    const below = Math.min(96, parts.below.getBoundingClientRect().height);
-    ending = endingView(width, mail.getBoundingClientRect().height, height, stacked, MOST, below);
+    const lost = Math.min(96, parts.below.getBoundingClientRect().height) + Math.max(0, section - height);
+    ending = endingView(width, section, height, stacked, MOST, lost);
     redrawEnding();
     renderer.resize(width, height, ratio);
   };
@@ -412,7 +413,7 @@ export function mountStage(parts: StageParts) {
     // The first screen. Once the board leaves, the discs of the name fly up and land as a phone.
     const first = at.zone === "hero";
     if (first && !began) began = now;
-    if (scrollY > 4) [ended, tap] = [true, null];
+    if (scrollY > over + 4) [ended, tap] = [true, null];
     const played = ended ? Infinity : now - began;
     if (first && played < SHOW_END && !peek) busy = true;
     const pictures = heroLayout === TALL ? heroes.tall : heroes.wide;
@@ -548,7 +549,7 @@ export function mountStage(parts: StageParts) {
     wake();
   });
   hero.addEventListener("click", (e) => {
-    if (pose?.zone !== "hero" || scrollY > 4 || (e.target as Element).closest("a")) return;
+    if (pose?.zone !== "hero" || scrollY > over + 4 || (e.target as Element).closest("a")) return;
     // The keyboard presses the button, and the ring then begins in the middle of the picture.
     const c = e.detail ? cellAt(e.clientX, e.clientY) : heroLayout === TALL ? { x: 20, y: 18 } : { x: 45, y: 19 };
     if (!c) return;
