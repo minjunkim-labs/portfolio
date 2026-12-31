@@ -511,8 +511,9 @@ export function mountStage(parts: StageParts) {
 
   wireTouch(slot, (x, y) => (active >= 0 && pose?.zone === "stage" ? pointAt(x, y) : null), () => parts.grip(active), (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && parts.onCell(active, x, y));
 
-  // The words fade out but stay reachable. Moving the focus to them brings the first screen back.
-  for (const text of parts.heroText) text.addEventListener("focusin", () => !stopped && scrollY > over + height * 0.1 && scrollTo(0, over));
+  // The words fade out but stay reachable. Moving the focus to them with the keyboard brings the first screen back.
+  // A mouse also moves the focus. The page must not run away under it, or the press would miss the link.
+  for (const text of parts.heroText) text.addEventListener("focusin", (e) => !stopped && (e.target as Element).matches(":focus-visible") && scrollY > over + height * 0.1 && scrollTo(0, over));
 
   // Writing on the last board. A press anywhere else makes a wave, as on the first screen.
   let trail: readonly [number, number] | null = null;

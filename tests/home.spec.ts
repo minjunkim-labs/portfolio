@@ -470,6 +470,21 @@ const lit = (page: Page) => page.evaluate(() => {
   return n;
 });
 
+test("첫 화면을 조금 내린 뒤 아래로 가는 안내를 눌러도 사례로 간다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.locator("html.live")).toHaveCount(1);
+  await page.evaluate(() => scrollTo(0, innerHeight * 0.14));
+  await page.waitForTimeout(400);
+  const box = (await page.getByRole("link", { name: "아래로 내려 네 가지 사례를 만져 보세요" }).boundingBox())!;
+  // The bare mouse: it neither scrolls to the link first nor waits for it to stand still.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(80);
+  await page.mouse.up();
+  await expect(page).toHaveURL(/#work$/);
+});
+
 test("메뉴의 작업으로 와도 보드에 두 그림이 섞이지 않고, 거기서 첫 사례로 바로 간다", async ({ page }) => {
   for (const [width, height] of [[820, 1180], [390, 844], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
