@@ -10,7 +10,7 @@ import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, 
 import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { LARGEST, PAD, reach, size, wide } from "../src/board/labels.ts";
 import { answers, AnswerScene, AppScene, ashore, BorderScene, CHAPTERS, EXAM, EXAMPLES, IdScene, LocalScene, proves, regions, SCREENS, regionAt, stationFor, STEPS } from "../src/board/live.ts";
-import { drawYears, FIRST, heroScenes, heroView, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
+import { FIRST, heroScenes, heroView, OfferScene, RIGHT, yearsScene } from "../src/board/story.ts";
 import { survives, TOKEN, secret, ROOM_LONG, CODE_LONG } from "../src/board/link.ts";
 import { blank, fit, letters, onBoard, pack, PACKED, SMALLEST, stroke, unpack } from "../src/board/pad.ts";
 import { IssueScene } from "../src/board/issue.ts";
@@ -23,7 +23,6 @@ import { MOST } from "../src/board/renderer.ts";
 import { SIGNAL_AT } from "../src/board/revive.ts";
 import { wireTouch } from "../src/board/touch.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
-import { MONTHS } from "../src/data/career.ts";
 import { LISTED, MAIN, works } from "../src/data/works.ts";
 
 const run = (queue, seconds) => {
@@ -681,15 +680,6 @@ test("경력: 마지막 달에는 제품마다 한 줄이 있고, 첫 줄은 전
   for (let i = 0; i < 53; i += 1) assert.notEqual(frame.get(FIRST + i, 23), OFF);
 });
 
-test("경력: 휴대폰에서는 창 왼쪽 끝에 걸친 칸에 아무것도 켜지 않는다", () => {
-  for (const [month, left] of [[0, 0], [20, 13.4], [52, 34.9]]) {
-    const frame = new Frame();
-    drawYears(frame, month, { left, small: true });
-    const lit = Array.from(frame.data, (face, i) => (face === OFF ? COLS : i % COLS));
-    assert.ok(Math.min(...lit) >= left + 1, `${month}`);
-  }
-});
-
 test("작업: 메인 사례에는 장면이 있고, 나머지에는 목록에 쓸 그림이 있다", () => {
   for (const id of MAIN) assert.ok(works.find((w) => w.id === id && w.home)?.scene, id);
   for (const work of works) if (!MAIN.includes(work.id)) assert.ok(dots[work.id], work.id);
@@ -748,17 +738,6 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
       assert.ok(a.x - a.w >= -1.2 && a.x + a.w <= COLS + 0.2 && a.y - a.h >= -1.2 && a.y + a.h <= 40.7, `${name}: ${a.text}`);
       for (const b of boxes.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= a.w + b.w || Math.abs(a.y - b.y) >= a.h + b.h, `${name}: ${a.text}, ${b.text}`);
     });
-  }
-});
-
-test("경력 구간에서 지금 달은 어떤 창에서도 창 안에 있고, 보드가 창의 너비를 채운다", () => {
-  for (const [width, height] of [[390, 844], [640, 700], [700, 760], [767, 800], [820, 844], [820, 1180], [1024, 768], [1070, 768], [1180, 820], [1440, 900], [1920, 940]]) {
-    for (let at = 0; at < MONTHS; at += 1) {
-      const { cell, middle } = yearsView(width, height, width / height <= 1.4, at);
-      const [left, right] = [middle - width / cell / 2, middle + width / cell / 2];
-      assert.ok(FIRST + at >= left && FIRST + at + 1 <= right, `${width}x${height} ${at}`);
-      assert.ok(left >= -1e-9 && right <= COLS + 1e-9, `${width}x${height} ${at}`);
-    }
   }
 });
 

@@ -664,38 +664,33 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
   }
 });
 
-test("길잡이의 경력을 누르면 첫해의 보드가 잘리거나 기울지 않고 창을 채운다", async ({ page }) => {
-  for (const [width, height] of [[390, 844], [820, 1180], [820, 844], [1440, 900]] as const) {
+test("길잡이의 경력을 누르면 회사, 직함, 기간과 첫 제품이 한 화면에 보이고, 되돌아가면 사례가 다시 나온다", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await scene(page, "myd-app");
-    await page.locator('#rail a[href="#career"]').dispatchEvent("click", { detail: 1 });
-    await expect(page.locator("#years .now")).toContainText("2022년 6월");
-    await page.waitForTimeout(900);
-    const box = await page.evaluate(() => {
-      const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
-      const ratio = canvas.width / canvas.clientWidth;
-      const { data, width, height } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
-      const seen = (x: number, y: number) => data[(y * width + x) * 4 + 3]! > 0;
-      // The year is the highest thing that is lit. The green of the discs is far brighter than the board.
-      let [top, bottom, edge] = [height, 0, 0];
-      for (let y = 0; y < height; y += 1) {
-        for (let x = 0; x < width; x += 1) {
-          if (data[(y * width + x) * 4 + 1]! <= 150) continue;
-          [top, bottom] = [Math.min(top, y), y];
-          if (x < 3 * ratio) edge += 1;
-        }
-      }
-      return { top: top / ratio, bottom: bottom / ratio, edge, words: document.querySelector("#years .now")!.getBoundingClientRect().top, corners: [[2, 2], [width - 3, 2], [2, Math.floor(height / 2)], [width - 3, Math.floor(height / 2)]].map(([x, y]) => seen(x!, y!)), at: document.querySelector("#years")!.getBoundingClientRect().top };
-    });
-    expect(Math.abs(box.at), `${width}x${height}`).toBeLessThan(2);
-    expect(box.top, `${width}x${height}`).toBeGreaterThan(6);
-    // The year is whole on the left, and in a window without room beside the lines the words stand below them.
-    expect(box.edge, `${width}x${height}`).toBe(0);
-    if (width < 1440) expect(box.words, `${width}x${height}`).toBeGreaterThan(box.bottom);
-    // On a tall window the board begins at its first month, so only a wide one shows whether it is still small or leaning.
-    if (width === 1440) expect(box.corners).toEqual([true, true, true, true]);
+    await page.locator('#rail a[href="#career"]').dispatchEvent("click");
+    const company = page.locator("#career .company");
+    for (const text of ["Personal AI", "선임연구원", "2022.06 – 2026.10"]) await expect(company).toContainText(text);
+    for (const part of [page.locator("#career h2"), company, page.locator("#career .career li").first().locator("h3")]) {
+      await expect(part, `${width}x${height}`).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.locator('#rail a[href="#career"]')).toHaveAttribute("aria-current", "true");
+    await scene(page, "myd-app");
+    await expect(page.locator('#rail a[href="#myd-app"]')).toHaveAttribute("aria-current", "true");
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.tone)).toBe("myd");
   }
+});
+
+test("사례가 움직이는 동안 연락으로 건너뛰어도 그 결과를 끝까지 알려 준다", async ({ page }) => {
+  await page.goto("/");
+  await scene(page, "cs-answer");
+  await expect(page.locator("#rail a[aria-current]")).toHaveAttribute("href", "#cs-answer");
+  // Only a change that the visitor made is told.
+  await page.locator("#cs-answer").getByRole("radio", { name: /시험 질문 30개/ }).dispatchEvent("click");
+  await page.locator('#rail a[href="#contact"]').dispatchEvent("click");
+  await expect(page.locator("#contact h2")).toBeInViewport();
+  await expect(page.locator("#cs-answer [data-done]")).toContainText("FAQ에 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 });
 
 test("사례를 누르면 보드와 바탕색, 길잡이의 자리가 함께 그 사례로 넘어간다", async ({ page }) => {
@@ -779,7 +774,7 @@ test("키보드만으로 사례를 만질 수 있다", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await expect(root.getByRole("radio", { name: "강릉" })).toBeChecked();
   await expect(output).toContainText("지금은 강원 지역입니다");
-  // On to the contact, and past the months that are only for the eye.
+  // On to the career and the contact.
   await page.locator("#rail a[href='#career']").press("Enter");
   await expect(page.locator("#career h2")).toBeInViewport();
   await page.locator("#rail a[href='#contact']").press("Enter");
@@ -957,28 +952,6 @@ test("앞 사례의 조작도 보드가 다음 사례로 넘어간 뒤에 끝까
   await page.locator("#tbn-app input[value=강릉]").dispatchEvent("click");
   await expect(page.locator("#tbn-app output")).toContainText("지금은 강원 지역입니다");
   await expect(page.locator("#tbn-app [data-done]")).toContainText("지금은 강원 지역입니다");
-});
-
-test("지나온 달에 맞춰 경력의 글이 바뀐다", async ({ page }) => {
-  await page.goto("/");
-  const at = (part: number) => page.evaluate((v) => {
-    const years = document.querySelector<HTMLElement>("#years")!;
-    scrollTo(0, years.getBoundingClientRect().top + scrollY + (years.offsetHeight - innerHeight) * v);
-  }, part);
-  await at(0);
-  await expect(page.locator("#years .now")).toContainText("2022년 6월");
-  await at(1);
-  await expect(page.locator("#years .now")).toContainText("새로 합류할 팀");
-  await expect(page.locator("#years .now")).toHaveCount(1);
-  // Every text has the same way to scroll, also the one that stands for a single month.
-  const texts = page.locator("#years .words > div");
-  const count = await texts.count();
-  for (let i = 0; i < count; i += 1) {
-    for (const part of [0.15, 0.85]) {
-      await at((i + part) / count);
-      await expect(texts.nth(i), `${i} ${part}`).toHaveClass(/now/);
-    }
-  }
 });
 
 test("구조도의 과정과 질문은 같은 번호로 이어지고, 어느 너비에서도 넘치지 않는다", async ({ page }) => {

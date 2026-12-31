@@ -13,7 +13,6 @@ const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode =
 const root = document.documentElement;
 const blocks = [...document.querySelectorAll<HTMLElement>("[data-block]")];
 const desk = makeDesk(blocks.slice(1));
-const captions = [...document.querySelectorAll<HTMLElement>("#years [data-from]")];
 const slot = $("#slot");
 
 let stage: ReturnType<typeof mountStage> = null;
@@ -30,12 +29,10 @@ if (!desks.calm) {
     poke: $("#hero .poke"),
     slot,
     blocks,
-    years: $("#years"),
     mail: $("#mail"),
     names: $("#names"),
     mailText: [...document.querySelectorAll<HTMLElement>("#contact .contact > div:not(.draw)")],
     scenes: desk.scenes,
-    stops: captions.map((c) => Number(c.dataset.from)),
     onScene(i) {
       shown = i;
       follow();
@@ -46,10 +43,6 @@ if (!desks.calm) {
     onStep: desk.stepped,
     onCell: desk.press,
     grip: desk.grip,
-    onMonth(month) {
-      const now = captions.filter((c) => Number(c.dataset.from) <= month).at(-1);
-      for (const c of captions) c.classList.toggle("now", c === now);
-    },
     onWrite: (name) => remember(name),
     onPicture(n, pressed) {
       const poke = $("#hero .poke");
@@ -66,15 +59,14 @@ desk.use(stage);
 const toStill: (() => void)[] = [];
 desk.onCalm(() => {
   // The page gets shorter without the board. What the visitor was reading stays in the window.
-  const reading = [...document.querySelectorAll<HTMLElement>("#hero, [data-block], #years, #career, .career li, .others li, #contact")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().top < innerHeight * 0.5).at(-1)!;
+  const reading = [...document.querySelectorAll<HTMLElement>("#hero, [data-block], #career, .career li, .others li, #contact")].filter((e) => e.getClientRects().length && e.getBoundingClientRect().top < innerHeight * 0.5).at(-1)!;
   const { top } = reading.getBoundingClientRect();
   stage?.stop();
   stage = null;
   root.classList.remove("live");
   desk.use(null);
   for (const run of toStill) run();
-  if (reading.id === "years") $("#career").scrollIntoView();
-  else if (reading.id !== "hero") {
+  if (reading.id !== "hero") {
     // At most its lower half is above the window: without the board it may be shorter than before.
     const now = reading.getBoundingClientRect();
     scrollBy({ top: now.top - Math.max(top, -now.height / 2), behavior: "instant" });
@@ -93,19 +85,9 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
   const rail = $("#rail");
   const marks = [...rail.querySelectorAll<HTMLAnchorElement>("a[href^='#']")].map((link) => ({ link, target: $(link.getAttribute("href")!) }));
   const [hero, contact] = [$("#hero"), $("#contact")];
-  // With the big board the career begins in the months that it shows.
   const career = marks.find(({ link }) => link.hash === "#career")!;
   const tones = blocks.filter((block) => block.dataset.tone);
   toStill.push(() => delete root.dataset.tone);
-  const begin = () => (career.target = $(stage ? "#years" : "#career"));
-  begin();
-  toStill.push(begin);
-  // A pointer goes to the months. The keyboard and screen readers go on to the text, because the months are only for the eye.
-  career.link.addEventListener("click", (e) => {
-    if (!stage || !e.detail) return;
-    e.preventDefault();
-    career.target.scrollIntoView();
-  });
   let queued = 0;
   /** Whether the bar would lie on something to press, on its result, on what I did, or on the link to the whole story. */
   const covers = () => {
@@ -133,7 +115,7 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
     const later = marks.slice(marks.indexOf(career)).some(({ target }) => target.getBoundingClientRect().top < innerHeight * 0.5);
     // The case that is on the board, which a press can bring up before the scroll does.
     const block = stage && shown >= 0 && !later ? blocks[shown + 1] : undefined;
-    // The page keeps the background of the last case until the months have covered it.
+    // The page keeps the background of the last case until the career has covered it.
     const tone = stage && (block ?? passed(tones, (e) => e))?.dataset.tone;
     if (tone) root.dataset.tone = tone;
     else delete root.dataset.tone;
