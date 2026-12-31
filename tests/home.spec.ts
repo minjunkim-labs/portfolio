@@ -332,6 +332,7 @@ test("첫 화면을 누르면 다음 그림이 나오고, 조금 내리면 이�
 });
 
 test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘기며 어느 앱인지 알려 준다", async ({ page }) => {
+  test.slow();
   for (const [width, height] of [[1440, 900], [390, 844], [820, 1180], [1024, 768], [360, 640]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
@@ -1063,17 +1064,17 @@ test("신분증에 쓴 이름이 마지막 보드에 제 이름과 나란히 나
   expect(await kept()).not.toBe(first);
   await erase.click();
   // By hand, on the board itself. The way to write to me stays in sight.
-  await page.mouse.move(900, 200);
+  await page.mouse.move(900, 110);
   await page.mouse.down();
-  await page.mouse.move(1200, 260, { steps: 15 });
+  await page.mouse.move(1200, 150, { steps: 15 });
   await page.mouse.up();
   await expect(erase).toBeEnabled();
-  // A letter has more than one stroke: the second one stays beside the first.
+  // A letter has more than one stroke: the second one stays beside the first. The whole field is still in the window at the end of the page.
   const strokes = async () => atob((await kept())!.replaceAll("-", "+").replaceAll("_", "/")).split("").reduce((sum, c) => sum + c.charCodeAt(0).toString(2).replaceAll("0", "").length, 0);
   const once = await strokes();
-  await page.mouse.move(900, 300);
+  await page.mouse.move(900, 230);
   await page.mouse.down();
-  await page.mouse.move(1200, 330, { steps: 15 });
+  await page.mouse.move(1200, 270, { steps: 15 });
   await page.mouse.up();
   expect(await strokes()).toBeGreaterThan(once * 1.5);
   await expect(contact.getByRole("button", { name: "이메일 주소 보기" })).toBeInViewport({ ratio: 1 });

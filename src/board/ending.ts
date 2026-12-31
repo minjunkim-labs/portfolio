@@ -31,7 +31,11 @@ export const endingLabel = ({ x, y }: Place, text: string): Label => ({ x: x + P
 export function endingView(width: number, height: number, window: number, stacked: boolean, most: number, lost = 0) {
   // At the end of the page the top of the board is out of the window, so the names begin lower. A window too short for that keeps them readable instead, right above the words. The discs also have to fill the section.
   const widest = width / PAD_COLS;
-  const cell = stacked ? Math.min(widest, (window * 0.44) / (ENDING_ROWS + 1), Math.max(widest * 0.66, Math.sqrt((width * height) / most) * 1.04, (window * 0.45 - lost) / (ENDING_ROWS + 1))) : Math.min(width / (PAD_COLS * 2), (window * 0.6) / ENDING_ROWS);
+  const full = Math.sqrt((width * height) / most) * 1.04;
+  const aside = Math.min(widest / 2, (window * 0.6) / ENDING_ROWS);
+  const cell = stacked
+    ? Math.min(widest, (window * 0.44) / (ENDING_ROWS + 1), Math.max(widest * 0.66, full, (window * 0.45 - lost) / (ENDING_ROWS + 1)))
+    : Math.min(aside, Math.max(aside * 0.75, full, (window * 0.68 - lost) / (ENDING_ROWS + 1)));
   const gone = Math.ceil(lost / cell - 1e-6);
   const cols = Math.ceil(width / cell - 1e-6);
   const rows = Math.min(Math.floor(most / cols), Math.ceil(height / cell) + 1);

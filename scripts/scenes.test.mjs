@@ -576,7 +576,7 @@ test("연락: 두 이름은 어떤 창에서도 보드 안에 온전히 있고, 
       const { cell, layout, place } = endingView(width, section, height, stacked, MOST, lost);
       const at = `${width}x${height} ${lost}`;
       // At the end of the page the top of the board is out of the window, but not the names. Only a short window has no room for both.
-      if (stacked && height > 800) assert.ok(place.y * cell >= lost - 1e-6, at);
+      if (height > 800) assert.ok(place.y * cell >= lost - 1e-6, at);
       if (stacked) assert.ok(place.y >= 0 && cell * 40 >= width * 0.6, at);
       assert.ok(layout.cols * layout.rows <= MOST, at);
       assert.ok(layout.cols * cell >= width - 1e-6 && layout.rows * cell >= section, `${at} ${layout.cols}x${layout.rows}`);
