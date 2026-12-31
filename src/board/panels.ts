@@ -83,7 +83,7 @@ function drive(scene: LocalScene | BorderScene, report: () => string, wire: (roo
 }
 function local(): Panel {
   const scene = new LocalScene();
-  return drive(scene, () => `지금은 ${REGIONS[scene.region].name} 지역입니다. 기본 방송국, 지역 알림, 제보 전화가 모두 ${REGIONS[scene.region].name}에 맞춰졌습니다.`);
+  return drive(scene, () => `지금은 ${REGIONS[scene.region].name} 지역입니다. 기본 방송국, 푸시 알림, 제보 전화가 모두 ${REGIONS[scene.region].name}에 맞춰졌습니다.`);
 }
 function border(): Panel {
   const scene = new BorderScene();

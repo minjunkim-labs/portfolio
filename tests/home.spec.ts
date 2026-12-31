@@ -79,7 +79,7 @@ const upToWords = (page: Page) =>
 async function tryMainScenes(page: Page) {
   const radio = await scene(page, "tbn-app");
   // The car has driven over the first border by itself, and all three went along.
-  await expect(radio.output).toContainText("지금은 충남 지역입니다. 기본 방송국, 지역 알림, 제보 전화가 모두 충남에 맞춰졌습니다.", { timeout: 10_000 });
+  await expect(radio.output).toContainText("지금은 충남 지역입니다. 기본 방송국, 푸시 알림, 제보 전화가 모두 충남에 맞춰졌습니다.", { timeout: 10_000 });
   for (const [place, name] of [["강릉", "강원"], ["광주", "광주"], ["서울", "경인"]] as const) {
     await radio.root.getByRole("radio", { name: place }).check();
     await expect(radio.output).toContainText(`모두 ${name}에 맞춰졌습니다`);
