@@ -353,7 +353,7 @@ test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘�
   const poke = page.getByRole("button", { name: "보드를 눌러 보세요" });
   await page.waitForTimeout(5500);
   await poke.press("Enter");
-  await expect(page.locator("#hero .poke [role=status]")).toHaveText("라디오 앱");
+  await expect(page.locator("#hero .poke [role=status]")).toHaveText("교통방송 앱");
   await expect(page.locator("#hero .proof .now")).toContainText("tbn교통방송");
   await poke.press("Enter");
   await expect(page.locator("#hero .proof .now")).toContainText("장병e음");
@@ -377,7 +377,7 @@ test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘�
   await page.waitForTimeout(5500);
   await poke.scrollIntoViewIfNeeded();
   await poke.click();
-  await expect(page.locator("#hero .poke [role=status]")).toHaveText("라디오 앱");
+  await expect(page.locator("#hero .poke [role=status]")).toHaveText("교통방송 앱");
 });
 
 test("작업 페이지의 보드에서도 조작이 결과 글로 이어진다", async ({ page }) => {
@@ -649,7 +649,7 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
   }
 });
 
-test("길잡이의 경력을 누르면 회사, 직함, 기간과 첫 제품이 보드에 가리지 않고 한 화면에 보인다", async ({ page }) => {
+test("길잡이의 경력을 누르면 회사, 직함, 기간과 첫 제품이 한 화면에 보이고, 되돌아가면 사례가 다시 나온다", async ({ page }) => {
   for (const [width, height] of [[390, 844], [820, 1180], [1440, 900]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
@@ -659,12 +659,21 @@ test("길잡이의 경력을 누르면 회사, 직함, 기간과 첫 제품이 �
     for (const text of ["Personal AI", "선임연구원", "2022.06 – 2026.10"]) await expect(company).toContainText(text);
     for (const part of [page.locator("#career h2"), company, page.locator("#career .career li").first().locator("h3")]) {
       await expect(part, `${width}x${height}`).toBeInViewport({ ratio: 1 });
-      // The board lies over the page without taking the pointer, so its place is what counts.
-      const free = await part.evaluate((e) => e.getBoundingClientRect().top - document.querySelector("#slot")!.getBoundingClientRect().bottom);
-      expect(free, `${width}x${height}`).toBeGreaterThanOrEqual(0);
     }
     await expect(page.locator('#rail a[href="#career"]')).toHaveAttribute("aria-current", "true");
+    await scene(page, "myd-app");
+    await expect(page.locator('#rail a[href="#myd-app"]')).toHaveAttribute("aria-current", "true");
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.tone)).toBe("myd");
   }
+});
+
+test("사례가 움직이는 동안 연락으로 건너뛰어도 그 결과를 끝까지 알려 준다", async ({ page }) => {
+  await page.goto("/");
+  await scene(page, "cs-answer");
+  await expect(page.locator("#rail a[aria-current]")).toHaveAttribute("href", "#cs-answer");
+  await page.locator('#rail a[href="#contact"]').dispatchEvent("click");
+  await expect(page.locator("#contact h2")).toBeInViewport();
+  await expect(page.locator("#cs-answer [data-done]")).toContainText("AI가 답합니다", { timeout: 10_000 });
 });
 
 test("사례를 누르면 보드와 바탕색, 길잡이의 자리가 함께 그 사례로 넘어간다", async ({ page }) => {

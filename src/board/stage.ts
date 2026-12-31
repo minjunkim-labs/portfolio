@@ -279,8 +279,8 @@ export function mountStage(parts: StageParts) {
     const at = place();
     pose = at;
     let busy = Math.abs(light.tx - light.x) + Math.abs(light.ty - light.y) > 0.01;
-    // Below the cases none of them is on the board, and one that was still running comes to its end.
-    if ((!at || at.zone === "mail") && active >= 0) parts.onScene((active = -1));
+    // Below the cases none of them is on the board. One that is still running after a jump to the letter comes to its end there first.
+    if (active >= 0 && (!at || (at.zone === "mail" && !moving))) parts.onScene((active = -1));
     if (!at) {
       renderer!.clear();
       last = 0;
