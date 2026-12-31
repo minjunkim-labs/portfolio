@@ -352,78 +352,81 @@ test("답변: 시험 질문의 그림에서 27개는 근거를 찾은 쪽에, 3�
   assert.equal(lit(47, 60, 24, 40, PAPER), EXAM.outside * 8);
 });
 
-/** Which pictures of the data are on the screen of the app, and which wait beside it. */
-const pictures = (scene, left, right, face) => {
+/** Which pictures of the data are lit in the app and at the company, and how many bars of points the app shows. */
+const trade = (scene) => {
   const frame = new Frame();
   scene.draw(frame);
-  const lit = (x, y) => Array.from({ length: 64 }, (_, n) => frame.get(x + (n % 8), y + Math.floor(n / 8))).filter((d) => d === face).length;
-  return [0, 1, 2, 3].filter((i) => lit(i % 2 ? right : left, i < 2 ? 6 : 22) > 20);
+  const lit = (x, y) => Array.from({ length: 64 }, (_, n) => frame.get(x + (n % 8), y + Math.floor(n / 8))).filter((d) => d === ON).length > 20;
+  return {
+    app: [0, 1, 2].filter((i) => lit(i % 2 ? 18 : 4, i < 2 ? 6 : 22)),
+    company: [0, 1, 2].filter((i) => lit(48, 6 + i * 10)),
+    bars: [0, 1, 2].filter((n) => frame.get(24, 28 - n * 3) === ON).length,
+  };
 };
-const connected = (scene) => pictures(scene, 19, 33, ON);
-const waiting = (scene) => pictures(scene, 3, 49, PAPER);
-test("MyD: 고른 데이터만 앱 화면에 들어가고, 나머지는 밖에서 기다린다", () => {
+test("MyD: 고른 데이터만 기업으로 가고, 포인트는 그 수만큼 쌓인다", () => {
   const scene = new AppScene();
-  for (const list of [[0, 1, 2, 3], [2], [], [1, 3]]) {
-    scene.connect(list);
+  for (const list of [[0, 1, 2], [2], [], [0, 1]]) {
+    scene.give(list);
     settle(scene);
-    assert.equal(scene.whole, list.length === 4);
-    assert.deepEqual(connected(scene), list);
-    assert.deepEqual(waiting(scene), [0, 1, 2, 3].filter((i) => !list.includes(i)));
+    assert.deepEqual(trade(scene), { app: list, company: list, bars: list.length });
   }
+  // The points come after the data has arrived, not before.
+  scene.give([1]);
+  assert.deepEqual(trade(scene), { app: [1], company: [1], bars: 0 });
 });
 
-test("MyD: 데이터 그림을 앱으로 끌거나 누르면 연결되고, 다른 곳에 놓으면 돌아간다", () => {
+test("MyD: 데이터 그림을 기업으로 끌거나 누르면 제공되고, 다른 곳에 놓으면 돌아간다", () => {
   const scene = new AppScene();
   scene.restart();
   settle(scene);
-  assert.deepEqual(scene.joined, [0]);
+  assert.deepEqual(scene.given, [0]);
   const carry = (from, to) => {
     assert.equal(scene.grabs(...from), true);
     scene.drag(...from, true);
     scene.drag(...to, false);
     scene.release();
     settle(scene);
-    return scene.joined;
+    return scene.given;
   };
-  assert.deepEqual(carry([7, 26], [55, 38]), [0]);
-  assert.deepEqual(carry([7, 26], [30, 20]), [0, 2]);
-  assert.deepEqual(carry([53, 10], [53.4, 10.2]), [0, 1, 2]);
-  assert.deepEqual(connected(scene), [0, 1, 2]);
-  // A finger takes only a picture that waits, not its name, so that the page can still be scrolled there.
-  assert.deepEqual([scene.grabs(53, 26, true), scene.grabs(53, 32, true), scene.grabs(53, 32)], [true, false, true]);
-  assert.deepEqual(carry([53, 32], [53, 32]), [0, 1, 2, 3]);
-  // What is connected cannot be dragged away by accident. A press takes it out, at the place that it left or on the screen of the app.
-  for (const [x, y] of [[7, 10], [53, 10], [7, 26], [53, 26], [23, 10]]) assert.equal(scene.grabs(x, y), false);
-  for (const [x, left] of [[7, [1, 2, 3]], [37, [2, 3]]]) {
-    assert.equal(scene.press(x, 10), true);
+  assert.deepEqual(carry([8, 26], [30, 20]), [0]);
+  assert.deepEqual(carry([8, 26], [51, 20]), [0, 2]);
+  // A finger takes only the picture, not its name, so that the page can still be scrolled there.
+  assert.deepEqual([scene.grabs(22, 10, true), scene.grabs(22, 16, true), scene.grabs(22, 16)], [true, false, true]);
+  assert.deepEqual(carry([22, 16], [22.4, 16.2]), [0, 1, 2]);
+  assert.deepEqual(trade(scene), { app: [0, 1, 2], company: [0, 1, 2], bars: 3 });
+  // What was provided cannot be dragged away by accident. A press takes the choice back, on its card or at the company.
+  for (const [x, y] of [[8, 10], [22, 10], [8, 26], [52, 10], [52, 30]]) assert.equal(scene.grabs(x, y), false);
+  for (const [x, y, left] of [[8, 10, [1, 2]], [52, 30, [1]]]) {
+    assert.equal(scene.press(x, y), true);
     settle(scene);
-    assert.deepEqual(scene.joined, left);
+    assert.deepEqual(scene.given, left);
   }
-  // An empty frame on the screen can be pressed as well. Between the pictures there is nothing.
-  assert.equal(scene.press(23, 10), true);
+  // An empty place at the company can be pressed as well. The points and the arrows are nothing to press.
+  assert.equal(scene.press(52, 30), true);
   settle(scene);
-  assert.deepEqual(scene.joined, [0, 2, 3]);
-  assert.equal(scene.press(30, 20), false);
+  assert.deepEqual(scene.given, [1, 2]);
+  for (const [x, y] of [[22, 26], [36, 12], [36, 26]]) assert.equal(scene.press(x, y), false);
 });
 
 test("MyD: 선택 칸은 하나씩 켜고 끄며, 날아가는 도중에 다시 눌러도 어긋나지 않는다", () => {
   const scene = new AppScene();
-  for (const i of [0, 1, 2, 3]) {
+  for (const i of [0, 1, 2]) {
     scene.toggle(i);
     assert.equal(scene.has(i), true);
   }
   settle(scene);
-  assert.deepEqual(connected(scene), [0, 1, 2, 3]);
+  assert.deepEqual(trade(scene).company, [0, 1, 2]);
   scene.toggle(2);
   assert.equal(scene.has(2), false);
   scene.toggle(2);
   scene.toggle(2);
   settle(scene);
-  assert.deepEqual(scene.joined, [0, 1, 3]);
+  assert.deepEqual(scene.given, [0, 1]);
+  assert.equal(trade(scene).bars, 2);
 });
 
-test("MyD: 저절로 날아가는 그림을 잡으면 손에 있고, 다른 그림을 잡으면 앞의 그림은 앱에 들어간다", () => {
-  for (const [from, to, joined] of [[[7, 10], [55, 38], []], [[7, 10], [30, 20], [0]], [[53, 10], [55, 38], [0]], [[53, 10], [30, 20], [0, 1]]]) {
+test("MyD: 저절로 날아가는 그림을 잡으면 손에 있고, 다른 그림을 잡으면 앞의 그림은 기업에 도착한다", () => {
+  for (const [from, to, given] of [[[8, 10], [30, 20], []], [[8, 10], [51, 20], [0]], [[22, 10], [30, 20], [0]], [[22, 10], [51, 20], [0, 1]]]) {
     const scene = new AppScene();
     scene.restart();
     scene.step(0.6);
@@ -431,7 +434,7 @@ test("MyD: 저절로 날아가는 그림을 잡으면 손에 있고, 다른 그�
     scene.drag(...to, false);
     scene.release();
     settle(scene);
-    assert.deepEqual(scene.joined, joined);
+    assert.deepEqual(scene.given, given);
   }
 });
 
@@ -681,9 +684,9 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
     return scene;
   });
   add("시험", () => Object.assign(new AnswerScene(), { part: "exam" }));
-  for (const chapter of CHAPTERS) for (const list of [[], [2], [0, 1], [0, 1, 2, 3]]) add(`MyD ${chapter} ${list}`, () => {
+  for (const chapter of CHAPTERS) for (const list of [[], [2], [0, 1], [0, 1, 2]]) add(`MyD ${chapter} ${list}`, () => {
     const scene = Object.assign(new AppScene(), { chapter, carried: list.length === 2 });
-    scene.connect(list);
+    scene.give(list);
     return scene;
   });
   for (let hour = 0; hour <= HOURS; hour += 1) for (const moved of [false, true]) add(`멈춘 앱 ${hour}`, () => {

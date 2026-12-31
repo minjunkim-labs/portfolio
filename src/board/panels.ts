@@ -156,12 +156,12 @@ function app(): Panel {
   };
   const texts: Record<Chapter, () => string> = {
     mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 있습니다. Flutter 화면에서 돌아와 홈에서 뒤로 가기 스와이프를 하면 화면이 멈췄습니다. 돌아갈 화면이 있을 때만 받게 고쳤습니다.",
-    data: () => {
-      const names = scene.joined.map((i) => DATA[i]).join(", ");
-      const left = DATA.length - scene.joined.length;
-      if (!names) return "앱이 비어 있습니다. 데이터를 하나씩 넣어 보세요.";
-      if (left) return `${names} 데이터가 앱에 들어왔습니다. 남은 ${left}종도 넣어 보세요.`;
-      return `${names} 데이터가 앱 하나에 모였습니다. 네 가지 모두 iOS 앱에 연동한 데이터입니다.`;
+    trade: () => {
+      const names = scene.given.map((i) => DATA[i]).join(", ");
+      const left = DATA.length - scene.given.length;
+      if (!names) return "아직 제공한 데이터가 없습니다. 제공할 데이터를 골라 보세요.";
+      if (left) return `${names} 데이터를 기업에 제공하고 포인트를 받았습니다. 남은 ${left}종도 골라 보세요.`;
+      return `${names} 데이터를 모두 제공하고 포인트를 받았습니다. 이렇게 데이터를 거래하는 핵심 화면 6개를 만들고 서버 API와 연결했습니다.`;
     },
     update: () => {
       const { hour, open } = scene.revive;
@@ -178,10 +178,10 @@ function app(): Panel {
       scene.restart();
       mark();
     },
-    // Without motion the visitor starts from the same picture: one kind of data is in the app, the others wait.
+    // Without motion the visitor starts from the same picture: one kind of data was provided, the others wait.
     rest() {
-      if (scene.chapter !== "data") return;
-      scene.connect([0]);
+      if (scene.chapter !== "trade") return;
+      scene.give([0]);
       mark();
     },
     press(x, y) {
@@ -219,7 +219,7 @@ function app(): Panel {
         host.play();
       });
       scene.chapter = part(root, "chapter") as Chapter;
-      scene.onJoin = scene.revive.onHour = mark;
+      scene.onLand = scene.revive.onHour = mark;
       mark();
     },
   };

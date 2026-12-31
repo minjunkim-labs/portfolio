@@ -64,9 +64,9 @@ const { id, more = false } = Astro.props as { id: string; more?: boolean };
   )}
   {id === "myd-app" && (
   <>
-    <Choice pairs={more} name="chapter" legend="볼 장면" options={[{ value: "data", label: "데이터 연동" }, { value: "update", label: `${HOURS}시간 긴급 배포` }, ...(more ? [{ value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "세 기술이 섞인 앱" }] : [])]} />
-    <div data-when="data">
-      <Choice many name="data" legend="앱에 넣을 데이터(여러 개 선택)" options={DATA.map((label, i) => ({ value: String(i), label }))} />
+    <Choice pairs={more} name="chapter" legend="볼 장면" options={[{ value: "trade", label: "데이터 거래" }, { value: "update", label: `${HOURS}시간 긴급 배포` }, ...(more ? [{ value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "세 기술이 섞인 앱" }] : [])]} />
+    <div data-when="trade">
+      <Choice many name="data" legend="기업에 제공할 데이터(여러 개 선택)" options={DATA.map((label, i) => ({ value: String(i), label }))} />
     </div>
     <label class="range" data-when="update">
       <span>고친 버전을 제출한 뒤의 시간</span>
