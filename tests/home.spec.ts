@@ -1254,9 +1254,10 @@ test("좁은 휴대폰에서도 구조 그림의 괄호는 안의 말과 한 줄
       all.flatMap((e) => [...e.childNodes]).filter((n) => n.textContent!.startsWith("(")).map((n) => {
         const range = document.createRange();
         range.selectNodeContents(n);
-        return [n.textContent, new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size];
+        const rects = [...range.getClientRects()];
+        return { text: n.textContent, lines: new Set(rects.map((r) => Math.round(r.top))).size, needs: rects.reduce((sum, r) => sum + r.width, 0), has: n.parentElement!.getBoundingClientRect().width };
       }));
-    expect(lines, `${width}`).toEqual([["(WebSocket)", 1]]);
+    expect(lines, `${width} ${JSON.stringify(lines)}`).toEqual([expect.objectContaining({ text: "(WebSocket)", lines: 1 })]);
   }
 });
 
