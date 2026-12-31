@@ -36,7 +36,7 @@ export type Work = {
     role: string;
   };
   /** Set for the works that have a scene on the board. */
-  scene?: { /** What the marks on the board mean. */ key?: string; note: string };
+  scene?: { /** What the marks on the board mean. */ key?: string; note?: string; /** A note for the scenes that only the page of the work has. */ more?: string };
   shot?: Shot;
   problem: string;
   turn: string;
@@ -187,12 +187,12 @@ export const works: Work[] = [
     role:
       "데이터 거래 개편의 핵심 화면 6개와 서버 API 연동, 쇼핑·건강검진·진료기록·금융 데이터 연동을 개발했습니다. iOS 26.4에서 앱이 시작 화면에 멈춘 문제와 큰 공지 이미지가 앱을 종료시킨 문제는 제가 발견해 수정 코드를 직접 작성했습니다. 공지 이미지 문제의 원인은 AI 코딩 에이전트가 찾았습니다.",
     home: {
-      title: "MyD의 iOS 앱을 2022년부터 2026년까지 개발하고 운영했습니다",
-      lead: "MyD는 데이터를 기업에 제공하고 포인트를 받는 앱입니다. 쇼핑, 건강검진, 진료기록, 금융 데이터를 앱에 연동했고, 데이터 거래를 개편할 때 핵심 화면 6개를 개발했습니다. 데이터를 하나씩 연결해 보세요.",
-      role: "심사와 배포, 운영도 맡았습니다. 2022년 6월 이후 팀에서 출시한 iOS 87개 버전의 심사 제출은 대부분 제가 했습니다. iOS 26.4에서 앱이 멈춘 문제는 실기기 점검에서 발견했고, 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다.",
+      title: "쇼핑, 건강, 금융 데이터를 MyD 앱에 연동했습니다",
+      lead: "MyD는 데이터를 기업에 제공하고 포인트를 받는 앱입니다. 저는 iOS 기능을 개발하며 데이터 네 가지를 연동했고, 데이터 거래를 개편할 때 핵심 화면 6개를 만들었습니다. 데이터를 하나씩 앱에 넣어 보세요.",
+      role: "핵심 화면은 서버 API와 연결했습니다. 심사와 배포, 운영도 맡았고, 2022년 6월 이후 팀에서 출시한 iOS 87개 버전의 심사 제출은 대부분 제가 했습니다. iOS 26.4에서 앱이 멈춘 문제는 실기기 점검에서 발견해 수정 코드를 직접 작성했고, 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다.",
     },
     scene: {
-      note: "공지 이미지의 메모리 크기(약 653MB와 3MB)는 계산값이고, 3MB는 393pt·3배율 기기 기준입니다.",
+      more: "공지 이미지의 메모리 크기(약 653MB와 3MB)는 계산값이고, 3MB는 393pt·3배율 기기 기준입니다.",
     },
     problem: "Flutter 화면에서 돌아온 뒤 홈에서 뒤로 가기 스와이프를 하면 화면과 터치가 멈췄습니다. Swift 앱 안에 Flutter 화면이 함께 있는 구조에서 생긴 문제였습니다.",
     turn:

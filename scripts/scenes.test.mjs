@@ -9,7 +9,7 @@ import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS } from "../src/board/fr
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { LARGEST, PAD, reach, size, wide } from "../src/board/labels.ts";
-import { answers, AnswerScene, AppScene, ashore, CHAPTERS, EXAM, EXAMPLES, IdScene, MapScene, proves, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
+import { answers, AnswerScene, AppScene, ashore, CHAPTERS, EXAM, EXAMPLES, IdScene, MapScene, proves, regions, stationFor, STEPS } from "../src/board/live.ts";
 import { drawYears, FIRST, heroScenes, heroView, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
 import { survives, TOKEN, secret, ROOM_LONG, CODE_LONG } from "../src/board/link.ts";
 import { blank, pack, PACKED, stroke, unpack } from "../src/board/pad.ts";
@@ -19,7 +19,7 @@ import { flights, places } from "../src/board/swarm.ts";
 import { Waves } from "../src/board/waves.ts";
 import { drawEnding, ENDING_ROWS, EndingScene, endingView, inField } from "../src/board/ending.ts";
 import { MOST } from "../src/board/renderer.ts";
-import { SIGNAL_AT } from "../src/board/revive.ts";
+import { HOURS, WAITS } from "../src/board/revive.ts";
 import { wireTouch } from "../src/board/touch.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
 import { MONTHS } from "../src/data/career.ts";
@@ -352,19 +352,23 @@ test("답변: 시험 질문의 그림에서 27개는 근거를 찾은 쪽에, 3�
   assert.equal(lit(47, 60, 24, 40, PAPER), EXAM.outside * 8);
 });
 
-/** Which pictures of the data are connected on the board. */
-const connected = (scene) => {
+/** Which pictures of the data are on the screen of the app, and which wait beside it. */
+const pictures = (scene, left, right, face) => {
   const frame = new Frame();
   scene.draw(frame);
-  return [0, 1, 2, 3].filter((i) => Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => frame.get(1 + c, 1 + i * 10 + r))).flat().includes(ON));
+  const lit = (x, y) => Array.from({ length: 64 }, (_, n) => frame.get(x + (n % 8), y + Math.floor(n / 8))).filter((d) => d === face).length;
+  return [0, 1, 2, 3].filter((i) => lit(i % 2 ? right : left, i < 2 ? 6 : 22) > 20);
 };
-test("MyD: 화면 6개가 모두 켜지고, 고른 데이터만 연결된다", () => {
+const connected = (scene) => pictures(scene, 19, 33, ON);
+const waiting = (scene) => pictures(scene, 3, 49, PAPER);
+test("MyD: 고른 데이터만 앱 화면에 들어가고, 나머지는 밖에서 기다린다", () => {
   const scene = new AppScene();
-  for (const list of [[0, 1, 2, 3], [2]]) {
+  for (const list of [[0, 1, 2, 3], [2], [], [1, 3]]) {
     scene.connect(list);
     settle(scene);
-    assert.equal(scene.screens, list.length === 4 ? SCREENS : 0);
+    assert.equal(scene.whole, list.length === 4);
     assert.deepEqual(connected(scene), list);
+    assert.deepEqual(waiting(scene), [0, 1, 2, 3].filter((i) => !list.includes(i)));
   }
 });
 
@@ -381,22 +385,25 @@ test("MyD: 데이터 그림을 앱으로 끌거나 누르면 연결되고, 다�
     settle(scene);
     return scene.joined;
   };
-  assert.deepEqual(carry([5, 25], [50, 20]), [0]);
-  assert.deepEqual(carry([5, 25], [32, 20]), [0, 2]);
-  assert.deepEqual(carry([5, 15], [5.4, 15.2]), [0, 1, 2]);
+  assert.deepEqual(carry([7, 26], [55, 38]), [0]);
+  assert.deepEqual(carry([7, 26], [30, 20]), [0, 2]);
+  assert.deepEqual(carry([53, 10], [53.4, 10.2]), [0, 1, 2]);
   assert.deepEqual(connected(scene), [0, 1, 2]);
-  // Three of four open nothing. The last one opens all of the screens.
-  assert.equal(scene.screens, 0);
   // A finger takes only a picture that waits, not its name, so that the page can still be scrolled there.
-  assert.deepEqual([scene.grabs(5, 35, true), scene.grabs(14, 35, true), scene.grabs(14, 35)], [true, false, true]);
-  assert.deepEqual(carry([14, 35], [14, 35]), [0, 1, 2, 3]);
-  assert.equal(scene.screens, SCREENS);
-  // What is connected cannot be dragged away by accident. A press takes it out, and the screens close.
-  for (const y of [5, 15, 25, 35]) assert.equal(scene.grabs(5, y), false);
-  assert.equal(scene.press(5, 5), true);
+  assert.deepEqual([scene.grabs(53, 26, true), scene.grabs(53, 32, true), scene.grabs(53, 32)], [true, false, true]);
+  assert.deepEqual(carry([53, 32], [53, 32]), [0, 1, 2, 3]);
+  // What is connected cannot be dragged away by accident. A press takes it out, at the place that it left or on the screen of the app.
+  for (const [x, y] of [[7, 10], [53, 10], [7, 26], [53, 26], [23, 10]]) assert.equal(scene.grabs(x, y), false);
+  for (const [x, left] of [[7, [1, 2, 3]], [37, [2, 3]]]) {
+    assert.equal(scene.press(x, 10), true);
+    settle(scene);
+    assert.deepEqual(scene.joined, left);
+  }
+  // An empty frame on the screen can be pressed as well. Between the pictures there is nothing.
+  assert.equal(scene.press(23, 10), true);
   settle(scene);
-  assert.deepEqual([scene.joined, scene.screens], [[1, 2, 3], 0]);
-  assert.equal(scene.press(33, 20), false);
+  assert.deepEqual(scene.joined, [0, 2, 3]);
+  assert.equal(scene.press(30, 20), false);
 });
 
 test("MyD: 선택 칸은 하나씩 켜고 끄며, 날아가는 도중에 다시 눌러도 어긋나지 않는다", () => {
@@ -415,21 +422,25 @@ test("MyD: 선택 칸은 하나씩 켜고 끄며, 날아가는 도중에 다시 
   assert.deepEqual(scene.joined, [0, 1, 3]);
 });
 
-test("MyD: 앱은 네트워크 신호가 온 뒤에 확인할 때만 열린다", () => {
+test("MyD: 시간은 3시간까지만 저절로 가고, 앱은 8시간이 되어야 열린다", () => {
   const scene = Object.assign(new AppScene(), { chapter: "update" });
   scene.restart();
+  assert.equal(scene.revive.hour, 0);
   settle(scene);
-  assert.deepEqual([scene.revive.open, scene.revive.stuck], [false, true]);
-  for (let x = 5; x < 55; x += 1) {
+  assert.deepEqual([scene.revive.hour, scene.revive.open], [WAITS, false]);
+  const seen = new Set();
+  for (let x = 0; x < 60; x += 1) {
     scene.drag(x, 34, false);
     settle(scene);
-    const { looks, open, stuck } = scene.revive;
-    assert.deepEqual([open, stuck], [looks >= SIGNAL_AT, looks < SIGNAL_AT]);
+    const { hour, open } = scene.revive;
+    seen.add(hour);
+    assert.equal(open, hour === HOURS);
     const frame = new Frame();
     scene.draw(frame);
-    assert.equal(count(frame, ALERT) > 0, stuck);
-    assert.equal(scene.grabs(x, 34), true);
+    assert.equal(count(frame, ALERT) > 0, !open);
+    assert.equal(scene.grabs(Math.min(54, Math.max(5, x)), 34), true);
   }
+  assert.equal(seen.size, HOURS + 1);
 });
 
 /** The visitor's pass in one phase of its story. */
@@ -651,9 +662,9 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
     scene.connect(list);
     return scene;
   });
-  for (let at = 0.5; at <= 9.5; at += 0.5) for (const moved of [false, true]) add(`멈춘 앱 ${at}`, () => {
+  for (let hour = 0; hour <= HOURS; hour += 1) for (const moved of [false, true]) add(`멈춘 앱 ${hour}`, () => {
     const scene = Object.assign(new AppScene(), { chapter: "update" });
-    Object.assign(scene.revive, { looks: at, moved });
+    Object.assign(scene.revive, { hour, moved });
     return scene;
   });
   for (let callbackAt = 1; callbackAt <= 9; callbackAt += 1) add(`시작 화면 ${callbackAt}`, () => Object.assign(new SplashScene(), { callbackAt }));
