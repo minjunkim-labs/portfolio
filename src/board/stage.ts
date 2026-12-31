@@ -549,9 +549,13 @@ export function mountStage(parts: StageParts) {
     wake();
   });
   hero.addEventListener("click", (e) => {
-    if (pose?.zone !== "hero" || scrollY > over + 4 || (e.target as Element).closest("a")) return;
+    const target = e.target as Element;
+    const past = scrollY > over + 4;
+    if (pose?.zone !== "hero" || target.closest("a") || (past && !parts.poke.contains(target))) return;
+    // A window on its side is easily scrolled a little too far for the pictures, with the button still in it.
+    if (past) scrollTo({ top: over, behavior: "instant" });
     // The keyboard presses the button, and the ring then begins in the middle of the picture.
-    const c = e.detail ? cellAt(e.clientX, e.clientY) : heroLayout === TALL ? { x: 20, y: 18 } : { x: 45, y: 19 };
+    const c = e.detail && !past ? cellAt(e.clientX, e.clientY) : heroLayout === TALL ? { x: 20, y: 18 } : { x: 45, y: 19 };
     if (!c) return;
     if (e.detail) parts.poke.classList.add("known");
     else waves.push(c.x + 0.5, c.y + 0.5, 0.9, 2);
