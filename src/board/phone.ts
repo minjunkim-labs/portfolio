@@ -1,7 +1,7 @@
 // The phone that scanned the QR code of a board. The visitor writes a name here, and every disc of it shows on the board at once.
 import { ALERT, Frame, ON, PAPER } from "./frame.ts";
 import { ENDS, TOKEN, type FromPhone, type ToPhone } from "./link.ts";
-import { blank, pack, PAD_COLS, PAD_ROWS, stroke } from "./pad.ts";
+import { blank, onBoard, pack, PAD_COLS, PAD_ROWS, remark, stroke } from "./pad.ts";
 import type { Scene } from "./scenes.ts";
 import { mountSolo } from "./solo.ts";
 import { forget, remember, written } from "./visitor.ts";
@@ -10,6 +10,7 @@ const $ = <T extends Element = HTMLElement>(selector: string) => document.queryS
 const GRID = { cols: PAD_COLS + 4, rows: PAD_ROWS + 4 };
 /** A check takes about three seconds. A board that says nothing for this long has gone, or its computer sleeps. */
 const PATIENCE = 12_000;
+const JOINED = "보드와 연결됐습니다. 이름을 쓰면 보드에도 함께 나타납니다.";
 /** The least time between two pictures of the name, in milliseconds. */
 const EVERY = 70;
 
@@ -25,7 +26,7 @@ const scene: Scene & { quick: boolean } = {
   draw(f: Frame) {
     const edge = phase === "done" ? ON : phase === "over" ? ALERT : PAPER;
     if (phase !== "joining") f.box(0, 0, f.cols, f.rows, edge);
-    for (let i = 0; i < name.length; i += 1) if (name[i]) f.set(2 + (i % PAD_COLS), 2 + Math.floor(i / PAD_COLS), phase === "done" ? ON : phase === "over" ? ALERT : PAPER);
+    f.fine = onBoard(name, 2, 2, phase === "done" ? ON : phase === "over" ? ALERT : PAPER);
     if (phase === "check") for (let i = 0; i < 6; i += 1) f.set((Math.floor(clock * 26) + i) % f.cols, f.rows - 1, ON);
     if (phase === "done") for (let y = 0; y < f.rows; y += 1) for (let x = 0; x < f.cols; x += 1) if (Math.abs(Math.hypot(x - f.cols / 2, y - f.rows / 2) - clock * 40) < 1.2 && !f.get(x, y)) f.set(x, y, PAPER);
   },
@@ -82,7 +83,7 @@ if (TOKEN.test(token)) {
   ws = new WebSocket(`${location.origin.replace(/^http/, "ws")}/live/${token}`);
   ws.addEventListener("message", (e) => {
     const { t } = JSON.parse(e.data) as ToPhone;
-    if (t === "in") show("write", "보드와 연결됐습니다. 이름을 쓰면 보드에도 함께 나타납니다.");
+    if (t === "in") show("write", JOINED);
     if (t !== "done" || phase !== "check") return;
     remember(name);
     show("done", "확인이 끝났습니다. 도중에 QR이 바뀌었지만, 이 휴대폰의 연결은 이어졌습니다. 보드를 보세요.");
@@ -93,7 +94,9 @@ if (TOKEN.test(token)) {
 } else show("over", "포트폴리오의 보드에 있는 QR을 찍으면 이 화면이 신분증이 됩니다.");
 
 field.addEventListener("input", () => {
-  name = written(field.value);
+  const text = written(field.value);
+  name = text.name;
+  status.textContent = remark(field.value, text) || JOINED;
   // An emptied field is as good as the button: no older name stays behind.
   if (!name.includes(1)) forget();
   draw();

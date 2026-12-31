@@ -3,7 +3,8 @@
 import { makeDesk } from "./desk.ts";
 import * as desks from "./desk.ts";
 import { EndingScene } from "./ending.ts";
-import { Frame, toPaths } from "./frame.ts";
+import { Frame } from "./frame.ts";
+import { remark } from "./pad.ts";
 import { wireSiteCheck } from "./site.ts";
 import { mountStage } from "./stage.ts";
 import { forget, remember, visitor, written } from "./visitor.ts";
@@ -163,6 +164,8 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
   const tools = $("#guest");
   const field = $<HTMLInputElement>("input", tools);
   const erase = $<HTMLButtonElement>("button", tools);
+  const note = $(".note", tools);
+  const usual = note.textContent!;
   const picture = new EndingScene();
   /** Shows the name on the moving board, and in the picture that stands for it. */
   const show = () => {
@@ -172,19 +175,22 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
     picture.name = some;
     const frame = new Frame();
     picture.draw(frame);
-    for (const [face, d] of Object.entries(toPaths(frame))) $(`#contact .still .${face}`).setAttribute("d", d);
+    desks.repaint($<SVGSVGElement>("#contact .still"), frame);
     erase.disabled = !some;
   };
   let own = false;
   // From the scene of the mobile ID, or from a hand on this board.
   addEventListener("visitor", () => {
-    if (!own) field.value = "";
+    if (!own) [field.value, note.textContent] = ["", usual];
     show();
   });
   field.addEventListener("input", () => {
     own = true;
-    if (field.value.trim()) remember(written(field.value));
+    const text = written(field.value);
+    if (text.shown) remember(text.name);
     else forget();
+    const said = remark(field.value, text) || usual;
+    if (note.textContent !== said) note.textContent = said;
     own = false;
   });
   // The keyboard of a phone goes, and the names are in sight.

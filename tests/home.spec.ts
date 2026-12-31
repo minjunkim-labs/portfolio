@@ -78,20 +78,12 @@ const upToWords = (page: Page) =>
 /** The controls of the four cases on the home page, with the big board and with the still pictures. */
 async function tryMainScenes(page: Page) {
   const radio = await scene(page, "tbn-app");
-  // The car has driven over the first border, and the old rule plays the station of the neighbours.
-  await expect(radio.output).toContainText("천안은 충남인데, 충북 방송이 나옵니다", { timeout: 10_000 });
-  await expect(radio.root.getByRole("radio", { name: "제주" })).toHaveCount(0);
-  await radio.root.getByRole("radio", { name: /시도 경계/ }).check();
-  await expect(radio.output).not.toContainText("충북 방송이 나옵니다");
-  await expect(radio.output).toContainText("맞게 골랐습니다");
-  await radio.root.getByRole("radio", { name: "강릉" }).check();
-  await expect(radio.output).toContainText("강릉에서 앱을 켜면 강원 방송");
-  // Only the controls of the chosen part are there.
-  await radio.root.getByRole("radio", { name: "지역 골라 듣기" }).check();
-  await expect(radio.root.getByRole("radio", { name: /시도 경계/ })).toHaveCount(0);
-  await expect(radio.output).toContainText("경인 방송이 나옵니다", { timeout: 10_000 });
-  await radio.root.getByRole("radio", { name: "제주" }).check();
-  await expect(radio.output).toContainText("제주 방송이 나옵니다");
+  // The car has driven over the first border by itself, and all three went along.
+  await expect(radio.output).toContainText("지금은 충남 지역입니다. 기본 방송국, 지역 알림, 제보 전화가 모두 충남에 맞춰졌습니다.", { timeout: 10_000 });
+  for (const [place, name] of [["강릉", "강원"], ["광주", "광주"], ["서울", "경인"]] as const) {
+    await radio.root.getByRole("radio", { name: place }).check();
+    await expect(radio.output).toContainText(`모두 ${name}에 맞춰졌습니다`);
+  }
 
   const qr = await scene(page, "qr-session");
   // The tests serve plain files. No phone can be connected here, so the scene goes on by itself on this screen.
@@ -161,6 +153,14 @@ async function work(page: Page, id: string) {
 
 /** The scenes that live on the pages of the other works. */
 async function tryOtherScenes(page: Page, moving: boolean) {
+  // The old rule plays the station of the neighbours. Its story is on the page of the work.
+  const border = await work(page, "tbn-app");
+  await expect(border.output).toContainText("천안은 충남인데, 충북 방송이 나옵니다", { timeout: 10_000 });
+  await border.root.getByRole("radio", { name: /시도 경계/ }).check();
+  await expect(border.output).toContainText("맞게 골랐습니다");
+  await border.root.getByRole("radio", { name: "강릉" }).check();
+  await expect(border.output).toContainText("강릉에서 앱을 켜면 강원 방송");
+
   const splash = await work(page, "ios-26-4");
   await expect(splash.output).toContainText("멈췄습니다");
   await splash.root.getByRole("radio", { name: "고친 뒤" }).check();
@@ -254,12 +254,12 @@ test("자동차와 기준선을 끌면 결과 글이 바로 따라오고, 그동
     await page.mouse.move(...at(to), { steps: 12 });
   };
   const radio = await scene(page, "tbn-app");
-  await expect(radio.output).toContainText("충북 방송이 나옵니다", { timeout: 10_000 });
-  await page.waitForTimeout(1200);
+  await expect(radio.output).toContainText("지금은 충남 지역입니다", { timeout: 10_000 });
+  await page.waitForTimeout(2500);
   const top = await page.evaluate(() => scrollY);
   // From Cheonan over the border to the north-east.
-  await drag([14, 26], [30, 12]);
-  await expect(radio.output).toContainText("강원 방송이 나옵니다");
+  await drag([7.5, 15.5], [15.5, 9]);
+  await expect(radio.output).toContainText("지금은 강원 지역입니다");
   await page.mouse.up();
   expect(await page.evaluate(() => scrollY)).toBe(top);
 
@@ -290,17 +290,17 @@ test("손가락으로도 자동차를 끌고, 보드를 한 번 누른 뒤에는
   };
   const top = () => page.evaluate(() => scrollY);
   const radio = await scene(page, "tbn-app");
-  await expect(radio.output).toContainText("충북 방송이 나옵니다", { timeout: 10_000 });
+  await expect(radio.output).toContainText("지금은 충남 지역입니다", { timeout: 10_000 });
   await expect(radio.root.getByRole("radio", { name: "천안" })).toBeChecked();
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(2500);
   let before = await top();
-  await swipe([14, 26], [30, 12]);
-  await expect(radio.output).toContainText("강원 방송이 나옵니다");
+  await swipe([7.5, 15.5], [15.5, 9]);
+  await expect(radio.output).toContainText("지금은 강원 지역입니다");
   expect(await top()).toBe(before);
   // The control lets go of the place that the car has left, so it can be chosen again.
   await expect(radio.root.getByRole("radio", { name: "천안" })).not.toBeChecked();
   await radio.root.getByRole("radio", { name: "천안" }).check();
-  await expect(radio.output).toContainText("천안은 충남인데, 충북 방송이 나옵니다", { timeout: 10_000 });
+  await expect(radio.output).toContainText("지금은 충남 지역입니다", { timeout: 10_000 });
 
   const qr = await scene(page, "qr-session");
   await expect(qr.root.getByRole("radio", { name: "이 화면" })).toBeChecked({ timeout: 15_000 });
@@ -333,7 +333,7 @@ test("첫 화면을 누르면 다음 그림이 나오고, 조금 내리면 이�
 
 test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘기며 어느 앱인지 알려 준다", async ({ page }) => {
   test.slow();
-  for (const [width, height] of [[1440, 900], [390, 844], [820, 1180], [1024, 768], [360, 640], [375, 667], [390, 664], [320, 568]] as const) {
+  for (const [width, height] of [[1440, 900], [390, 844], [820, 1180], [1024, 768], [360, 640], [375, 667], [390, 664], [320, 568], [320, 380]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const poke = page.getByRole("button", { name: "보드를 눌러 보세요" });
@@ -346,7 +346,8 @@ test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘�
       const apart = box.x >= at.x + at.width || at.x >= box.x + box.width || box.y >= at.y + at.height || at.y >= box.y + box.height;
       expect(apart, `${width}x${height} ${await words.textContent()}`).toBe(true);
     }
-    expect(box.x >= 0 && box.x + box.width <= width && box.y + box.height <= height, `${width}x${height}`).toBe(true);
+    // A window as low as that shows it after a little scroll.
+    if (height > 400) expect(box.x >= 0 && box.x + box.width <= width && box.y + box.height <= height, `${width}x${height}`).toBe(true);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -439,7 +440,7 @@ test("메뉴의 작업으로 와도 보드에 두 그림이 섞이지 않고, �
       (document.activeElement as HTMLElement).blur();
       location.hash = "#tbn-app";
     });
-    await expect(page.locator("#tbn-app output"), `${width}x${height}`).toContainText("충북 방송이 나옵니다", { timeout: 10_000 });
+    await expect(page.locator("#tbn-app output"), `${width}x${height}`).toContainText("지금은 충남 지역입니다", { timeout: 10_000 });
   }
 });
 
@@ -472,7 +473,7 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await scene(page, "tbn-app");
-  await expect(page.locator("#tbn-app output")).toContainText("충북 방송이 나옵니다");
+  await expect(page.locator("#tbn-app output")).toContainText("지금은 충남 지역입니다");
   const qr = page.locator("#qr-session");
   await qr.evaluate((e, part) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - innerHeight * part), part);
   const at = await page.evaluate(() => scrollY);
@@ -757,11 +758,13 @@ test("키보드만으로 사례를 만질 수 있다", async ({ page }) => {
   await expect(page.getByRole("link", { name: "본문으로 가기" })).toBeFocused();
   const { root, output } = await scene(page, "tbn-app");
   await expect(output).not.toBeEmpty();
-  await expect(output).toContainText("충북 방송이 나옵니다", { timeout: 10_000 });
-  await root.getByRole("radio", { name: /가까운 방송국/ }).focus();
+  const place = root.getByRole("radio", { name: "천안" });
+  await expect(place).toBeChecked();
+  await expect(output).toContainText("지금은 충남 지역입니다", { timeout: 10_000 });
+  await place.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(root.getByRole("radio", { name: /시도 경계/ })).toBeChecked();
-  await expect(output).not.toContainText("충북 방송이 나옵니다");
+  await expect(root.getByRole("radio", { name: "강릉" })).toBeChecked();
+  await expect(output).toContainText("지금은 강원 지역입니다");
   // On to the contact, and past the months that are only for the eye.
   await page.locator("#rail a[href='#career']").press("Enter");
   await expect(page.locator("#career h2")).toBeInViewport();
@@ -925,8 +928,8 @@ test("앞 사례의 조작도 보드가 다음 사례로 넘어간 뒤에 끝까
   await scene(page, "cs-answer");
   await expect(page.locator("#cs-answer output")).toContainText("AI가 답합니다", { timeout: 10_000 });
   await page.locator("#tbn-app input[value=강릉]").dispatchEvent("click");
-  await expect(page.locator("#tbn-app output")).toContainText("강원 방송이 나옵니다");
-  await expect(page.locator("#tbn-app [data-done]")).toContainText("강원 방송이 나옵니다");
+  await expect(page.locator("#tbn-app output")).toContainText("지금은 강원 지역입니다");
+  await expect(page.locator("#tbn-app [data-done]")).toContainText("지금은 강원 지역입니다");
 });
 
 test("지나온 달에 맞춰 경력의 글이 바뀐다", async ({ page }) => {
@@ -1058,7 +1061,7 @@ test("신분증에 쓴 이름이 마지막 보드에 제 이름과 나란히 나
   await expect(output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
   const kept = () => page.evaluate(() => sessionStorage.getItem("visitor-name"));
   const first = await kept();
-  expect(first).toMatch(/^[\w-]{134}$/);
+  expect(first).toMatch(/^[\w-]{534}$/);
 
   // Wiped off the pass it is gone everywhere: here, on the last board, and in what the tab keeps.
   await root.getByRole("button", { name: "지우기" }).click();
@@ -1106,6 +1109,70 @@ test("신분증에 쓴 이름이 마지막 보드에 제 이름과 나란히 나
   await page.mouse.up();
   expect(await strokes()).toBeGreaterThan(once * 1.5);
   await expect(contact.getByRole("button", { name: "이메일 주소 보기" })).toBeInViewport({ ratio: 1 });
+});
+
+test("어떤 이름을 써도 읽을 수 있는 크기로 나오고, 들어가지 않는 것은 알려 준다", async ({ page }) => {
+  test.slow();
+  const picture = () => page.evaluate(() => {
+    const kept = sessionStorage.getItem("visitor-name");
+    if (!kept) return null;
+    const bits = [...kept].flatMap((c) => { const v = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".indexOf(c); return [5, 4, 3, 2, 1, 0].map((b) => (v >> b) & 1); }).slice(0, 3200);
+    const on = bits.flatMap((bit, i) => (bit ? [[i % 80, Math.floor(i / 80)] as const] : []));
+    const rows = new Set(on.map(([, y]) => y));
+    // Rows without a disc between the first and the last one part two lines.
+    const high = Math.max(...rows) - Math.min(...rows) + 1;
+    return { bits: bits.join(""), count: on.length, left: Math.min(...on.map(([x]) => x)), right: Math.max(...on.map(([x]) => x)), high };
+  });
+  const whole = ["김", "민준", "홍길동", "황별님", "남궁민수", "채용담당자", "하이헬로우 안녕?", "뷁뚫꽳", "채용담당자입니다", "가나다라마바사아자차", "채용담당자입니다반가워요", "Kim", "Alexander Kim", "Christopher Lee", "2027년 1월", "(주)에이비씨 R&D", "O'Brien-Smith", "ㄱ", "!?"];
+  for (const [width, height] of [[390, 664], [1440, 813]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const field = page.locator("#guest-name");
+    const note = page.locator("#guest .note");
+    const usual = (await note.textContent())!;
+    const seen = new Set<string>();
+    for (const name of whole) {
+      await field.fill(name);
+      const drawn = (await picture())!;
+      expect(drawn, name).not.toBeNull();
+      expect(drawn.count, name).toBeGreaterThan(8);
+      // Nothing touches the end of the field, and letters stand at least 13 small discs high in every line.
+      expect(drawn.left >= 0 && drawn.right <= 79 && drawn.high <= 40, `${name} ${JSON.stringify({ ...drawn, bits: "" })}`).toBe(true);
+      expect(seen.has(drawn.bits), name).toBe(false);
+      seen.add(drawn.bits);
+      await expect(note, name).toHaveText(usual);
+    }
+    // Blanks around a name change nothing, and blanks alone are no name.
+    await field.fill("민준");
+    const plain = (await picture())!.bits;
+    await field.fill("   민준  ");
+    expect((await picture())!.bits).toBe(plain);
+    await field.fill("    ");
+    expect(await picture()).toBeNull();
+    // What cannot be read stays away, and the visitor hears of it.
+    await field.fill("가나다라마바사아자차카타파하거너더러");
+    await expect(note).toHaveText(/이름이 길어서 보드에는 「가나다라마바사아자차카타?」까지만 나옵니다/);
+    await field.fill("민준😀");
+    await expect(note).toHaveText("그림 문자는 빼고 보드에 나옵니다.");
+    expect((await picture())!.bits).toBe(plain);
+    await field.fill("😀👍🏽");
+    await expect(note).toHaveText("그림 문자는 보드에 나오지 않습니다. 글자로 써 주세요.");
+    expect(await picture()).toBeNull();
+    await field.fill("");
+    await expect(note).toHaveText(usual);
+    // While a syllable is still being put together the field keeps it, and the board follows.
+    const keys = await page.context().newCDPSession(page);
+    await field.focus();
+    const steps = new Set<string>();
+    for (const text of ["ㅎ", "호", "홍"]) {
+      await keys.send("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length });
+      await expect(field).toHaveValue(text);
+      steps.add((await picture())!.bits);
+    }
+    await keys.send("Input.insertText", { text: "홍" });
+    await expect(field).toHaveValue("홍");
+    expect(steps.size).toBe(3);
+  }
 });
 
 test("연락 영역에서 이력서 PDF를 받을 수 있다", async ({ page, request }) => {

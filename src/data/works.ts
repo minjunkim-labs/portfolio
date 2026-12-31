@@ -32,11 +32,13 @@ export type Work = {
     lead: string;
     /** What to try, where a phone cannot do the same as a computer. */
     hands?: { computer: string; phone: string };
+    /** What the scene on the home page needs to say about itself, when the page of the work shows another one. */
+    note?: string;
     /** What I made, decided and solved, shorter than on the page of the work. */
     role: string;
   };
   /** Set for the works that have a scene on the board. */
-  scene?: { /** What the marks on the board mean. */ key?: string; note: string };
+  scene?: { /** The scene of its page, when it is not the one of the home page. */ id?: string; /** What the marks on the board mean. */ key?: string; note: string };
   shot?: Shot;
   problem: string;
   turn: string;
@@ -67,10 +69,12 @@ export const works: Work[] = [
     together: "방송, 편성, 교통 제보, 푸시는 동료가 먼저 만들었고, 제가 이어받아 함께 개발했습니다. 서버는 다른 개발자가 맡았습니다.",
     home: {
       title: "13개 지역의 교통방송 앱을 다시 만들어 출시했습니다",
-      lead: "주력 개발자로 방송 재생, 편성표, 교통 제보, 푸시를 동료와 함께 개발했습니다. 앱 서명과 스토어 심사도 맡아 2026년 5월 iOS와 Android에 정식 출시했습니다. 자동차를 끌어 지역을 옮겨 보세요.",
-      role: "현재 위치로 지역을 찾는 코드를 직접 작성해 기본 방송국, 지역 알림, 제보 전화에 연결했습니다. 본인인증과 로그인도 앱 쪽은 제가 만들었습니다. 강제 업데이트는 버전 조회가 실패해도 앱이 열리게 설계했고, 코드는 AI 코딩 에이전트로 작성했습니다. 발주처와 요구사항·일정을 조율하는 일은 처음에는 PM을 도왔고, PM이 빠진 뒤에는 제가 전담했습니다.",
+      lead: "주력 개발자로 동료와 함께 만들었습니다. 현재 위치로 지역을 찾는 코드는 직접 작성해 기본 방송국, 지역 알림, 제보 전화에 연결했습니다. 자동차를 다른 지역으로 끌어 보세요.",
+      note: "",
+      role: "방송 재생, 편성표, 교통 제보, 푸시를 동료와 함께 개발했습니다. 앱 서명과 스토어 심사도 맡아 2026년 5월 iOS와 Android에 정식 출시했습니다. 본인인증과 로그인도 앱 쪽은 제가 만들었습니다. 강제 업데이트는 버전 조회가 실패해도 앱이 열리게 설계했고, 코드는 AI 코딩 에이전트로 작성했습니다. 발주처와 요구사항·일정을 조율하는 일은 처음에는 PM을 도왔고, PM이 빠진 뒤에는 제가 전담했습니다.",
     },
     scene: {
+      id: "tbn-border",
       note: "주황색은 방송이 잘못 나오는 지역입니다. 지도와 방송국 위치는 어림잡아 그렸습니다.",
     },
     problem: "처음에는 현재 위치에서 직선거리로 가장 가까운 방송국을 골랐습니다. 그래서 지역 경계에서는 다른 지역을 고르기도 했습니다. 예를 들어 천안에서 앱을 켜면 충북 방송이 나왔습니다.",

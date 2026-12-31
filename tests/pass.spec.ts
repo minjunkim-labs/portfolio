@@ -52,7 +52,7 @@ test("휴대폰으로 QR을 열면 보드와 이어지고, 도중에 QR이 바�
   // The name is on both screens and stays there until the tab is closed.
   const kept = (p: Page) => p.evaluate(() => sessionStorage.getItem("visitor-name"));
   expect(await kept(page)).toBe(await kept(phone.page));
-  expect(await kept(page)).toMatch(/^[\w-]{134}$/);
+  expect(await kept(page)).toMatch(/^[\w-]{534}$/);
   await phone.context.close();
 });
 

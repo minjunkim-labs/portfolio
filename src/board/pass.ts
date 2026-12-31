@@ -2,7 +2,7 @@
 import { ALERT, Frame, NAME_THIN, OFF, ON, PAPER, type Face } from "./frame.ts";
 import { reach, type Label } from "./labels.ts";
 import { survives, type Links } from "./link.ts";
-import { blank, PAD_COLS, PAD_ROWS, type Bits } from "./pad.ts";
+import { blank, onBoard, PAD_COLS, PAD_ROWS, type Bits } from "./pad.ts";
 import type { Scene } from "./scenes.ts";
 
 /** Where the field for the name lies on the board. */
@@ -18,14 +18,6 @@ const CROSS = ["##...##", ".##.##.", "..###..", ".##.##.", "##...##"];
 /** `idle`: nothing is open. `qr`: waits for a phone. `write`: a name is being written. Then the check, and how it ended. */
 export type Phase = "idle" | "opening" | "qr" | "write" | "check" | "done" | "cut";
 
-/** My own name stands on the pass until the visitor writes another one, so that an empty board does not have to be explained. */
-export const sample = () => {
-  const name = blank();
-  NAME_THIN.forEach((glyph, i) => glyph.forEach((row, r) => [...row].forEach((on, c) => on === "#" && (name[(5 + r) * PAD_COLS + 6 + i * 10 + c] = 1))));
-  return name;
-};
-const SAMPLE = sample();
-
 /** Where the code lies on the board, with its light margin: the four modules of the standard, or what the board has room for. */
 export function codePlace(modules: number) {
   const margin = Math.min(4, Math.floor((40 - modules) / 2));
@@ -39,7 +31,7 @@ export class PassScene implements Scene {
   here = false;
   links: Links = "each";
   name: Bits = blank();
-  /** The name on the pass is only the example. */
+  /** My own name stands on the pass until the visitor writes another one, so that an empty board does not have to be explained. */
   example = false;
   /** Touch is the main way to press this screen. A finger draws only once it has pressed the board, or it could not scroll past it. */
   finger = false;
@@ -63,7 +55,7 @@ export class PassScene implements Scene {
   /** Without a phone the pass begins with the example, with a phone it is empty until the phone sends something. */
   begin() {
     this.example = this.here;
-    this.name = this.here ? sample() : blank();
+    this.name = blank();
   }
   /** The visitor writes: the example goes. */
   own(name = blank()) {
@@ -71,7 +63,7 @@ export class PassScene implements Scene {
     this.name = name;
   }
   get empty() {
-    return !this.name.includes(1);
+    return !this.example && !this.name.includes(1);
   }
   get quick() {
     return this.phase === "write";
@@ -171,8 +163,9 @@ export class PassScene implements Scene {
       const corner = (c < 3 && r < 3) || (c > 4 && r < 3) || (c < 3 && r > 4);
       if (corner ? !(c % 5 === 1 && r % 5 === 1) : (c === 3 || r === 3 || c === 4 || r === 4 || c > 4) && n % 100 < 45) f.set(48 + c, 3 + r, PAPER);
     }
-    const [name, face] = phase === "idle" && this.empty ? [SAMPLE, ON] : [this.name, cut ? ALERT : done || this.example ? ON : PAPER];
-    name.forEach((on, i) => on && f.set(FIELD.x + (i % PAD_COLS), FIELD.y + Math.floor(i / PAD_COLS), face as Face));
+    const face: Face = cut ? ALERT : done || this.example ? ON : PAPER;
+    if (this.example || (phase === "idle" && this.empty)) NAME_THIN.forEach((glyph, i) => f.art(FIELD.x + 6 + i * 10, FIELD.y + 5, glyph, cut ? ALERT : ON));
+    else f.fine = onBoard(this.name, FIELD.x, FIELD.y, face);
     if (phase === "write") for (let c = 0; c < PAD_COLS; c += 2) f.set(FIELD.x + c, FIELD.y + PAD_ROWS, PAPER);
     // The connection: from the pass to the one who checks it.
     f.box(4, 32, 4, 6, edge);

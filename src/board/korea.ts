@@ -79,8 +79,9 @@ export const REGIONS = {
 export type Region = keyof typeof REGIONS;
 
 export const PLACES = {
-  천안: [6, 14],
   서울: [5, 8],
+  천안: [6, 14],
   강릉: [17, 6],
+  광주: [4, 27],
   부산: [18, 27],
 } as const satisfies Record<string, readonly [number, number]>;

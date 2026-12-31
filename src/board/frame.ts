@@ -29,7 +29,12 @@ const FONT: Record<string, string> = {
   "≠": "00001 00010 11111 00100 11111 01000 10000",
 };
 
+/** A part of the board with discs of half the size, two by two in the place of each disc from `x`, `y` on. `cols` and `rows` count the small ones, `data` has their faces. */
+export type Fine = { x: number; y: number; cols: number; rows: number; data: Uint8Array };
+
 export class Frame {
+  /** The parts with small discs. */
+  fine: Fine[] = [];
   readonly cols: number;
   readonly rows: number;
   readonly data: Uint8Array;
@@ -42,6 +47,7 @@ export class Frame {
 
   clear(face: Face = OFF) {
     this.data.fill(face);
+    this.fine = [];
     return this;
   }
 
@@ -145,19 +151,24 @@ export const NAME_THIN: string[][] = [
 const CLASS = ["", "on", "alert", "paper"] as const;
 
 /** Runs of equal discs as path data. A round, zero-length dash per unit draws one disc each. */
-export function toPaths(frame: Frame) {
+export function toPaths({ cols, rows, data }: Pick<Fine, "cols" | "rows" | "data">) {
   const paths = { on: "", alert: "", paper: "" };
-  for (let y = 0; y < frame.rows; y += 1) {
-    for (let x = 0; x < frame.cols; ) {
-      const face = frame.get(x, y);
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < cols; ) {
+      const face = (data[y * cols + x] as Face);
       let end = x + 1;
-      while (end < frame.cols && frame.get(end, y) === face) end += 1;
+      while (end < cols && data[y * cols + end] === face) end += 1;
       if (face !== OFF) paths[CLASS[face] as "on"] += `M${x} ${y}h${end - x - 1 + 0.01}`;
       x = end;
     }
   }
   return paths;
 }
+
+/** Its places without a picture, for a plate behind the small discs. */
+export const rest = (cols: number, rows: number) => Array.from({ length: rows }, (_, y) => `M0 ${y}h${cols - 1 + 0.01}`).join("");
+/** Brings a part with small discs to its place in an SVG picture. */
+export const toPlace = ({ x, y }: Fine) => `translate(${x - 0.25} ${y - 0.25}) scale(0.5)`;
 
 /** The light behind the paper discs of one part, as path data for lines a whole disc wide. */
 export function toLight(frame: Frame, part: { x: number; y: number; cols: number; rows: number }) {

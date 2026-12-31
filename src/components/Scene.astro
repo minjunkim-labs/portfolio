@@ -9,7 +9,9 @@ interface Props {
   id: string;
 }
 const work = works.find((w) => w.id === Astro.props.id)!;
-const { home, scene } = { home: work.home!, scene: work.scene! };
+const home = work.home!;
+// A case whose page shows another scene has its own note here, or none.
+const scene = { note: home.note ?? work.scene!.note };
 ---
 
 <article class="scene" id={work.id} data-block data-tone={work.tone} aria-labelledby={`${work.id}-title`}>
@@ -18,7 +20,7 @@ const { home, scene } = { home: work.home!, scene: work.scene! };
   <p class="lead">{home.lead}{home.hands && <> <span class="on-computer">{home.hands.computer}</span><span class="on-phone">{home.hands.phone}</span></>}</p>
   <Still scene={stills[work.id]!} />
   <Controls id={work.id} />
-  <p class="note">{scene.key && <><strong>보드 보는 법.</strong> {scene.key} </>}{scene.note}</p>
+  {scene.note && <p class="note">{scene.note}</p>}
   <div class:list={["mine", { product: work.shot }]}>
     {work.shot && (
       <figure>

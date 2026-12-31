@@ -3,11 +3,14 @@ import { survives, type Links, type ToBoard } from "./link.ts";
 import { IdScene, STEPS, type IdPart } from "./live.ts";
 import { reach } from "./labels.ts";
 import { GRACE, meet, type Meeting } from "./meet.ts";
-import { blank, PAD_COLS, PAD_ROWS, stroke, unpack } from "./pad.ts";
+import { blank, PAD_COLS, PAD_ROWS, remark, stroke, unpack } from "./pad.ts";
 import { $, choose, chosen, part, type Host, type Panel } from "./panel.ts";
 import { CHECK_ENDS, FIELD } from "./pass.ts";
 import { qrCode } from "./qr.ts";
 import { forget, remember, written } from "./visitor.ts";
+
+/** A phone, upright or on its side, but no tablet: it cannot scan its own screen. index.astro has the same rule for the words. */
+const PHONE = "(pointer: coarse) and (max-width: 47.99rem), (pointer: coarse) and (max-height: 30rem)";
 
 export function card(): Panel {
   const scene = new IdScene();
@@ -21,6 +24,8 @@ export function card(): Panel {
   /** This screen took over because no phone could be connected. */
   let alone = false;
   let missing = false;
+  /** What the visitor has to know about the typed name. */
+  let said = "";
   /** The visitor asked for a QR, and hears what comes of it. */
   let asked = false;
   let last: readonly [number, number] | null = null;
@@ -30,6 +35,8 @@ export function card(): Panel {
   const mark = () => {
     for (const group of root.querySelectorAll<HTMLElement>("[data-on]")) group.hidden = group.dataset.on !== (pass.here ? "here" : "phone");
     $("[data-act=rejoin]", root).hidden = !alone;
+    // The words beside the board do not ask for a phone either.
+    root.classList.toggle("no-phone", alone);
   };
   const show = () => {
     mark();
@@ -126,6 +133,7 @@ export function card(): Panel {
   /** A new round: with a phone a new QR, on this screen the example. */
   const again = () => {
     missing = false;
+    said = "";
     pass.begin();
     field().value = "";
     if (pass.here) {
@@ -164,6 +172,7 @@ export function card(): Panel {
         return "휴대폰 카메라로 보드의 QR을 찍어 보세요. 찍은 휴대폰이 신분증이 됩니다.";
       case "write":
         if (missing) return "먼저 이름을 써 주세요.";
+        if (said) return said;
         if (!pass.here) return "휴대폰이 연결됐습니다. 휴대폰에 이름을 쓰면 이 보드에 함께 나타납니다.";
         return `${alone ? "휴대폰을 연결할 수 없어 이 화면에서 합니다. " : ""}${pass.example ? "제 이름은 예시입니다. " : ""}${reach.hands ? "보드에 이름을 그리거나" : "이름을"} 아래 칸에 적고, 확인 받기를 눌러 보세요.`;
       case "check":
@@ -220,6 +229,7 @@ export function card(): Panel {
         const at = [x - FIELD.x, y - FIELD.y] as const;
         if (first) {
           missing = false;
+          said = "";
           // A drawing begins on an empty field, not on typed letters.
           if (pass.example || field().value) pass.own();
           field().value = "";
@@ -232,9 +242,7 @@ export function card(): Panel {
     wire(element, h) {
       [root, host] = [element, h];
       pass.finger = matchMedia("(pointer: coarse)").matches;
-      const small = matchMedia("(pointer: coarse) and (max-width: 47.99rem)").matches;
-      // A phone cannot scan its own screen.
-      if (small) {
+      if (matchMedia(PHONE).matches) {
         $<HTMLInputElement>("input[name=pass-on][value=here]", root).checked = true;
         $("[data-where]", root).hidden = true;
       }
@@ -300,7 +308,9 @@ export function card(): Panel {
       field().addEventListener("input", () => {
         if (pass.phase !== "write") pass.show("write");
         missing = false;
-        pass.own(field().value.trim() ? written(field().value) : blank());
+        const text = written(field().value);
+        said = remark(field().value, text);
+        pass.own(text.name);
         if (pass.empty) forget();
         host.play();
       });

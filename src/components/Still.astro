@@ -1,6 +1,6 @@
 ---
 // A still picture of the board, drawn at build time. Shown wherever the moving board is not.
-import { COLS, Frame, ROWS, toPaths } from "../board/frame";
+import { COLS, Frame, rest, ROWS, toPaths, toPlace } from "../board/frame";
 import { LARGEST, PAD, STILL, wide } from "../board/labels";
 import type { Scene } from "../board/scenes";
 
@@ -27,6 +27,16 @@ const all = Array.from({ length: rows + (cover ? 30 : 0) }, (_, y) => `M0 ${y}h$
   <path class="alert" d={paths.alert}></path>
   <path class="hole" d={paths.alert}></path>
   <path class="paper" d={paths.paper}></path>
+  {/* The parts with small discs. src/board/desk.ts draws them again (repaint). */}
+  <g class="fine">
+    {frame.fine.map((part) => (
+      <g transform={toPlace(part)}>
+        <rect x="-0.5" y="-0.5" width={part.cols} height={part.rows}></rect>
+        <path class="off" d={rest(part.cols, part.rows)}></path>
+        {Object.entries(toPaths(part)).map(([face, d]) => <path class={face} d={d}></path>)}
+      </g>
+    ))}
+  </g>
   <g class="words">
     {scene.labels?.().map(({ x, y, text, to }) => {
       const half = (wide(text) / 2 + PAD.x) * LARGEST;
@@ -51,6 +61,7 @@ const all = Array.from({ length: rows + (cover ? 30 : 0) }, (_, y) => `M0 ${y}h$
   .still .lit { stroke: var(--disc-paper); stroke-width: 1.03; stroke-linecap: butt; stroke-dasharray: none; }
   .still .hole { stroke: var(--board); stroke-width: 0.31; }
   .still .paper { stroke: var(--disc-paper); }
+  .still .fine rect { fill: var(--board); }
   .still .words line { stroke: var(--on-board); stroke-width: 0.2; }
   .still .words rect { fill: var(--board); }
   .still .words text { fill: var(--on-board); font-size: var(--fs-small); font-weight: 640; text-anchor: middle; dominant-baseline: central; }

@@ -3,7 +3,7 @@
 import "./controls.css";
 import Choice from "./Choice.astro";
 import { BUILT, SERVED } from "../board/hash";
-import { PLACES, REGIONS } from "../board/korea";
+import { PLACES } from "../board/korea";
 import { DATA, STEPS } from "../board/live";
 import { LONGEST } from "../board/pad";
 import { BATCH, CUTS } from "../board/scenes";
@@ -12,18 +12,8 @@ const { id } = Astro.props as { id: string };
 ---
 
 <div class="controls" data-controls data-for={id} hidden>
-  {id === "tbn-app" && (
-  <>
-    <Choice name="radio-part" legend="볼 장면" options={[{ value: "here", label: "내 위치로 찾기" }, { value: "pick", label: "지역 골라 듣기" }]} />
-    <div data-when="pick">
-      <Choice cells name="region" legend="들을 지역" options={Object.entries(REGIONS).map(([value, { name }]) => ({ value, label: name }))} />
-    </div>
-    <div data-when="here">
-    <Choice name="rule" legend="방송국을 고르는 방법" options={[{ value: "near", label: "가까운 방송국 (고치기 전)" }, { value: "border", label: "시도 경계 (고친 뒤)" }]} />
-    <Choice name="place" legend="지금 있는 곳" options={Object.keys(PLACES).map((value) => ({ value, label: value }))} />
-    </div>
-  </>
-  )}
+  {id === "tbn-border" && <Choice name="rule" legend="방송국을 고르는 방법" options={[{ value: "near", label: "가까운 방송국 (고치기 전)" }, { value: "border", label: "시도 경계 (고친 뒤)" }]} />}
+  {(id === "tbn-app" || id === "tbn-border") && <Choice name="place" legend="자동차를 보낼 곳" options={Object.keys(PLACES).map((value) => ({ value, label: value }))} />}
   {id === "qr-session" && (
   <>
     <Choice name="id-part" legend="볼 장면" options={[{ value: "pass", label: "내 휴대폰으로 해 보기" }, { value: "issue", label: `발급 ${STEPS}단계` }, { value: "offline", label: "오프라인 확인" }]} />

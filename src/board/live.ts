@@ -1,6 +1,7 @@
 // The scenes of the main cases. As in scenes.ts, each rule (`stationFor`, `answers`) stands apart from its drawing.
 import { ALERT, Frame, OFF, ON, PAPER, type Face } from "./frame.ts";
 import { MAP, PLACES, REGIONS, type Region } from "./korea.ts";
+import { spell, SYLLABLE } from "./syllables.ts";
 import { reach, touch, type Label } from "./labels.ts";
 import { PassScene } from "./pass.ts";
 import { ReviveScene } from "./revive.ts";
@@ -9,7 +10,7 @@ import type { Scene } from "./scenes.ts";
 const CHECK = ["........##", ".......###", "##....###.", "###..###..", ".######...", "..####....", "...##....."];
 const CROSS = ["##...##", "###.###", ".#####.", "..###..", ".#####.", "###.###", "##...##"];
 
-// ---------------------------------------------------------------- tbn: which station is mine
+// ---------------------------------------------------------------- tbn: which region a place belongs to
 
 export type Rule = "near" | "border";
 const JEJU = ["..####", "######", ".####."];
@@ -32,17 +33,9 @@ export function stationFor(x: number, y: number, rule: Rule): Region | null {
   return best;
 }
 
-const MAP_X = 4;
-const MAP_Y = 1;
 const MAP_W = 23;
 const MAP_H = 38;
-/** The opening of the radio: every region lights up once, one after another. */
-const SWEEP = 1.3;
-const PLAYS = 3.1;
 export const regions = Object.keys(REGIONS) as Region[];
-
-/** The hole that the label of the stations points at: the lowest one of the mainland. */
-const LOWEST = regions.filter((key) => key !== "E").map((key) => REGIONS[key].at).reduce((a, b) => (b[1] > a[1] ? b : a));
 
 type Spot = readonly [number, number];
 /** The place on land that is nearest to a place of the map. A car that leaves the coast stays on it. */
@@ -58,6 +51,156 @@ export function ashore(x: number, y: number): Spot {
 }
 const middle = ([x, y]: Spot): Spot => [x + 0.5, y + 0.5];
 
+/** A car on the map: it drives by itself, or a hand takes it along. */
+class Driver {
+  /** Where the car is, in discs of the map. */
+  at: Spot = middle(PLACES.천안);
+  private from: Spot = this.at;
+  private to: Spot = this.at;
+  private trip = 0;
+  private clock = 0;
+
+  put(at: Spot) {
+    [this.at, this.trip, this.clock] = [ashore(...at), 0, 0];
+  }
+  /** Drives to a disc of the map. */
+  drive(to: Spot, seconds: number) {
+    [this.from, this.to, this.trip, this.clock] = [this.at, middle(to), seconds, 0];
+  }
+  get drives() {
+    return this.clock < this.trip;
+  }
+  /** The disc of the map where the car is. */
+  get here(): Spot {
+    return [Math.floor(this.at[0]), Math.floor(this.at[1])];
+  }
+  /** The disc where it will be once it stops. */
+  get goal(): Spot {
+    const [x, y] = this.drives ? this.to : this.at;
+    return [Math.floor(x), Math.floor(y)];
+  }
+  step(seconds: number) {
+    if (!this.drives) return;
+    this.clock = Math.min(this.trip, this.clock + seconds);
+    const way = this.clock / this.trip;
+    const ease = way * way * (3 - 2 * way);
+    this.at = ashore(this.from[0] + (this.to[0] - this.from[0]) * ease, this.from[1] + (this.to[1] - this.from[1]) * ease);
+  }
+}
+const FIRST_TRIP = 1.7;
+
+/** What the app sets to the region of the car, from the top of the phone to its bottom. */
+export const SERVICES = ["방송", "알림", "제보 전화"] as const;
+const SIGNS = [
+  // A loudspeaker, a bell, a telephone.
+  ["...#..#.", "..##...#", "####.#.#", "####.#.#", "####.#.#", "####.#.#", "..##...#", "...#..#."],
+  ["...##...", "..####..", ".######.", ".######.", ".######.", "########", "........", "...##..."],
+  [".##.....", "####....", "####....", ".##.....", ".###..#.", "..######", "...#####", "....###."],
+];
+/** How long after the border each of them turns to the new region, in seconds. */
+const TURNS = [0.35, 0.5, 0.65];
+/** Where the map lies on the board, and the phone. */
+const LAND = { x: 1, y: 1 };
+const SCREEN = { x: 28, y: 1, w: 31, h: 38 };
+/** The middle of each sign in the phone. */
+const SIGN_AT = [34, 43, 52];
+const CAR = ["..#####..", ".##.#.##.", "#########", "#########", ".##...##."];
+/** All of them have turned. */
+const TURNED = 0.7;
+/** How far from the middle of the car a hand can take it. */
+const REACH = 5;
+
+/** The whole country and one phone. Wherever the car is, the app belongs to that region: its station, its news, its telephone. */
+export class LocalScene implements Scene {
+  /** A hand has moved the car. */
+  driven = false;
+  private car = new Driver();
+  /** Seconds since the region last changed. */
+  private since = TURNED;
+
+  /** The car drives over the first border by itself. */
+  restart() {
+    this.car.put(middle(PLACES.서울));
+    this.since = TURNED;
+    this.car.drive(PLACES.천안, FIRST_TRIP);
+  }
+  drive(to: Spot, seconds = 0.9) {
+    this.driven = true;
+    this.car.drive(to, seconds);
+  }
+  get here() {
+    return this.car.here;
+  }
+  get goal() {
+    return this.car.goal;
+  }
+  get region() {
+    return regionAt(...this.car.here)!;
+  }
+  get arrived() {
+    return !this.car.drives;
+  }
+  /** Where the middle of the car is on the board. */
+  get spot(): Spot {
+    return [LAND.x + this.car.at[0] - 0.5, LAND.y + this.car.at[1] - 0.5];
+  }
+  /** Drives to the disc of the board that was pressed. Returns false beside the land. */
+  go(x: number, y: number) {
+    const at: Spot = [x - LAND.x, y - LAND.y];
+    if (!regionAt(...at)) return false;
+    this.drive(at);
+    return true;
+  }
+  grabs(x: number, y: number) {
+    return Math.hypot(x - 0.5 - this.spot[0], y - 0.5 - this.spot[1]) < REACH;
+  }
+  /** A hand holds the car at this place of the board. */
+  drag(x: number, y: number) {
+    this.driven = true;
+    this.move(() => this.car.put([x - LAND.x, y - LAND.y]));
+  }
+  private move(run: () => void) {
+    const { region } = this;
+    run();
+    if (this.region !== region) this.since = 0;
+  }
+  step(seconds: number) {
+    this.since = Math.min(TURNED, this.since + seconds);
+    this.move(() => this.car.step(seconds));
+    return this.car.drives || this.since < TURNED;
+  }
+  draw(f: Frame) {
+    const { region } = this;
+    // The country in small discs, so that every border shows. The region of the car is lit.
+    const land = new Frame(MAP_W * 2, MAP_H * 2);
+    for (let r = 0; r < land.rows; r += 1) for (let c = 0; c < land.cols; c += 1) {
+      const at = (dx: number, dy: number) => regionAt(Math.floor((c + dx) / 2), Math.floor((r + dy) / 2));
+      const real = at(0, 0);
+      if (real && (real === region || at(1, 0) !== real || at(0, 1) !== real || !at(-1, 0) || !at(0, -1))) land.set(c, r, real === region ? ON : PAPER);
+    }
+    const [cx, cy] = this.car.at.map((v) => Math.round(v * 2)) as [number, number];
+    land.rect(cx - 6, cy - 4, 11, 7, OFF);
+    land.art(cx - 5, cy - 3, CAR, PAPER);
+
+    const { x, y, w, h } = SCREEN;
+    f.box(x, y, w, h, PAPER);
+    f.rect(x + 13, y + 2, 5, 1, PAPER);
+    const name = new Frame(54, SYLLABLE);
+    for (const [c, r] of spell(REGIONS[region].name)) name.set(c, r, ON);
+    f.fine = [{ ...LAND, cols: land.cols, rows: land.rows, data: land.data }, { x: x + 2, y: y + 6, cols: name.cols, rows: name.rows, data: name.data }];
+    SIGNS.forEach((sign, i) => f.art(SIGN_AT[i]! - 4, y + 22, sign, this.since >= TURNS[i]! ? ON : PAPER));
+  }
+  labels(): Label[] {
+    const [cx, cy] = this.spot;
+    return [
+      ...SERVICES.map((text, i) => ({ x: SIGN_AT[i]! - 0.5, y: 34, text })),
+      ...(this.driven || !reach.hands ? [] : [{ x: Math.max(9, Math.min(17, cx)), y: cy + 4.2, text: "자동차를 끌어 보세요" }]),
+    ];
+  }
+}
+
+// ---------------------------------------------------------------- tbn, on the page of the work: which station the old rule found
+
 /** Where the car drives, a disc of the map is two by two discs of the board. The board shows a part of the country and follows the car up and down. */
 const ZOOM = 2;
 const LEFT = 1;
@@ -66,117 +209,87 @@ const LAST = MAP_H * ZOOM - 40;
 const KEEP = [11, 28] as const;
 /** How fast the map follows, in discs a second. */
 const FOLLOWS = 34;
-const CAR = ["..#####..", ".##.#.##.", "#########", "#########", ".##...##."];
 /** Where the name of each region stands, in discs of the board from the corner of the large map: on the region, beside its station. */
 const NAMES: Record<Region, Spot> = { G: [11, 15], W: [23, 15], B: [22, 31], C: [9, 27], D: [22, 35], J: [11, 47], K: [9, 59], T: [33, 39], N: [39, 37], U: [36, 47.5], S: [39, 53.5], Y: [31, 57], E: [14, 73] };
-/** How far from the middle of the car a hand can take it. */
-const REACH = 6;
-const FIRST_TRIP = 1.7;
+/** The column where the phone beside the large map begins. */
+const PHONE = 45;
+/** How long its sound shows, in seconds. */
+const SOUNDS = 2.2;
 
-/** `pick`: the visitor chooses a region. `here`: the app finds the region of the place where the car is. */
-export type Tuning = "pick" | "here";
-export class MapScene implements Scene {
-  tuning: Tuning = "here";
-  picked: Region = regions[0]!;
+export class BorderScene implements Scene {
   rule: Rule = "near";
   /** A hand has moved the car. */
   driven = false;
-  /** Where the car is, in discs of the map, and where it drives by itself. */
-  private at: Spot = middle(PLACES.천안);
-  private from: Spot = middle(PLACES.서울);
-  private to: Spot = middle(PLACES.천안);
-  private trip = FIRST_TRIP;
+  private wheel = new Driver();
   /** Where the hand that holds the car is on the board. */
   private hand: Spot | null = null;
   /** The row of the large map at the top of the board. */
   private top = 3;
-  private clock = 0;
   /** Seconds since the broadcast last changed. */
   private heard = 0;
 
-  /** From the beginning: every region lights up once, or the car drives over the first border. A choice of the visitor skips it. */
-  restart(opening = true) {
-    this.clock = this.tuning === "pick" && !opening ? SWEEP : 0;
-    if (this.tuning === "pick") return;
-    [this.heard, this.top, this.at] = [0, 3, middle(PLACES.서울)];
-    this.drive(PLACES.천안, FIRST_TRIP);
+  /** From the beginning: the car drives over the first border. */
+  restart() {
+    [this.heard, this.top, this.hand] = [0, 3, null];
+    this.wheel.put(middle(PLACES.서울));
+    this.wheel.drive(PLACES.천안, FIRST_TRIP);
   }
   /** The car drives to a disc of the map by itself. */
   drive(to: Spot, seconds = 1.1) {
-    [this.from, this.to, this.trip, this.clock, this.hand] = [this.at, middle(to), seconds, 0, null];
+    this.hand = null;
+    this.wheel.drive(to, seconds);
   }
   /** The app looks for a station by another rule. The car stays where it is. */
   change() {
     this.heard = 0;
   }
-  /** The disc of the map where the car is. */
-  get me(): Spot {
-    return [Math.floor(this.at[0]), Math.floor(this.at[1])];
+  get me() {
+    return this.wheel.here;
   }
-  /** The disc where it will be once it stops. */
-  get goal(): Spot {
-    const [x, y] = this.clock < this.trip ? this.to : this.at;
-    return [Math.floor(x), Math.floor(y)];
-  }
-  /** Seconds since the chosen station was looked for. */
-  private get tuned() {
-    return this.tuning === "pick" ? this.clock - SWEEP : this.heard + 0.9;
+  get goal() {
+    return this.wheel.goal;
   }
   get home() {
-    return this.tuning === "pick" ? this.picked : regionAt(...this.me)!;
+    return regionAt(...this.me)!;
   }
   get station() {
-    return this.tuning === "pick" ? this.picked : stationFor(...this.me, this.rule)!;
-  }
-  get opening() {
-    return this.tuned < 0;
-  }
-  get arrived() {
-    return this.tuned >= 0.9;
+    return stationFor(...this.me, this.rule)!;
   }
   /** Where the middle of the car is on the board. */
   get car(): Spot {
-    return [LEFT + this.at[0] * ZOOM, this.at[1] * ZOOM - this.top];
+    return [LEFT + this.wheel.at[0] * ZOOM, this.wheel.at[1] * ZOOM - this.top];
   }
-  /** Moves the car, or the choice, to the disc of the board that was pressed. Returns false for the sea. */
+  /** Drives to the disc of the board that was pressed. Returns false for the sea. */
   go(x: number, y: number) {
-    const near = this.tuning === "here";
-    const at: Spot = near ? [Math.floor((x - LEFT) / ZOOM), Math.floor((y + this.top) / ZOOM)] : [x - MAP_X, y - MAP_Y];
-    const region = regionAt(...at);
-    if (!region || (near && x > PHONE - 2)) return false;
-    if (near) {
-      this.driven = true;
-      this.drive(at);
-    } else {
-      this.picked = region;
-      this.restart(false);
-    }
+    const at: Spot = [Math.floor((x - LEFT) / ZOOM), Math.floor((y + this.top) / ZOOM)];
+    if (!regionAt(...at) || x > PHONE - 2) return false;
+    this.driven = true;
+    this.drive(at);
     return true;
   }
   grabs(x: number, y: number) {
-    return this.tuning === "here" && Math.hypot(x - this.car[0], y - this.car[1]) < REACH;
+    return Math.hypot(x - this.car[0], y - this.car[1]) < 6;
   }
   /** A hand holds the car at this place of the board. The broadcast follows at once. */
   drag(x: number, y: number) {
     this.driven = true;
     this.hand = [x, y];
-    this.clock = this.trip;
     this.held();
   }
   release() {
     this.hand = null;
   }
   private held() {
-    if (this.hand) this.moveTo((this.hand[0] - LEFT) / ZOOM, (Math.min(40, Math.max(0, this.hand[1])) + this.top) / ZOOM);
+    if (this.hand) this.move(() => this.wheel.put([(this.hand![0] - LEFT) / ZOOM, (Math.min(40, Math.max(0, this.hand![1])) + this.top) / ZOOM]));
   }
-  private moveTo(x: number, y: number) {
+  private move(run: () => void) {
     const { station } = this;
-    this.at = ashore(x, y);
+    run();
     if (this.station !== station) this.heard = 0;
   }
   /** The map follows the car. Returns whether it still moves. */
   private follow(seconds: number) {
-    const row = this.at[1] * ZOOM;
+    const row = this.wheel.at[1] * ZOOM;
     const wanted = Math.min(LAST, Math.max(0, Math.min(row - KEEP[0], Math.max(row - KEEP[1], this.top))));
     const way = wanted - this.top;
     // Under a hand the map runs faster the nearer the hand is to the edge.
@@ -186,43 +299,13 @@ export class MapScene implements Scene {
     return Math.abs(way) > 0.01;
   }
   step(seconds: number) {
-    if (this.tuning === "pick") {
-      this.clock = Math.min(SWEEP + PLAYS, this.clock + seconds);
-      return this.clock < SWEEP + PLAYS;
-    }
-    this.heard = Math.min(PLAYS - 0.9, this.heard + seconds);
-    if (this.clock < this.trip) {
-      this.clock = Math.min(this.trip, this.clock + seconds);
-      const way = this.clock / this.trip;
-      const ease = way * way * (3 - 2 * way);
-      this.moveTo(this.from[0] + (this.to[0] - this.from[0]) * ease, this.from[1] + (this.to[1] - this.from[1]) * ease);
-    }
+    this.heard = Math.min(SOUNDS, this.heard + seconds);
+    this.move(() => this.wheel.step(seconds));
     const moves = this.follow(seconds);
-    return moves || this.clock < this.trip || this.heard < PLAYS - 0.9;
-  }
-  draw(f: Frame) {
-    if (this.tuning === "pick") this.drawCountry(f);
-    else this.drawRoad(f);
-  }
-  /** The whole country. The chosen region lights up from its station. */
-  private drawCountry(f: Frame) {
-    const [mx, my] = REGIONS[this.picked].at;
-    const wave = this.tuned * 34;
-    const turn = Math.floor((this.clock / SWEEP) * regions.length);
-    for (let y = 0; y < MAP_H; y += 1) {
-      for (let x = 0; x < MAP_W; x += 1) {
-        const real = regionAt(x, y);
-        if (!real) continue;
-        const heard = this.opening ? regions.indexOf(real) === turn : real === this.picked && Math.hypot(x - mx, y - my) < wave;
-        f.set(MAP_X + x, MAP_Y + y, heard ? ON : PAPER);
-      }
-    }
-    // A small hole for each of the 13 stations.
-    for (const key of regions) f.set(MAP_X + REGIONS[key].at[0], MAP_Y + REGIONS[key].at[1], OFF);
-    this.drawPhone(f, 36, 5, 19, 30, 2);
+    return moves || this.wheel.drives || this.heard < SOUNDS;
   }
   /** The map around the car, with the borders. The region of the car lights up, and turns orange where the app would play another station. */
-  private drawRoad(f: Frame) {
+  draw(f: Frame) {
     const { home, station } = this;
     const top = Math.round(this.top);
     for (let r = 0; r < f.rows; r += 1) for (let c = 0; c < MAP_W * ZOOM; c += 1) {
@@ -249,28 +332,23 @@ export class MapScene implements Scene {
     }
     f.rect(cx - 5, cy - 4, 11, 7, OFF);
     f.art(cx - 4, cy - 3, CAR, PAPER);
-    this.drawPhone(f, PHONE, 7, 14, 28, 1);
-  }
-  /** The phone plays what was chosen or found. The bars stop after a while. */
-  private drawPhone(f: Frame, x: number, y: number, w: number, h: number, wide: number) {
+    // The phone plays what was found. The bars stop after a while.
+    const [x, y, w, h] = [PHONE, 7, 14, 28];
     f.rect(x - 1, 0, w + 1, f.rows, OFF);
     f.box(x, y, w, h, PAPER);
-    f.rect(x + Math.floor(w / 2) - 2, y + 2, 5, 1, PAPER);
-    const face = !this.arrived ? PAPER : this.home !== this.station ? ALERT : ON;
-    const [left, long] = [x + (wide > 1 ? 3 : 2), w - (wide > 1 ? 5 : 4)];
+    f.rect(x + 5, y + 2, 5, 1, PAPER);
+    const face = home !== station ? ALERT : ON;
     for (let i = 0; i < 5; i += 1) {
-      const still = [4, 8, 11, 7, 5][i]!;
-      const height = !this.arrived ? 1 : this.tuned >= PLAYS ? still : 3 + Math.round(Math.abs(Math.sin(this.tuned * (4 + i * 0.7) + i)) * 9);
-      f.rect(left + i * (wide + 1), y + 18 - height, wide, height, face);
+      const high = this.heard >= SOUNDS ? [4, 8, 11, 7, 5][i]! : 3 + Math.round(Math.abs(Math.sin(this.heard * (4 + i * 0.7) + i)) * 9);
+      f.rect(x + 2 + i * 2, y + 18 - high, 1, high, face);
     }
-    f.rect(left, y + 21, long, 1, PAPER);
-    f.rect(left, y + 21, Math.round((Math.max(0, this.tuned) / PLAYS) * long), 1, face);
-    f.rect(x + Math.floor(w / 2) - 2, y + 23, 2, 3, face);
-    f.rect(x + Math.floor(w / 2) + 1, y + 23, 2, 3, face);
+    f.rect(x + 2, y + 21, w - 4, 1, PAPER);
+    f.rect(x + 2, y + 21, Math.round((this.heard / SOUNDS) * (w - 4)), 1, face);
+    f.rect(x + 5, y + 23, 2, 3, face);
+    f.rect(x + 8, y + 23, 2, 3, face);
   }
   labels(): Label[] {
-    const name = this.arrived ? `${REGIONS[this.station].name} 방송` : "앱";
-    if (this.tuning === "pick") return [{ x: 28, y: 36, text: `방송국 ${regions.length}곳`, to: [MAP_X + LOWEST[0], MAP_Y + LOWEST[1]] }, { x: 45.5, y: 2, text: name }];
+    const name = `${REGIONS[this.station].name} 방송`;
     // Where the car really is, beside what the phone plays. Until a hand has moved the car it says what to do, also while the car drives.
     const [x, y] = this.car;
     const text = this.driven || !reach.hands ? `지금 ${REGIONS[this.home].name}` : "자동차를 끌어 보세요";
@@ -284,8 +362,6 @@ export class MapScene implements Scene {
     return [...own, ...names.filter((label) => label.y > 1 && label.y < 38 && (Math.abs(label.x - x) > 8 || Math.abs(label.y - y) > 5) && !own.some((other) => touch(label, other)))];
   }
 }
-/** The column where the phone beside the large map begins. */
-const PHONE = 45;
 
 // ---------------------------------------------------------------- 장병e음: the visitor's own pass (pass.ts), issued in six steps, checked offline
 

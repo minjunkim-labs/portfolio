@@ -9,10 +9,10 @@ import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS } from "../src/board/fr
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
 import { PLACES, REGIONS } from "../src/board/korea.ts";
 import { LARGEST, PAD, reach, size, wide } from "../src/board/labels.ts";
-import { answers, AnswerScene, AppScene, ashore, CHAPTERS, EXAM, EXAMPLES, IdScene, MapScene, proves, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
+import { answers, AnswerScene, AppScene, ashore, BorderScene, CHAPTERS, EXAM, EXAMPLES, IdScene, LocalScene, proves, regions, SCREENS, regionAt, stationFor, STEPS } from "../src/board/live.ts";
 import { drawYears, FIRST, heroScenes, heroView, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
 import { survives, TOKEN, secret, ROOM_LONG, CODE_LONG } from "../src/board/link.ts";
-import { blank, pack, PACKED, stroke, unpack } from "../src/board/pad.ts";
+import { blank, fit, letters, onBoard, pack, PACKED, SMALLEST, stroke, unpack } from "../src/board/pad.ts";
 import { codePlace, PassScene } from "../src/board/pass.ts";
 import { qrCode } from "../src/board/qr.ts";
 import { flights, places } from "../src/board/swarm.ts";
@@ -213,7 +213,7 @@ test("테스트 2,400번: 고치기 전은 15번, 고친 뒤는 0번 실패한�
 });
 
 test("저절로 움직이는 장면은 5초 안에 멈춘다", () => {
-  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), new MapScene(), Object.assign(new MapScene(), { tuning: "pick" }), ...["qr", "write", "check", "done", "cut"].map((phase) => pass(phase)), new IdScene(), Object.assign(new IdScene(), { part: "offline" }), new AnswerScene(), Object.assign(new AnswerScene(), { part: "exam" }), ...CHAPTERS.map((chapter) => {
+  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), ...[new LocalScene(), new BorderScene()].map((scene) => (scene.restart(), scene)), ...["qr", "write", "check", "done", "cut"].map((phase) => pass(phase)), new IdScene(), Object.assign(new IdScene(), { part: "offline" }), new AnswerScene(), Object.assign(new AnswerScene(), { part: "exam" }), ...CHAPTERS.map((chapter) => {
     const scene = Object.assign(new AppScene(), { chapter });
     scene.restart();
     return scene;
@@ -258,34 +258,66 @@ test("라디오: 천안에서는 가까운 방송국과 사는 지역이 다르�
   assert.equal(Object.keys(REGIONS).length, 13);
 });
 
-test("라디오: 13개 지역을 어느 것을 골라도 그 지역의 방송만 켜진다", () => {
+test("라디오: 자동차가 어느 지역에 있든 그 지역만 켜지고, 세 가지가 모두 그 지역으로 바뀐다", () => {
   assert.equal(regions.length, 13);
-  const scene = Object.assign(new MapScene(), { tuning: "pick" });
-  const lit = regions.map((region) => {
-    scene.picked = region;
-    scene.restart(false);
+  const names = new Set();
+  for (const region of regions) {
+    const scene = new LocalScene();
     settle(scene);
-    assert.equal(scene.station, region);
+    // A hand takes the car to the station of the region.
+    const [x, y] = REGIONS[region].at;
+    scene.drag(x + 1.5, y + 1.5);
+    assert.equal(scene.region, region);
+    settle(scene);
     const frame = new Frame();
     scene.draw(frame);
-    assert.equal(count(frame, ALERT), 0);
-    return count(frame, ON);
-  });
-  assert.ok(Math.min(...lit) > 60);
+    const [land, name] = frame.fine;
+    assert.ok(count(land, ON) > 0, region);
+    for (let r = 0; r < land.rows; r += 1) for (let c = 0; c < land.cols; c += 1) if (land.data[r * land.cols + c] === ON) assert.equal(regionAt(Math.floor(c / 2), Math.floor(r / 2)), region);
+    names.add(name.data.join(""));
+    // The three signs are all lit.
+    for (const at of [34, 43, 52]) assert.ok(Array.from({ length: 64 }, (_, i) => frame.get(at - 4 + (i % 8), 23 + Math.floor(i / 8))).every((face) => face === ON || face === OFF), region);
+    assert.equal(scene.grabs(x + 1.5, y + 1.5), true);
+  }
+  // Every region has its own name in the phone.
+  assert.equal(names.size, 13);
 });
 
 test("라디오: 자동차가 가는 동안에도 어디에서 멈출지 말할 수 있다", () => {
-  const scene = new MapScene();
-  scene.restart();
-  scene.step(0.1);
-  assert.deepEqual(scene.goal, [...PLACES["천안"]]);
-  assert.notDeepEqual([...scene.me], scene.goal);
-  settle(scene);
-  assert.deepEqual([...scene.me], scene.goal);
+  for (const scene of [new LocalScene(), new BorderScene()]) {
+    scene.restart();
+    scene.step(0.1);
+    const here = () => [...(scene.here ?? scene.me)];
+    assert.deepEqual([...scene.goal], [...PLACES["천안"]]);
+    assert.notDeepEqual(here(), [...scene.goal]);
+    settle(scene);
+    assert.deepEqual(here(), [...scene.goal]);
+  }
+});
+
+test("이름: 읽을 수 있는 크기로 한 줄이나 두 줄에 놓이고, 넘치는 것은 줄이지 않고 남긴다", () => {
+  // About as wide as the letters of the font.
+  const width = (text) => [...text].reduce((sum, c) => sum + (c === " " ? 0.23 : /[가-힣ㄱ-ㅎ]/.test(c) ? 0.92 : /[A-Z]/.test(c) ? 0.68 : 0.56), 0);
+  for (const [name, lines] of [["김", 1], ["홍길동", 1], ["남궁민수", 1], ["채용담당자", 1], ["하이헬로우 안녕?", 2], ["Alexander Kim", 2], ["채용담당자입니다반가워요", 2]]) {
+    const set = fit(name, width);
+    assert.deepEqual([set.shown, set.lines.length], [name, lines]);
+    assert.ok(set.size >= SMALLEST, name);
+    assert.equal(set.lines.join(""), name.replace(lines > 1 ? / / : /$^/, ""));
+  }
+  // Words stay whole where that costs little.
+  assert.deepEqual(fit("하이헬로우 안녕?", width).lines, ["하이헬로우", "안녕?"]);
+  const long = fit("가나다라마바사아자차카타파하", width);
+  assert.ok(long.size >= SMALLEST && long.shown.length < 14 && "가나다라마바사아자차카타파하".startsWith(long.shown));
+  assert.equal(fit("Alexander Kim Montgomery Fitzgerald", width).shown.endsWith(" "), false);
+  assert.equal(letters("  민준 😀 👨‍👩‍👧 ❤️  Kim  "), "민준 Kim");
+  assert.equal(letters("민준".normalize("NFD")), "민준");
+  assert.equal(letters("🇰🇷👍🏽"), "");
+  assert.equal(letters("7번 #1"), "7번 #1");
 });
 
 test("라디오: 자동차를 끄는 동안 경계를 넘는 그 자리에서 방송이 바뀌고, 바다로 끌어도 땅에 남는다", () => {
-  const scene = new MapScene();
+  const scene = new BorderScene();
+  scene.restart();
   settle(scene);
   assert.deepEqual([...scene.me], [...PLACES["천안"]]);
   // Down through the country and out to the sea, half a disc at a time. The map goes on under the hand.
@@ -464,6 +496,8 @@ test("신분증: 쓴 이름은 두 화면 사이를 그대로 오가고, 다른 
   assert.ok(name.includes(1));
   assert.equal(pack(name).length, PACKED);
   assert.deepEqual(unpack(pack(name)), name);
+  assert.equal(count(onBoard(name, 0, 0, ON)[0], ON), name.filter(Boolean).length);
+  assert.deepEqual(onBoard(blank(), 0, 0, ON), []);
   for (const bad of ["", null, 7, "A".repeat(PACKED - 1), "A".repeat(PACKED + 1), "<".repeat(PACKED)]) assert.equal(unpack(bad), null);
 });
 
@@ -589,10 +623,10 @@ test("연락: 두 이름은 어떤 창에서도 보드 안에 온전히 있고, 
       assert.ok(layout.cols * layout.rows <= MOST, at);
       assert.ok(layout.cols * cell >= width - 1e-6 && layout.rows * cell >= section - 1e-6, `${at} ${layout.cols}x${layout.rows}`);
       const frame = new Frame(layout.cols, layout.rows);
-      drawEnding(frame, place, new Uint8Array(800).fill(1));
+      drawEnding(frame, place, blank().fill(1));
       const lit = [...frame.data].flatMap((face, i) => (face === OFF ? [] : [[i % layout.cols, Math.floor(i / layout.cols)]]));
       // The whole field and both signs: nothing was cut off.
-      assert.equal(lit.filter(([, y]) => y < place.y + 20).length, 800, at);
+      assert.deepEqual([frame.fine[0].x, frame.fine[0].y, count(frame.fine[0], PAPER)], [place.x, place.y, 3200], at);
       assert.ok(Math.max(...lit.map(([x]) => x)) < layout.cols && place.x >= 0 && place.x + 40 <= layout.cols, at);
       assert.equal(inField(place, { x: place.x + 1, y: place.y + 1 }), true);
       assert.equal(inField(place, { x: place.x - 1, y: place.y + 1 }), false);
@@ -631,11 +665,19 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
   assert.equal(size(3.4), 0);
   const all = [];
   const add = (name, make) => all.push([name, make()]);
-  for (const tuning of ["pick", "here"]) for (const picked of regions) add(`라디오 ${tuning} ${picked}`, () => Object.assign(new MapScene(), { tuning, picked }));
-  for (let y = 0; y < 40; y += 2) for (let x = 0; x < 45; x += 2) add(`라디오 자동차 ${x},${y}`, () => {
-    const scene = new MapScene();
-    scene.drag(x, y);
-    return scene;
+  for (const make of [LocalScene, BorderScene]) {
+    add(make.name, () => new make());
+    for (let y = 0; y < 40; y += 2) for (let x = 0; x < 45; x += 2) add(`${make.name} ${x},${y}`, () => {
+      const scene = new make();
+      scene.drag(x, y);
+      return scene;
+    });
+  }
+  // The car drives on, or rests anywhere, before a hand has touched it.
+  for (const region of regions) add(`라디오 ${region}`, () => {
+    const scene = new LocalScene();
+    scene.drag(REGIONS[region].at[0] + 1.5, REGIONS[region].at[1] + 1.5);
+    return Object.assign(scene, { driven: false });
   });
   for (const part of ["issue", "offline"]) for (const changed of [false, true]) add(`신분증 ${part} ${changed}`, () => Object.assign(new IdScene(), { part, changed }));
   for (const phase of ["idle", "qr", "write", "check"]) for (const links of ["one", "each"]) for (const here of [false, true]) add(`신분증 ${phase} ${links} ${here}`, () => pass(phase, links, here));

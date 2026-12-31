@@ -2,7 +2,7 @@
 // Every board gets its own Durable Object. It passes messages on and stores nothing: codes live in the memory of the
 // connection (its attachment), and a name is only passed on. When both sides are gone nothing is left.
 import { DurableObject } from "cloudflare:workers";
-import { unpack } from "../src/board/pad.ts";
+import { PACKED, unpack } from "../src/board/pad.ts";
 import { CODE_LASTS, CODE_LONG, ENDS, ROOM_LONG, secret, survives, TOKEN, VISIT_LASTS, type Links, type ToBoard, type ToPhone } from "../src/board/link.ts";
 
 interface Env {
@@ -10,8 +10,8 @@ interface Env {
   BOARD: DurableObjectNamespace<Board>;
 }
 
-/** The longest message that anyone may send, and how many in ten seconds. */
-const LONG = 200;
+/** The longest message that anyone may send: a picture of a name and a little more. And how many in ten seconds. */
+const LONG = PACKED + 66;
 const MANY = 200;
 /** Wrong codes after which a board takes no phone any more. */
 const TRIES = 10;
@@ -130,7 +130,7 @@ export class Board extends DurableObject<Env> {
       return;
     }
     if ((ws.deserializeAttachment() as PhoneNote).until < now) return refused(ENDS.time);
-    // Only a picture of 40 x 20 discs gets through, never a text.
+    // Only a picture of 80 x 40 discs gets through, never a text.
     if (!board || (message?.t !== "draw" && message?.t !== "check") || !unpack(message.name)) return refused(ENDS.bad);
     say(board, { t: message.t, name: message.name as string });
   }

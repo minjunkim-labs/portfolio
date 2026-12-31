@@ -1,5 +1,5 @@
 // Runs panels: writes their results, keeps their clocks, and draws their still pictures when there is no moving board.
-import { Frame, toLight, toPaths } from "./frame.ts";
+import { Frame, rest, toLight, toPaths, toPlace } from "./frame.ts";
 import { LARGEST, PAD, reach, STILL, wide } from "./labels.ts";
 import type { Panel } from "./panel.ts";
 import { panels } from "./panels.ts";
@@ -16,20 +16,31 @@ export const move = (el: Element, frames: Keyframe[], duration: number) => {
 const NUMBERED = /(\S*\d\S*)/;
 const NUMBER = /\d(?:[\d,.]*\d)?/g;
 
+const draw = (name: string, values: Record<string, number | string>, text = "") => {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(values)) el.setAttribute(key, String(value));
+  el.textContent = text;
+  return el;
+};
+/** Draws a frame as a still picture, as Still.astro does at build time. */
+export function repaint(svg: SVGSVGElement, frame: Frame) {
+  const paths = toPaths(frame);
+  for (const [face, d] of Object.entries({ ...paths, hole: paths.alert })) svg.querySelector(`:scope > .${face}`)!.setAttribute("d", d);
+  svg.querySelector(".fine")!.replaceChildren(...frame.fine.map((part) => {
+    const group = draw("g", { transform: toPlace(part) });
+    group.append(draw("rect", { x: -0.5, y: -0.5, width: part.cols, height: part.rows }), draw("path", { class: "off", d: rest(part.cols, part.rows) }), ...Object.entries(toPaths(part)).map(([face, d]) => draw("path", { class: face, d })));
+    return group;
+  }));
+}
+
 /** The words of a still picture, as Still.astro draws them at build time. */
 function relabel(group: Element, scene: Scene) {
-  const make = (name: string, values: Record<string, number | string>, text = "") => {
-    const el = document.createElementNS("http://www.w3.org/2000/svg", name);
-    for (const [key, value] of Object.entries(values)) el.setAttribute(key, String(value));
-    el.textContent = text;
-    return el;
-  };
   group.replaceChildren(...(scene.labels?.() ?? []).flatMap(({ x, y, text, to }) => {
     const half = (wide(text) / 2 + PAD.x) * LARGEST;
     return [
-      ...(to ? [make("line", { x1: x, y1: y, x2: to[0], y2: to[1] })] : []),
-      make("rect", { x: x - half, y: y - PAD.y * LARGEST, width: half * 2, height: PAD.y * 2 * LARGEST, rx: 0.6 }),
-      make("text", { transform: `translate(${x} ${y}) scale(${STILL})` }, text),
+      ...(to ? [draw("line", { x1: x, y1: y, x2: to[0], y2: to[1] })] : []),
+      draw("rect", { x: x - half, y: y - PAD.y * LARGEST, width: half * 2, height: PAD.y * 2 * LARGEST, rx: 0.6 }),
+      draw("text", { transform: `translate(${x} ${y}) scale(${STILL})` }, text),
     ];
   }));
 }
@@ -78,8 +89,7 @@ export function makeDesk(roots: HTMLElement[]) {
     if (svg) {
       const frame = new Frame();
       panel.scene.draw(frame);
-      const paths = toPaths(frame);
-      for (const [face, d] of Object.entries({ ...paths, hole: paths.alert })) svg.querySelector(`.${face}`)!.setAttribute("d", d);
+      repaint(svg, frame);
       const lit = panel.scene.lit?.();
       svg.querySelector(".lit")!.setAttribute("d", lit ? toLight(frame, lit) : "");
       relabel(svg.querySelector(".words")!, panel.scene);

@@ -1,8 +1,8 @@
 // The controls and the result text of every scene, by the id of its case. The home page and the page of a case share them.
-import { AnswerScene, AppScene, DATA, EXAM, EXAMPLES, MapScene, regions, SCREENS, type AnswerPart, type Chapter, type Rule, type Tuning } from "./live.ts";
+import { AnswerScene, AppScene, BorderScene, DATA, EXAM, EXAMPLES, LocalScene, SCREENS, type AnswerPart, type Chapter, type Rule } from "./live.ts";
 import { card } from "./card.ts";
-import { PLACES, REGIONS, type Region } from "./korea.ts";
-import { $, choose, chosen, part, type Panel } from "./panel.ts";
+import { PLACES, REGIONS } from "./korea.ts";
+import { $, choose, chosen, part, type Host, type Panel } from "./panel.ts";
 import { opens } from "./revive.ts";
 import { GateScene, HashScene, QueueScene, SessionsScene, SplashScene, TASK_AT, launch } from "./scenes.ts";
 import { sha256, wireSiteCheck } from "./site.ts";
@@ -33,25 +33,19 @@ function offer(): Panel {
   };
 }
 
-function region(): Panel {
-  const scene = new MapScene();
-  const spot = (here = scene.me) => Object.entries(PLACES).find(([, at]) => at[0] === here[0] && at[1] === here[1])?.[0];
+/** The name of a place that the controls know. */
+const placeAt = (at: readonly [number, number]) => Object.entries(PLACES).find(([, [x, y]]) => x === at[0] && y === at[1])?.[0];
+/** What both scenes with a car have in common: the places to drive to, and a hand on the car. */
+function drive(scene: LocalScene | BorderScene, report: () => string, wire: (root: HTMLElement, host: Host) => void = () => {}): Panel {
   let root: HTMLElement;
-  /** The controls say what the board shows, or where the car is driving to. */
+  /** The controls say where the car is, or where it is driving to. */
   const mark = () => {
-    const [name, value] = scene.tuning === "pick" ? ["region", scene.picked] : ["place", spot(scene.goal)];
-    for (const input of root.querySelectorAll<HTMLInputElement>(`input[name=${name}]`)) input.checked = input.value === value;
+    const name = placeAt(scene.goal);
+    for (const input of root.querySelectorAll<HTMLInputElement>("input[name=place]")) input.checked = input.value === name;
   };
   return {
     scene,
-    report() {
-      const [real, heard] = [REGIONS[scene.home].name, REGIONS[scene.station].name];
-      if (scene.opening) return `${regions.length}개 지역을 차례로 켜는 중입니다.`;
-      if (scene.tuning === "pick") return scene.arrived ? `${heard} 방송이 나옵니다. 앱에서는 이렇게 ${regions.length}개 지역의 방송을 골라 듣습니다.` : `${heard} 방송을 켜는 중입니다.`;
-      const where = spot();
-      if (scene.home === scene.station) return `${where ? `${where}에서` : `지금 ${real} 지역을 지납니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. 맞게 골랐습니다.`;
-      return `${where ? `${where}은 ${real}인데,` : `지금 ${real} 지역을 지나는데,`} ${heard} 방송이 나옵니다. 직선거리로는 ${heard} 방송국이 더 가깝기 때문입니다.`;
-    },
+    report,
     start() {
       scene.restart();
       mark();
@@ -70,26 +64,42 @@ function region(): Panel {
         mark();
       },
       release() {
-        scene.release();
+        if (scene instanceof BorderScene) scene.release();
         // The map may have gone on under a hand that rested.
         mark();
       },
     },
     wire(element, host) {
       root = element;
-      const read = () => {
-        scene.tuning = part(root, "radio-part") as Tuning;
-        scene.picked = chosen(root, "region") as Region;
-        scene.rule = chosen(root, "rule") as Rule;
-      };
-      // Only the first look and a return to one of the two parts begin with their opening.
-      choose(root, "radio-part", () => (read(), scene.restart(), mark(), host.play()));
-      choose(root, "region", () => (read(), scene.restart(false), host.play()));
-      choose(root, "rule", () => (read(), scene.change(), host.play()));
-      choose(root, "place", () => ((scene.driven = true), scene.drive(PLACES[chosen(root, "place") as keyof typeof PLACES]), host.play()));
-      read();
+      choose(root, "place", () => {
+        scene.driven = true;
+        scene.drive(PLACES[chosen(root, "place") as keyof typeof PLACES]);
+        host.play();
+      });
+      wire(root, host);
     },
   };
+}
+function local(): Panel {
+  const scene = new LocalScene();
+  return drive(scene, () => `지금은 ${REGIONS[scene.region].name} 지역입니다. 기본 방송국, 지역 알림, 제보 전화가 모두 ${REGIONS[scene.region].name}에 맞춰졌습니다.`);
+}
+function border(): Panel {
+  const scene = new BorderScene();
+  const report = () => {
+    const [real, heard] = [REGIONS[scene.home].name, REGIONS[scene.station].name];
+    const where = placeAt(scene.me);
+    if (scene.home === scene.station) return `${where ? `${where}에서` : `지금 ${real} 지역을 지납니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. 맞게 골랐습니다.`;
+    return `${where ? `${where}은 ${real}인데,` : `지금 ${real} 지역을 지나는데,`} ${heard} 방송이 나옵니다. 직선거리로는 ${heard} 방송국이 더 가깝기 때문입니다.`;
+  };
+  return drive(scene, report, (root, host) => {
+    scene.rule = chosen(root, "rule") as Rule;
+    choose(root, "rule", (value) => {
+      scene.rule = value as Rule;
+      scene.change();
+      host.play();
+    });
+  });
 }
 
 function reply(): Panel {
@@ -405,7 +415,8 @@ function sessions(): Panel {
 
 export const panels: Record<string, () => Panel> = {
   offer,
-  "tbn-app": region,
+  "tbn-app": local,
+  "tbn-border": border,
   "qr-session": card,
   "cs-answer": reply,
   "myd-app": app,

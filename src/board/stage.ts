@@ -3,7 +3,7 @@
 import { drawEnding, endingLabel, endingView, heart, inField } from "./ending.ts";
 import { COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { blank, stroke, type Bits } from "./pad.ts";
-import { MOST, Renderer, type Layout, type Pose } from "./renderer.ts";
+import { MOST, Renderer, Small, type Layout, type Pose } from "./renderer.ts";
 import type { Scene } from "./scenes.ts";
 import { drawYears, heroScenes, heroView, yearsView } from "./story.ts";
 import { flights, places } from "./swarm.ts";
@@ -141,6 +141,7 @@ export function mountStage(parts: StageParts) {
   let told: typeof tap = null;
   let tap: { x: number; y: number; at: number; from: number; to: number } | null = null;
   const waves = new Waves();
+  const small = new Small();
   /** How many pictures of the show have sent their ring. */
   let rung = 0;
   /** The discs of the name on their way to the phone, and the picture that they were sent to. */
@@ -487,12 +488,15 @@ export function mountStage(parts: StageParts) {
         }
       }
     }
+    // The name of a visitor. On the last board it comes up behind the ring, and a wave runs through it as well.
+    const fine = mailing ? closingFrame.fine : still && active >= 0 ? frames[active]!.fine : [];
+    if (small.step(fine, dt, mailing ? { on: (x, y) => Math.hypot(x - middle.x, y - middle.y) <= reach - 2, wave: under ? (x, y) => waves.height[y * closing.cols + x]! : undefined } : {})) busy = true;
     const hint = mailing && at.t > 0.9 && !guest;
     const labels = hint ? [endingLabel(names, finger && !armed ? "눌러서 이름 쓰기" : "여기에 이름을 써 보세요")] : still && active >= 0 ? scenes[active]!.labels?.() : undefined;
     words = labels ? Math.min(1, words + dt * 4) : 0;
     if (labels && words < 1) busy = true;
     const lit = labels && !hint && scenes[active]!.lit?.();
-    renderer!.draw({ ...at, swarm: flown > 0 && flown < 1 ? swarm!.at(flown) : undefined, lit: lit ? { ...lit, alpha: words } : undefined, words: { labels: labels ?? [], alpha: words } }, width, height);
+    renderer!.draw({ ...at, fine: small, swarm: flown > 0 && flown < 1 ? swarm!.at(flown) : undefined, lit: lit ? { ...lit, alpha: words } : undefined, words: { labels: labels ?? [], alpha: words } }, width, height);
     if (busy || moving) wake();
     else last = 0;
   }
@@ -641,6 +645,7 @@ export function mountStage(parts: StageParts) {
     /** For good: the page shows still pictures from here on. */
     stop() {
       stopped = true;
+      moved.disconnect();
       cancelAnimationFrame(queued);
       renderer!.clear();
       for (const text of parts.heroText) text.removeAttribute("style");

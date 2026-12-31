@@ -32,4 +32,9 @@ export const forget = () => {
   dispatchEvent(new Event("visitor"));
 };
 export const written = (text: string) =>
-  textBits(text, (width, height) => Object.assign(document.createElement("canvas"), { width, height }), getComputedStyle(document.documentElement).getPropertyValue("--font-body"));
+  textBits(
+    text,
+    (width, height) => Object.assign(document.createElement("canvas"), { width, height }),
+    // The font of the site has only the letters of the site. A name in two fonts would be uneven, so it takes those of the device.
+    getComputedStyle(document.documentElement).getPropertyValue("--font-body").replace(/^\s*"Minjun Sans",\s*/, ""),
+  );
