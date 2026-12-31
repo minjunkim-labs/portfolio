@@ -1207,6 +1207,8 @@ test("연락 화면이나 다른 페이지에서 지운 이름은 신분증에�
 });
 
 test("다른 페이지에서 지운 이름은 뒤로 가기로 되살아난 홈에도 남지 않고, 그 사이 쓴 이름을 바꾸지 않는다", async ({ baseURL }) => {
+  // Six checks of a pass at about three seconds each, before any page has loaded.
+  test.slow();
   // Playwright switches off the cache that brings a page back as it was left. This browser has it.
   const browser = await chromium.launch({ channel: "chromium", ignoreDefaultArgs: ["--disable-back-forward-cache"] });
   const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 813 } });
