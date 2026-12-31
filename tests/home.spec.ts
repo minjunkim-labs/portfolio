@@ -671,9 +671,11 @@ test("사례가 움직이는 동안 연락으로 건너뛰어도 그 결과를 �
   await page.goto("/");
   await scene(page, "cs-answer");
   await expect(page.locator("#rail a[aria-current]")).toHaveAttribute("href", "#cs-answer");
+  // Only a change that the visitor made is told.
+  await page.locator("#cs-answer").getByRole("radio", { name: /시험 질문 30개/ }).dispatchEvent("click");
   await page.locator('#rail a[href="#contact"]').dispatchEvent("click");
   await expect(page.locator("#contact h2")).toBeInViewport();
-  await expect(page.locator("#cs-answer [data-done]")).toContainText("AI가 답합니다", { timeout: 10_000 });
+  await expect(page.locator("#cs-answer [data-done]")).toContainText("FAQ에 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 });
 
 test("사례를 누르면 보드와 바탕색, 길잡이의 자리가 함께 그 사례로 넘어간다", async ({ page }) => {
