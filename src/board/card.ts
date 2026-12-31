@@ -160,7 +160,7 @@ export function card(): Panel {
   };
   pass.onDone = () => {
     if (!pass.here) meeting?.say({ t: "done" });
-    if (!pass.example) remember(pass.name);
+    if (!pass.example && !pass.empty) remember(pass.name);
   };
 
   const texts = () => {

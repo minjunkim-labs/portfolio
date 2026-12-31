@@ -18,7 +18,8 @@ const { plan } = Astro.props as { plan: Plan };
       ))}
       {plan.parts.map(({ name, detail, from, over }) => (
         <div class="part" data-from={from} data-over={over}>
-          <strong>{name}</strong>
+          {/* In a narrow column a line may end before the bracket, not inside it. */}
+          <strong>{name.split(/(?=\()/).map((words, i) => <>{i > 0 && <wbr />}{words}</>)}</strong>
           <span>{detail}</span>
         </div>
       ))}

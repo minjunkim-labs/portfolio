@@ -8,6 +8,7 @@ interface Props {
   /** Each is on or off by itself. Otherwise one of them is chosen. */
   many?: boolean;
 }
+// autocomplete: a page that is loaded again starts from the first choice, like its board. A browser would otherwise put the old choice back.
 const { name, legend, options, cells, many } = Astro.props;
 ---
 
@@ -15,7 +16,7 @@ const { name, legend, options, cells, many } = Astro.props;
   <legend>{legend}</legend>
   <div>
     {options.map((o, i) => (
-      <label><input type={many ? "checkbox" : "radio"} name={name} value={o.value} checked={!many && i === 0} /><span>{o.label}</span></label>
+      <label><input type={many ? "checkbox" : "radio"} name={name} value={o.value} checked={!many && i === 0} autocomplete="off" /><span>{o.label}</span></label>
     ))}
   </div>
 </fieldset>

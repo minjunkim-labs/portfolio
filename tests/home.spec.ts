@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { chromium, expect, test, type Locator, type Page } from "@playwright/test";
 import { loadDesign } from "../design.mjs";
 
 test("PC 너비에서도 제목이 글자 하나씩 세로로 꺾이지 않는다", async ({ page }) => {
@@ -1184,11 +1184,6 @@ test("연락 화면이나 다른 페이지에서 지운 이름은 신분증에�
       await contact.getByRole("textbox", { name: "이름" }).fill("홍");
       await contact.getByRole("textbox", { name: "이름" }).fill("");
     },
-    // Wiped off on the page of the case, and then back here with the button of the browser.
-    () => page.evaluate(() => {
-      sessionStorage.removeItem("visitor-name");
-      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-    }),
   ];
   for (const wipe of ways) {
     const { root, output } = await scene(page, "qr-session");
@@ -1208,6 +1203,63 @@ test("연락 화면이나 다른 페이지에서 지운 이름은 신분증에�
     expect(await kept()).toBeNull();
     await expect(contact.getByRole("button", { name: "지우기" })).toBeDisabled();
   }
+});
+
+test("다른 페이지에서 지운 이름은 뒤로 가기로 되살아난 홈에도 남지 않고, 그 사이 쓴 이름을 바꾸지 않는다", async ({ baseURL }) => {
+  // Playwright switches off the cache that brings a page back as it was left. This browser has it.
+  const browser = await chromium.launch({ channel: "chromium", ignoreDefaultArgs: ["--disable-back-forward-cache"] });
+  const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 813 } });
+  const kept = () => page.evaluate(() => sessionStorage.getItem("visitor-name"));
+  const check = async (field: Locator, output: Locator, name: string) => {
+    await field.fill(name);
+    await field.press("Enter");
+    await expect(output).toContainText("확인이 끝났습니다", { timeout: 15_000 });
+  };
+  // Checked at home, or only written there. Then wiped off on the page of the case, before or after another name.
+  for (const [checked, last] of [[true, "라바사"], [false, ""], [true, ""], [false, "라바사"]] as const) {
+    await page.goto("/");
+    const { root, output } = await scene(page, "qr-session");
+    const field = root.getByRole("textbox", { name: "이름" });
+    if (checked) await check(field, output, "가나다");
+    else await field.fill("가나다");
+    await page.evaluate(() => ((window as unknown as { left: boolean }).left = true));
+    await root.getByRole("link", { name: /원인과 결과 자세히 보기/ }).click();
+    const bench = page.locator("[data-bench]");
+    await expect(bench.locator("output")).toContainText("이 화면에서 합니다");
+    const wipe = bench.getByRole("button", { name: "지우기" });
+    if (last) await wipe.click();
+    await check(bench.getByRole("textbox", { name: "이름" }), bench.locator("output"), "라바사");
+    if (!last) await wipe.click();
+    const name = await kept();
+    expect(Boolean(name)).toBe(Boolean(last));
+    await page.goBack({ waitUntil: "commit" });
+    // The same page, not a new one.
+    await expect.poll(() => page.evaluate(() => (window as unknown as { left?: boolean }).left)).toBe(true);
+    await expect(field).toHaveValue("");
+    await expect(output).toContainText("이름을 쓰면 신분증이 나옵니다");
+    await field.press("Enter");
+    await expect(output).toContainText("먼저 이름을 써 주세요");
+    expect(await kept()).toBe(name);
+    await expect(page.locator("#contact").getByRole("button", { name: "지우기" })).toBeEnabled({ enabled: Boolean(last) });
+  }
+  await browser.close();
+});
+
+test("뒤로 가기로 다시 연 페이지에서 고른 조작과 장면이 어긋나지 않는다", async ({ page }) => {
+  const answer = await work(page, "cs-answer");
+  await answer.root.getByRole("slider").fill("7");
+  await page.locator("main > :last-child").getByRole("link").click();
+  await page.waitForURL(/myd-app/);
+  await page.goBack();
+  await expect(answer.root.getByRole("slider")).toHaveValue("3");
+  const { root, output } = await work(page, "qr-session");
+  await root.getByRole("radio", { name: "발급되는 과정" }).check();
+  await expect(output).toContainText("신분증이 발급됐습니다", { timeout: 15_000 });
+  await page.locator("main > :last-child").getByRole("link").click();
+  await page.waitForURL(/cs-answer/);
+  await page.goBack();
+  await expect(root.getByRole("radio", { name: "내 휴대폰으로 해 보기" })).toBeChecked();
+  await expect(output).toContainText("이 화면에서 합니다");
 });
 
 test("움직이는 동안에는 움직이는 중이라고 말하고, 지나가는 지역이나 아직 없는 결과를 말하지 않는다", async ({ page }) => {
