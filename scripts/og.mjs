@@ -27,7 +27,7 @@ export function ogHtml({ tokens }, page, font = "") {
   body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: ${v("--board")}; color: ${v("--on-board")}; font-family: ${v("--font-body").replaceAll('"', "'")}; word-break: keep-all; }
   svg { position: absolute; left: 0; top: -85px; width: 1200px; height: 800px; fill: none; stroke-width: 0.86; stroke-linecap: round; stroke-dasharray: 0 1; }
   div { position: absolute; left: 72px; bottom: 54px; }
-  h1 { font-size: 62px; font-weight: 800; line-height: 1.15; letter-spacing: -0.04em; }
+  h1 { font-size: 50px; font-weight: 800; line-height: 1.15; letter-spacing: -0.04em; text-wrap: balance; }
   p { margin-top: 14px; font-size: 27px; font-weight: 500; color: ${v("--board-muted")}; }
 </style><body><svg viewBox="-0.5 -0.5 ${frame.cols} ${frame.rows}">${line(v("--disc-off"), rows)}${line(v("--brand"), toPaths(frame).on)}</svg><div><h1>${headline}</h1><p>iOS·React Native 모바일 엔지니어</p></div></body></html>`;
 }
