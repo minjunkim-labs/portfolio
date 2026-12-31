@@ -186,7 +186,8 @@ export class LocalScene implements Scene {
     land.art(cx - 5, cy - 3, CAR, PAPER);
 
     const { x, y, w, h } = SCREEN;
-    f.box(x, y, w, h, PAPER);
+    // The phone lights up at the border, until everything in it belongs to the new region.
+    f.box(x, y, w, h, this.since < TURNS.at(-1)! ? ON : PAPER);
     f.rect(x + 13, y + 2, 5, 1, PAPER);
     const name = new Frame(54, SYLLABLE);
     for (const [c, r] of spell(REGIONS[region].name)) name.set(c, r, ON);
