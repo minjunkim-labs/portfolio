@@ -6,7 +6,7 @@ import { blank, onBoard, PAD_COLS, PAD_ROWS, remark, stroke, type Bits } from ".
 import { $, type Host, type Panel } from "./panel.ts";
 import { FIELD, person, spread, TICK } from "./pass.ts";
 import type { Scene } from "./scenes.ts";
-import { forget, remember, written } from "./visitor.ts";
+import { forget, onForget, remember, written } from "./visitor.ts";
 
 /** Seconds: one step of the issue, the QR that fills, and the whole check. */
 const STEP_TAKES = 0.16;
@@ -182,20 +182,28 @@ export function issue(): Panel {
         field().value = "";
         scene.own(blank());
         // Also on the last board, and in what this tab keeps.
-        forget();
+        forget(scene);
       });
       const type = () => {
         missing = false;
         const text = written(field().value);
         said = remark(field().value, text);
         scene.own(text.name);
-        if (scene.empty) forget();
+        if (scene.empty) forget(scene);
       };
       field().addEventListener("input", () => {
         type();
         host.play();
       });
       field().addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && $("[data-act=check]", root).click());
+      // Wiped off the last board, or on another page: it goes from the pass as well, or the next check would bring it back.
+      onForget(scene, () => {
+        if (scene.example) return;
+        [said, missing] = ["", false];
+        field().value = "";
+        scene.own(blank());
+        host.refresh();
+      });
       // A browser may keep what stood in the field when the page is loaded again.
       if (field().value) type();
     },

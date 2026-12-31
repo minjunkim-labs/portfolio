@@ -3,7 +3,7 @@
 import { drawEnding, endingLabel, endingView, heart, inField } from "./ending.ts";
 import { COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { blank, stroke, type Bits } from "./pad.ts";
-import { MOST, Renderer, Small, type Layout, type Pose } from "./renderer.ts";
+import { MOST, Renderer, Small, type Layout } from "./renderer.ts";
 import type { Scene } from "./scenes.ts";
 import { heroScenes, heroView } from "./story.ts";
 import { flights, places } from "./swarm.ts";

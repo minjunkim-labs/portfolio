@@ -89,10 +89,10 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
   const tones = blocks.filter((block) => block.dataset.tone);
   toStill.push(() => delete root.dataset.tone);
   let queued = 0;
-  /** Whether the bar would lie on something to press, on its result, on what I did, or on the link to the whole story. */
+  /** Whether the bar would lie on something to press, on its result, on what I did, or on the button to the whole story. */
   const covers = () => {
     const bar = innerHeight - rail.offsetHeight - 24;
-    return [...document.querySelectorAll("#work .offer a, #work .controls, #work .role, #work .more")].some((e) => {
+    return [...document.querySelectorAll("#work .offer a, #work .controls, #work .role, #work .detail")].some((e) => {
       const box = e.getBoundingClientRect();
       return box.top < innerHeight && box.bottom > bar;
     });

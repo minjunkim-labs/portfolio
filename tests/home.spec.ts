@@ -27,7 +27,7 @@ test("404는 noindex이고 canonical·공유 카드가 없다", async ({ page })
 });
 
 test("따로 놓인 링크와 버튼의 누르는 영역이 44px 이상이다", async ({ page }) => {
-  for (const [path, count] of [["/", 25], ["/about/", 8], ["/writing/", 8], ["/work/ios-26-4/", 6], ["/none", 5]] as const) {
+  for (const [path, count] of [["/", 25], ["/about/", 8], ["/writing/", 7], ["/work/ios-26-4/", 6], ["/none", 5]] as const) {
     await page.goto(path);
     const targets = await page.locator(".site-nav a, .button:visible, .choice label:visible, .range input:visible, .file input:visible, #guest input, .more, .list-links a, .out, .next a, #rail a:visible, .offer a, h2 > a, h3 > a").all();
     expect(targets.length, path).toBeGreaterThanOrEqual(count);
@@ -106,7 +106,7 @@ async function tryMainScenes(page: Page) {
   await answer.root.getByRole("slider").fill("5");
   await expect(answer.output).toContainText("질문 27개에는 답하고, 답이 없는 3개는 사람에게 넘깁니다");
   await answer.root.getByRole("radio", { name: "운영 전 시험 결과" }).check();
-  await expect(answer.output).toContainText("모두 기대한 검색 결과가 나왔고, FAQ에 답이 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
+  await expect(answer.output).toContainText("답이 있는 27개는 맞는 FAQ를 찾았고, 답이 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 
   const myd = await scene(page, "myd-app");
   // The first kind of data goes by itself, or is there from the start without motion. The visitor adds the others.
@@ -144,8 +144,8 @@ async function tryOtherScenes(page: Page, moving: boolean) {
   // The old rule plays the station of the neighbours. Its story is on the page of the work.
   const border = await work(page, "tbn-app");
   await expect(border.output).toContainText("천안은 충남인데, 충북 방송이 나옵니다", { timeout: 10_000 });
-  await border.root.getByRole("radio", { name: /시도 경계/ }).check();
-  await expect(border.output).toContainText("맞게 골랐습니다");
+  await border.root.getByRole("radio", { name: /시·도 경계/ }).check();
+  await expect(border.output).toContainText("시·도 경계로 찾아 맞게 골랐습니다");
   await expect(border.root.locator("input[name=place]")).toHaveCount(13);
   await border.root.getByRole("radio", { name: "강원" }).check();
   await expect(border.output).toContainText("앱을 켜면 강원 방송");
@@ -163,12 +163,12 @@ async function tryOtherScenes(page: Page, moving: boolean) {
   await expect(phone.output).toContainText("먼저 이름을 써 주세요");
   await phone.root.getByRole("textbox", { name: "이름" }).fill("민준");
   await phone.root.getByRole("button", { name: "확인 받기" }).click();
-  await expect(phone.output).toContainText("먼저 시작한 확인은 자기 연결에서 이어졌습니다", { timeout: 15_000 });
+  await expect(phone.output).toContainText("도중에 QR이 바뀌어도 이어졌습니다", { timeout: 15_000 });
   // The other rule for the same name, which nobody has to write again.
-  await phone.root.getByRole("radio", { name: /하나뿐/ }).check();
+  await phone.root.getByRole("radio", { name: /끊김/ }).check();
   await expect(phone.root.getByRole("textbox", { name: "이름" })).toHaveValue("민준");
   await phone.root.getByRole("textbox", { name: "이름" }).press("Enter");
-  await expect(phone.output).toContainText("QR이 바뀌자 연결이 끊겼습니다", { timeout: 15_000 });
+  await expect(phone.output).toContainText("QR이 바뀌자 확인이 끊겼습니다", { timeout: 15_000 });
   await phone.root.getByRole("radio", { name: /발급/ }).check();
   await expect(phone.output).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
   await phone.root.getByRole("button", { name: "처음부터 발급하기" }).click();
@@ -186,7 +186,7 @@ async function tryOtherScenes(page: Page, moving: boolean) {
   await expect(size).toBeHidden();
   await myd.root.getByRole("radio", { name: "공지 이미지 한 장" }).check();
   await expect(size).toBeVisible();
-  for (const [name, text] of [["공지 이미지 한 장", "653MB"], ["세 기술이 섞인 앱", "Swift"], ["데이터 거래", "포인트를 받았습니다"]] as const) {
+  for (const [name, text] of [["공지 이미지 한 장", "653MB"], ["데이터 거래", "포인트를 받았습니다"]] as const) {
     await myd.root.getByRole("radio", { name }).check();
     await expect(myd.output).toContainText(text, { timeout: 10_000 });
   }
@@ -485,7 +485,7 @@ test("첫 화면을 조금 내린 뒤 아래로 가는 안내를 눌러도 사�
   await expect(page.locator("html.live")).toHaveCount(1);
   await page.evaluate(() => scrollTo(0, innerHeight * 0.14));
   await page.waitForTimeout(400);
-  const box = (await page.getByRole("link", { name: "아래로 내려 네 가지 사례를 만져 보세요" }).boundingBox())!;
+  const box = (await page.getByRole("link", { name: "아래로 내려 네 가지 사례를 직접 해 보세요" }).boundingBox())!;
   // The bare mouse: it neither scrolls to the link first nor waits for it to stand still.
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
@@ -686,9 +686,9 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
       await expect(rail, `${width} ${gap}`).toHaveClass(/tucked/);
       await expect(rail, `${width} ${gap}`).not.toBeInViewport();
     }
-    // Nor does it come back over the link to the whole story, which stands below the controls.
+    // Nor does it come back over the button to the whole story.
     for (const id of ["tbn-app", "cs-answer"]) {
-      const more = page.locator(`#${id} .more`);
+      const more = page.locator(`#${id} .detail a`);
       await more.evaluate((e) => scrollBy({ top: e.getBoundingClientRect().bottom - innerHeight + 90, behavior: "instant" }));
       await page.waitForTimeout(200);
       for (let i = 0; i < 2; i += 1) {
@@ -851,7 +851,7 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
     await page.goto("/");
     const hero = page.locator("#hero");
     const nav = (await page.locator(".site-nav").boundingBox())!;
-    for (const part of [page.locator("h1"), hero.locator(".proof"), hero.getByRole("link", { name: "연락하기" }), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /만져 보세요/ })]) {
+    for (const part of [page.locator("h1"), hero.locator(".proof"), hero.getByRole("link", { name: "연락하기" }), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /직접 해 보세요/ })]) {
       const box = (await part.boundingBox())!;
       expect(box.y, `${width}x${height}`).toBeGreaterThanOrEqual(nav.y + nav.height);
       // Its middle: on a phone with the browser bars open the last line may touch the edge.
@@ -923,7 +923,7 @@ test("창이 첫 화면보다 낮으면 끝까지 내려 본 뒤에 보드가 �
     expect(title.y + title.height, `${width}x${height}`).toBeLessThanOrEqual(height);
     const [proof, act] = [(await page.locator("#hero .proof").boundingBox())!, (await page.locator("#hero .act .button").first().boundingBox())!];
     expect(act.y, `${width}x${height}`).toBeGreaterThanOrEqual(proof.y + proof.height);
-    const cue = page.locator("#hero").getByRole("link", { name: /만져 보세요/ });
+    const cue = page.locator("#hero").getByRole("link", { name: /직접 해 보세요/ });
     await page.evaluate(() => scrollTo(0, document.querySelector("#hero .pin")!.clientHeight - innerHeight));
     await expect(cue).toBeInViewport({ ratio: 1 });
     await expect(page.locator("#hero .act")).toHaveCSS("opacity", "1");
@@ -984,7 +984,7 @@ test("좁은 화면에서 초점이 고정된 보드 뒤에 숨지 않는다", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await scene(page, "myd-app");
-  await page.locator("#myd-app .more").focus();
+  await page.locator("#myd-app .controls input[type=checkbox]").last().focus();
   for (let i = 0; i < 22; i += 1) {
     await page.keyboard.press("Shift+Tab");
     const at = await page.evaluate(() => {
@@ -1173,6 +1173,86 @@ test("신분증에 쓴 이름이 마지막 보드에 제 이름과 나란히 나
   await expect(contact.getByRole("button", { name: "이메일 주소 보기" })).toBeInViewport({ ratio: 1 });
 });
 
+test("연락 화면이나 다른 페이지에서 지운 이름은 신분증에서도 지워지고, 다시 저장되지 않는다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 813 });
+  await page.goto("/");
+  const kept = () => page.evaluate(() => sessionStorage.getItem("visitor-name"));
+  const contact = page.locator("#contact");
+  const ways = [
+    () => contact.getByRole("button", { name: "지우기" }).click(),
+    async () => {
+      await contact.getByRole("textbox", { name: "이름" }).fill("홍");
+      await contact.getByRole("textbox", { name: "이름" }).fill("");
+    },
+    // Wiped off on the page of the case, and then back here with the button of the browser.
+    () => page.evaluate(() => {
+      sessionStorage.removeItem("visitor-name");
+      dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    }),
+  ];
+  for (const wipe of ways) {
+    const { root, output } = await scene(page, "qr-session");
+    const field = root.getByRole("textbox", { name: "이름" });
+    await field.fill("민준");
+    await field.press("Enter");
+    await expect(output).toContainText("확인이 끝났습니다", { timeout: 15_000 });
+    expect(await kept()).not.toBeNull();
+    await contact.evaluate((e) => e.scrollIntoView());
+    await wipe();
+    expect(await kept()).toBeNull();
+    await scene(page, "qr-session");
+    await expect(field).toHaveValue("");
+    await expect(output).toContainText("이름을 쓰면 신분증이 나옵니다");
+    await field.press("Enter");
+    await expect(output).toContainText("먼저 이름을 써 주세요");
+    expect(await kept()).toBeNull();
+    await expect(contact.getByRole("button", { name: "지우기" })).toBeDisabled();
+  }
+});
+
+test("움직이는 동안에는 움직이는 중이라고 말하고, 지나가는 지역이나 아직 없는 결과를 말하지 않는다", async ({ page }) => {
+  await page.addInitScript(() => {
+    const said: string[] = ((window as unknown as { said: string[] }).said = []);
+    new MutationObserver(() => {
+      for (const e of document.querySelectorAll("#tbn-app output, #myd-app output, [data-bench] output")) if (e.textContent && !said.includes(e.textContent)) said.push(e.textContent);
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said.splice(0));
+  const drives = async (output: Locator, root: Locator, first: string, then: string) => {
+    await expect(output).toContainText(first, { timeout: 15_000 });
+    expect(await said()).toEqual(["충남으로 이동하는 중입니다.", expect.stringContaining(first)]);
+    await root.getByRole("radio", { name: "제주" }).check();
+    await expect(output).toContainText(then, { timeout: 10_000 });
+    expect(await said()).toEqual(["제주로 이동하는 중입니다.", expect.stringContaining(then)]);
+  };
+  await page.goto("/");
+  const radio = await scene(page, "tbn-app");
+  await drives(radio.output, radio.root, "지금은 충남 지역입니다", "지금은 제주 지역입니다");
+  const myd = await scene(page, "myd-app");
+  await expect(myd.output).toContainText("포인트를 받았습니다", { timeout: 15_000 });
+  expect((await said()).filter((text) => text.includes("데이터"))).toEqual(["쇼핑 데이터를 기업에 보내는 중입니다.", expect.stringContaining("포인트가 들어오는 중입니다"), expect.stringContaining("포인트를 받았습니다")]);
+  const border = await work(page, "tbn-app");
+  await drives(border.output, border.root, "천안은 충남인데, 충북 방송이 나옵니다", "앱을 켜면 제주 방송이 나옵니다");
+});
+
+test("사례마다 상세 페이지로 가는 단추가 조작보다 먼저 보이고, 블로그로 가는 링크는 없다", async ({ page }) => {
+  for (const [width, height] of [[1440, 813], [390, 664], [360, 740]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    for (const id of ["tbn-app", "qr-session", "cs-answer", "myd-app"]) {
+      const button = page.locator(`#${id}`).getByRole("link", { name: /원인과 결과 자세히 보기/ });
+      await expect(button).toHaveAttribute("href", `/work/${id}/`);
+      if (width < 992) await page.locator(`#${id}`).evaluate((e) => e.scrollIntoView({ behavior: "instant" }));
+      else await scene(page, id);
+      await expect(button, `${width} ${id}`).toBeInViewport({ ratio: 1 });
+      const [box, controls, board] = await Promise.all([button, page.locator(`#${id} .controls`), page.locator("#slot")].map(async (e) => (await e.boundingBox())!));
+      expect(box!.y + box!.height, `${width} ${id}`).toBeLessThan(controls!.y);
+      if (width < 992) expect(box!.y, `${width} ${id}`).toBeGreaterThanOrEqual(board!.y + board!.height);
+    }
+    await expect(page.locator('a[href*="github.io"], a[href^="/writing"]')).toHaveCount(0);
+  }
+});
+
 test("어떤 이름을 써도 읽을 수 있는 크기로 나오고, 들어가지 않는 것은 알려 준다", async ({ page }) => {
   test.slow();
   const picture = () => page.evaluate(() => {
@@ -1185,13 +1265,20 @@ test("어떤 이름을 써도 읽을 수 있는 크기로 나오고, 들어가�
     const high = Math.max(...rows) - Math.min(...rows) + 1;
     return { bits: bits.join(""), count: on.length, left: Math.min(...on.map(([x]) => x)), right: Math.max(...on.map(([x]) => x)), high };
   });
-  const whole = ["김", "민준", "홍길동", "황별님", "남궁민수", "채용담당자", "하이헬로우 안녕?", "뷁뚫꽳", "채용담당자입니다", "가나다라마바사아자차", "채용담당자입니다반가워요", "Kim", "Alexander Kim", "Christopher Lee", "2027년 1월", "(주)에이비씨 R&D", "O'Brien-Smith", "ㄱ", "!?"];
+  // The letters are those of the device, so the longest name may be cut on one and not on another.
+  const longest = "채용담당자입니다반가워요";
+  const whole = ["김", "민준", "홍길동", "황별님", "남궁민수", "채용담당자", "하이헬로우 안녕?", "뷁뚫꽳", "채용담당자입니다", "가나다라마바사아자차", longest, "Kim", "Alexander Kim", "Christopher Lee", "2027년 1월", "(주)에이비씨 R&D", "O'Brien-Smith", "ㄱ", "!?"];
   for (const [width, height] of [[390, 664], [1440, 813]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const field = page.locator("#guest-name");
     const note = page.locator("#guest .note");
     const usual = (await note.textContent())!;
+    /** How much of the name the note says is there. It must be its beginning, and not all of it. */
+    const cut = async (name: string) => {
+      const part = /이름이 길어서 보드에는 「(.+)」까지만 나옵니다/.exec((await note.textContent())!)?.[1] ?? "";
+      return name.startsWith(part) && part.length < name.length ? part.length : 0;
+    };
     const seen = new Set<string>();
     for (const name of whole) {
       await field.fill(name);
@@ -1202,7 +1289,8 @@ test("어떤 이름을 써도 읽을 수 있는 크기로 나오고, 들어가�
       expect(drawn.left >= 0 && drawn.right <= 79 && drawn.high <= 40, `${name} ${JSON.stringify({ ...drawn, bits: "" })}`).toBe(true);
       expect(seen.has(drawn.bits), name).toBe(false);
       seen.add(drawn.bits);
-      await expect(note, name).toHaveText(usual);
+      if (name !== longest || (await note.textContent()) === usual) await expect(note, name).toHaveText(usual);
+      else expect(await cut(name), name).toBeGreaterThanOrEqual(8);
     }
     // Blanks around a name change nothing, and blanks alone are no name.
     await field.fill("민준");
@@ -1212,8 +1300,10 @@ test("어떤 이름을 써도 읽을 수 있는 크기로 나오고, 들어가�
     await field.fill("    ");
     expect(await picture()).toBeNull();
     // What cannot be read stays away, and the visitor hears of it.
-    await field.fill("가나다라마바사아자차카타파하거너더러");
-    await expect(note).toHaveText(/이름이 길어서 보드에는 「가나다라마바사아자차카타?」까지만 나옵니다/);
+    const long = "가나다라마바사아자차카타파하거너더러";
+    await field.fill(long);
+    await expect(note).toHaveText(/이름이 길어서/);
+    expect(await cut(long)).toBeGreaterThanOrEqual(8);
     await field.fill("민준😀");
     await expect(note).toHaveText("그림 문자는 빼고 보드에 나옵니다.");
     expect((await picture())!.bits).toBe(plain);

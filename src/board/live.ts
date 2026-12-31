@@ -137,8 +137,9 @@ export class LocalScene implements Scene {
   get region() {
     return regionAt(...this.car.here)!;
   }
-  get arrived() {
-    return !this.car.drives;
+  /** The car drives by itself. Until it stops, the regions on its way are not the one that was chosen. */
+  get drives() {
+    return this.car.drives;
   }
   /** Where the middle of the car is on the board. */
   get spot(): Spot {
@@ -252,6 +253,9 @@ export class BorderScene implements Scene {
   }
   get goal() {
     return this.wheel.goal;
+  }
+  get drives() {
+    return this.wheel.drives;
   }
   get home() {
     return regionAt(...this.me)!;
@@ -671,7 +675,7 @@ const POINT = ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."];
 const COIN = ["..#####..", ".#######.", "###..####", "###.#.###", "###..####", "###.#####", "###.#####", ".#######.", "..#####.."];
 const ARROW = ["......#...", "......###.", "##########", "##########", "......###.", "......#..."];
 const BACK = ARROW.map((row) => [...row].reverse().join(""));
-export const CHAPTERS = ["trade", "update", "image", "mix"] as const;
+export const CHAPTERS = ["trade", "update", "image"] as const;
 export type Chapter = (typeof CHAPTERS)[number];
 /** The notice picture in discs of 3 MB, before and after. */
 export const PICTURE = Math.round(653 / 3);
@@ -726,6 +730,10 @@ export class AppScene implements Scene {
   }
   get given() {
     return DATA.flatMap((_, i) => (this.since[i] === null ? [] : [i]));
+  }
+  /** The one that is on its way by itself, or null. */
+  get sent() {
+    return this.flight?.i ?? null;
   }
   /** How many of them the points have come back for. */
   get paid() {
@@ -805,8 +813,6 @@ export class AppScene implements Scene {
         ];
       case "image":
         return [{ x: 40.5, y: 4, text: "원본 약 653MB" }, ...(this.clock > 2.4 ? [{ x: 11.5, y: 23, text: "약 3MB" }] : [])];
-      case "mix":
-        return [{ x: 49, y: 10.5, text: "Swift" }, ...(this.clock > 0.9 ? [{ x: 49, y: 21.5, text: "Flutter" }] : []), ...(this.clock > 1.8 ? [{ x: 51, y: 32, text: "React Native" }] : [])];
     }
   }
   /** Where a picture is on its way to the company. The one below goes up first, past the points and along the arrow. */
@@ -852,32 +858,18 @@ export class AppScene implements Scene {
   draw(f: Frame) {
     if (this.chapter === "update") return this.revive.draw(f);
     if (this.chapter === "trade") return this.drawTrade(f);
-    if (this.chapter === "image") {
-      // Grows to its full size, then only the size of the screen is kept. An outline still tells how large it was.
-      const full = Math.min(1, this.clock / 1.7);
-      const kept = this.clock > 2.4;
-      const n = Math.round(full * PICTURE);
-      f.box(2, 4, 19, 32, PAPER);
-      f.rect(9, 6, 5, 1, PAPER);
-      if (kept) f.rect(11, 19, 1, 1, ON);
-      for (let i = 0; i < n; i += 1) {
-        const [column, row] = [i % 17, Math.floor(i / 17)];
-        const outline = column === 0 || column === 16 || row === 0 || i + 17 >= PICTURE;
-        if (!kept || outline) f.set(24 + column * 2, 7 + row * 2, !kept ? ALERT : i ? PAPER : ON);
-      }
-      if (kept) f.art(35, 16, CHECK, ON);
-      return;
+    // Grows to its full size, then only the size of the screen is kept. An outline still tells how large it was.
+    const full = Math.min(1, this.clock / 1.7);
+    const kept = this.clock > 2.4;
+    const n = Math.round(full * PICTURE);
+    f.box(2, 4, 19, 32, PAPER);
+    f.rect(9, 6, 5, 1, PAPER);
+    if (kept) f.rect(11, 19, 1, 1, ON);
+    for (let i = 0; i < n; i += 1) {
+      const [column, row] = [i % 17, Math.floor(i / 17)];
+      const outline = column === 0 || column === 16 || row === 0 || i + 17 >= PICTURE;
+      if (!kept || outline) f.set(24 + column * 2, 7 + row * 2, !kept ? ALERT : i ? PAPER : ON);
     }
-    // Three kinds of screen in one app. The second and the third slide in over the first.
-    const [x, y, w, h] = [18, 1, 24, 38];
-    f.box(x, y, w, h, PAPER);
-    f.rect(x + 9, y + 2, 6, 1, PAPER);
-    const slide = (after: number) => Math.round((1 - Math.min(1, Math.max(0, (this.clock - after) / 0.7))) * 20);
-    const row = (top: number, from: number, draw: (left: number, width: number) => void) => from < 20 && draw(x + 2 + from, 20 - from);
-    row(0, 0, (left, width) => f.rect(left, y + 5, width, 9, ON));
-    row(1, slide(0.6), (left, width) => f.rect(left, y + 16, width, 9, PAPER));
-    row(2, slide(1.5), (left, width) => {
-      for (let r = 0; r < 9; r += 1) for (let c = 0; c < width; c += 1) if ((r + c) % 2 === 0) f.set(left + c, y + 27 + r, ON);
-    });
+    if (kept) f.art(35, 16, CHECK, ON);
   }
 }

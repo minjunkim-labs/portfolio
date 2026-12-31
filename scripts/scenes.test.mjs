@@ -14,7 +14,7 @@ import { FIRST, heroScenes, heroView, OfferScene, RIGHT, yearsScene } from "../s
 import { survives, TOKEN, secret, ROOM_LONG, CODE_LONG } from "../src/board/link.ts";
 import { blank, fit, letters, onBoard, pack, PACKED, SMALLEST, stroke, unpack } from "../src/board/pad.ts";
 import { IssueScene } from "../src/board/issue.ts";
-import { codePlace, PassScene } from "../src/board/pass.ts";
+import { codePlace } from "../src/board/pass.ts";
 import { qrCode } from "../src/board/qr.ts";
 import { flights, places } from "../src/board/swarm.ts";
 import { Waves } from "../src/board/waves.ts";

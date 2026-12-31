@@ -34,7 +34,10 @@ function offer(): Panel {
   };
 }
 
-/** What both scenes with a car have in common: the regions to drive to, and a hand on the car. */
+/** 「제주로」, 「충남으로」: the ending depends on the last letter of the name. */
+const toward = (name: string) => `${name}${[0, 8].includes((name.charCodeAt(name.length - 1) - 0xac00) % 28) ? "로" : "으로"}`;
+
+/** What both scenes with a car have in common: the regions to drive to, and a hand on the car. `report` tells where it stands. */
 function drive(scene: LocalScene | BorderScene, report: () => string, wire: (root: HTMLElement, host: Host) => void = () => {}): Panel {
   let root: HTMLElement;
   /** The controls say where the car is, or where it is driving to. */
@@ -44,7 +47,7 @@ function drive(scene: LocalScene | BorderScene, report: () => string, wire: (roo
   };
   return {
     scene,
-    report,
+    report: () => (scene.drives ? `${toward(REGIONS[regionAt(...scene.goal)!].name)} 이동하는 중입니다.` : report()),
     start() {
       scene.restart();
       mark();
@@ -91,7 +94,7 @@ function border(): Panel {
     // The one place that the page tells about.
     const cheonan = x === STOPS.C[0] && y === STOPS.C[1];
     if (scene.home !== scene.station) return `${cheonan ? "천안은 충남인데," : `지금 ${real} 지역인데,`} ${heard} 방송이 나옵니다. 직선거리로는 ${heard} 방송국이 더 가깝기 때문입니다.`;
-    return `${cheonan ? "천안에서" : `지금 ${real} 지역입니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. ${scene.rule === "border" ? "시도 경계로 찾아 맞게 골랐습니다." : "맞게 골랐습니다."}`;
+    return `${cheonan ? "천안에서" : `지금 ${real} 지역입니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. ${scene.rule === "border" ? "시·도 경계로 찾아 맞게 골랐습니다." : "여기서는 가장 가까운 방송국이 이 지역 방송국입니다."}`;
   };
   return drive(scene, report, (root, host) => {
     scene.rule = chosen(root, "rule") as Rule;
@@ -117,7 +120,7 @@ function reply(): Panel {
     report() {
       if (scene.part === "exam") {
         const { all, outside } = EXAM;
-        return scene.tested < all ? `운영 전 시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `운영 전 시험에서 질문 ${all}개 모두 기대한 검색 결과가 나왔고, FAQ에 답이 없는 ${outside}개에는 답하지 않았습니다.`;
+        return scene.tested < all ? `운영 전 시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `운영하기 전에 질문 ${all}개로 시험했습니다. FAQ에 답이 있는 ${all - outside}개는 맞는 FAQ를 찾았고, 답이 없는 ${outside}개에는 답하지 않았습니다.`;
       }
       const { answered, wrong, needless } = scene.split;
       if (!scene.over) return "예시 질문 30개가 들어오는 중입니다.";
@@ -166,13 +169,13 @@ function app(): Panel {
     range.setAttribute("aria-valuetext", `${revive.hour}시간, ${revive.open ? "앱이 열림" : "앱이 멈춰 있음"}`);
   };
   const texts: Record<Chapter, () => string> = {
-    mix: () => "MyD는 Swift로 만든 앱에 Flutter와 React Native로 만든 화면이 섞여 있습니다. Flutter 화면을 보고 홈으로 돌아와 뒤로 가기로 밀면 화면이 멈추던 문제를 고쳤습니다.",
     trade: () => {
+      if (scene.sent !== null) return `${DATA[scene.sent]} 데이터를 기업에 보내는 중입니다.`;
       const names = scene.given.map((i) => DATA[i]).join(", ");
       const left = DATA.length - scene.given.length;
       if (!names) return "아직 제공한 데이터가 없습니다. 제공할 데이터를 골라 보세요.";
       // The points are still on their way.
-      if (scene.paid < scene.given.length) return `${names} 데이터를 기업에 제공했습니다.`;
+      if (scene.paid < scene.given.length) return `${names} 데이터를 기업에 제공했습니다. 포인트가 들어오는 중입니다.`;
       if (left) return `${names} 데이터를 기업에 제공하고 포인트를 받았습니다. 남은 ${left}종도 골라 보세요.`;
       return `${names} 데이터를 모두 제공하고 포인트를 받았습니다. 실제 앱에서는 이 거래의 핵심 화면 6개를 만들고 서버 API와 연결했습니다.`;
     },

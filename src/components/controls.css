@@ -21,7 +21,6 @@
 .choice, .group { border: 0; min-width: 0; }
 .choice legend, .group legend, .range > span:first-child, .file > span { display: block; margin-bottom: 0.45rem; padding: 0; font-size: var(--fs-small); font-weight: 640; }
 .choice div { display: inline-flex; flex-wrap: wrap; max-width: 100%; border: 2px solid var(--text); border-radius: var(--radius); }
-.choice.pairs div { display: inline-grid; grid-template-columns: repeat(2, auto); }
 .choice.cells div { display: inline-grid; grid-template-columns: repeat(7, minmax(0, 4.2rem)); }
 .choice.cells span { padding-inline: 0.2rem; }
 /* A disc in front of each: on or off by itself. */

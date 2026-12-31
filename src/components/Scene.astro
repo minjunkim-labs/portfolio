@@ -18,7 +18,9 @@ const scene = { note: home.note ?? work.scene!.note };
   <h2 id={`${work.id}-title`}>{home.title}</h2>
   <p class="where">{work.context}</p>
   <p class="lead">{home.lead}</p>
+  <p class="detail"><a class="button" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
   <Still scene={stills[work.id]!} />
+  <p class="lead">{home.hint}</p>
   <Controls id={work.id} notes={work.scene!.id ? undefined : work.scene!.notes} />
   {scene.note && <p class="note">{scene.note}</p>}
   <div class:list={["mine", { product: work.shot }]}>
@@ -28,9 +30,6 @@ const scene = { note: home.note ?? work.scene!.note };
         <figcaption>App Store <br />공개 화면</figcaption>
       </figure>
     )}
-    <div>
-      <p class="role">{home.role}</p>
-      <p><a class="more" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
-    </div>
+    <p class="role">{home.role}</p>
   </div>
 </article>

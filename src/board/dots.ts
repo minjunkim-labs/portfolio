@@ -19,7 +19,7 @@ export const dots: Record<string, Dots> = {
   imageio: {
     cols: 44,
     rows: 5,
-    caption: "디스크 하나가 약 3MB입니다. 원본 크기로 읽으면 218개, 393pt·3배율 기기에 맞추면 왼쪽 위 하나입니다(모두 계산값).",
+    caption: "점 하나가 약 3MB입니다. 원본 크기로 읽으면 218개, 393pt·3배율 기기에 맞추면 왼쪽 위 하나입니다(모두 계산값).",
     draw(f) {
       count(f, 0, 0, 44, Math.round(653 / 3), PAPER);
       f.set(0, 0, ON);
@@ -105,7 +105,7 @@ export const dots: Record<string, Dots> = {
   smallnext: {
     cols: 22,
     rows: 13,
-    caption: "디스크 하나가 약 1초입니다. 위가 줄이기 전, 아래가 줄인 뒤입니다.",
+    caption: "점 하나가 약 1초입니다. 위가 줄이기 전, 아래가 줄인 뒤입니다.",
     draw(f) {
       f.rect(0, 2, 17, 3, PAPER);
       f.rect(0, 8, 14, 3, ON);
@@ -127,7 +127,7 @@ export const dots: Record<string, Dots> = {
   "repo-office": {
     cols: 22,
     rows: 13,
-    caption: "네모 하나가 PR 하나입니다. 색이 다른 마지막 3개를 뺀 20개를 사람이 병합했습니다.",
+    caption: "네모 하나가 PR 하나입니다. 색이 다른 마지막 3개를 뺀 20개를 AI가 아니라 사람이 병합했습니다.",
     draw(f) {
       for (let i = 0; i < 23; i += 1) f.rect((i % 7) * 3 + 1, Math.floor(i / 7) * 3 + 1, 2, 2, i < 20 ? ON : PAPER);
     },

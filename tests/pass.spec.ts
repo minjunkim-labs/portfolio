@@ -44,7 +44,7 @@ test("휴대폰으로 QR을 열면 보드와 이어지고, 도중에 QR이 바�
   await phone.page.locator("#name").fill("민준");
   const before = board.tokens.length;
   await phone.page.getByRole("button", { name: "확인 받기" }).click();
-  await expect(board.output).toContainText("먼저 시작한 확인은 자기 연결에서 이어졌습니다", { timeout: 15_000 });
+  await expect(board.output).toContainText("도중에 QR이 바뀌어도 이어졌습니다", { timeout: 15_000 });
   await expect(phone.status).toContainText("이 휴대폰의 연결은 이어졌습니다");
   // Nobody touched the board, and a screen reader there still hears how it ended.
   await expect(board.root.locator("[data-done]")).toContainText("확인이 끝났습니다");
@@ -53,6 +53,12 @@ test("휴대폰으로 QR을 열면 보드와 이어지고, 도중에 QR이 바�
   const kept = (p: Page) => p.evaluate(() => sessionStorage.getItem("visitor-name"));
   expect(await kept(page)).toBe(await kept(phone.page));
   expect(await kept(page)).toMatch(/^[\w-]{534}$/);
+  // The other way needs a new connection, and the board says so.
+  await board.root.getByRole("radio", { name: /끊김/ }).check();
+  await expect(board.output).toContainText("새 QR을 다시 찍어 주세요", { timeout: 10_000 });
+  const again = await openPhone(browser, board.tokens.at(-1)!);
+  await expect(board.output).toContainText("휴대폰이 연결됐습니다");
+  await again.context.close();
   await phone.context.close();
 });
 
@@ -71,7 +77,7 @@ test("움직임을 줄인 보드에서도 휴대폰으로 시작한 확인이 �
   await expect(phone.status).toContainText("보드와 연결됐습니다");
   await phone.page.locator("#name").fill("민준");
   await phone.page.getByRole("button", { name: "확인 받기" }).click();
-  await expect(root.locator("output")).toContainText("먼저 시작한 확인은 자기 연결에서 이어졌습니다", { timeout: 15_000 });
+  await expect(root.locator("output")).toContainText("도중에 QR이 바뀌어도 이어졌습니다", { timeout: 15_000 });
   await expect(phone.status).toContainText("이 휴대폰의 연결은 이어졌습니다");
   await phone.context.close();
 });
@@ -135,13 +141,13 @@ test("연결이 안 되면 예시 신분증을 보여 주고, 다시 연결할 �
 
 test("연결이 하나뿐이면 도중에 바뀐 QR이 휴대폰의 연결을 끊는다", async ({ page, browser }) => {
   const board = await openBoard(page);
-  await board.root.getByRole("radio", { name: /하나뿐/ }).check();
+  await board.root.getByRole("radio", { name: /끊김/ }).check();
   await expect.poll(() => board.tokens.length).toBeGreaterThan(1);
   const phone = await openPhone(browser, board.tokens.at(-1)!);
   await expect(board.output).toContainText("휴대폰이 연결됐습니다");
   await phone.page.locator("#name").fill("민준");
   await phone.page.getByRole("button", { name: "확인 받기" }).click();
-  await expect(board.output).toContainText("QR이 바뀌자 연결이 끊겼습니다", { timeout: 15_000 });
+  await expect(board.output).toContainText("QR이 바뀌자 확인이 끊겼습니다", { timeout: 15_000 });
   await expect(phone.status).toContainText("연결이 끊겼습니다");
   // The old code is worth nothing now.
   const late = await openPhone(browser, board.tokens[0]!);

@@ -3,11 +3,11 @@ import { survives, type Links, type ToBoard } from "./link.ts";
 import { IdScene, STEP_NAMES, STEPS, type IdPart } from "./live.ts";
 import { reach } from "./labels.ts";
 import { GRACE, meet, type Meeting } from "./meet.ts";
-import { blank, PAD_COLS, PAD_ROWS, remark, stroke, unpack } from "./pad.ts";
+import { PAD_COLS, PAD_ROWS, remark, stroke, unpack } from "./pad.ts";
 import { $, choose, chosen, part, type Host, type Panel } from "./panel.ts";
 import { CHECK_ENDS, FIELD } from "./pass.ts";
 import { qrCode } from "./qr.ts";
-import { forget, remember, written } from "./visitor.ts";
+import { forget, onForget, remember, written } from "./visitor.ts";
 
 /** A phone, upright or on its side, but no tablet: it cannot scan its own screen. */
 const PHONE = "(pointer: coarse) and (max-width: 47.99rem), (pointer: coarse) and (max-height: 30rem)";
@@ -26,6 +26,8 @@ export function card(): Panel {
   let missing = false;
   /** What the visitor has to know about the typed name. */
   let said = "";
+  /** The other way was chosen while a phone was connected: its connection is over, and it has to scan again. */
+  let switched = false;
   /** The visitor asked for a QR, and hears what comes of it. */
   let asked = false;
   let last: readonly [number, number] | null = null;
@@ -76,6 +78,7 @@ export function card(): Panel {
         else pass.turn += 1;
         return answer();
       case "in":
+        switched = false;
         pass.own();
         pass.show("write");
         break;
@@ -84,7 +87,7 @@ export function card(): Panel {
         if (pass.phase !== "write") return;
         pass.own(unpack(message.name) ?? pass.name);
         // Wiped on the phone: the name of an earlier round goes as well.
-        if (pass.empty) forget();
+        if (pass.empty) forget(pass);
         if (message.t !== "check") return show();
         pass.show("check");
         clearTimeout(guard);
@@ -167,7 +170,7 @@ export function card(): Panel {
       case "opening":
         return "QR을 만드는 중입니다.";
       case "qr":
-        return "휴대폰 카메라로 보드의 QR을 찍어 보세요. 찍은 휴대폰이 신분증이 됩니다.";
+        return switched ? "방식을 바꿔서 앞의 연결을 끝냈습니다. 휴대폰 카메라로 새 QR을 다시 찍어 주세요." : "휴대폰 카메라로 보드의 QR을 찍어 보세요. 찍은 휴대폰이 신분증이 됩니다.";
       case "write":
         if (missing) return "먼저 이름을 써 주세요.";
         if (said) return said;
@@ -176,9 +179,9 @@ export function card(): Panel {
       case "check":
         return pass.renewed ? "확인하는 도중에 QR이 바뀌었습니다." : "이름을 확인하는 중입니다. 도중에 QR이 바뀝니다.";
       case "done":
-        return "확인이 끝났습니다. 도중에 QR이 바뀌었지만, 먼저 시작한 확인은 자기 연결에서 이어졌습니다. 고치기 전에는 어땠는지도 해 보세요.";
+        return `확인이 끝났습니다. 확인마다 연결을 따로 만들어, 도중에 QR이 바뀌어도 이어졌습니다. 고치기 전 방식도 골라 비교해 보세요.${pass.here ? "" : " 새 QR을 한 번 더 찍으면 됩니다."}`;
       case "cut":
-        return "QR이 바뀌자 연결이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다. 제가 Android에서 발견해 고친 문제입니다.";
+        return "QR이 바뀌자 확인이 끊겼습니다. 연결이 하나뿐이라 새 QR이 그 연결을 차지했기 때문입니다. 제가 Android에서 발견해 고친 문제입니다.";
     }
   };
   return {
@@ -260,11 +263,12 @@ export function card(): Panel {
       });
       for (const [name, run] of [["proof", () => scene.restart()], ["links", () => {
         meeting?.say({ t: "links", links: pass.links });
+        switched ||= !pass.here && ["write", "check", "done", "cut"].includes(pass.phase);
         if (!pass.here || pass.phase === "idle") return again();
         // The other rule for the same name.
         missing = false;
         pass.show("write");
-      }], ["pass-on", () => ((alone = false), pass.here || close(), again())]] as const) choose(root, name, () => {
+      }], ["pass-on", () => ((alone = switched = false), pass.here || close(), again())]] as const) choose(root, name, () => {
         read();
         run();
         show();
@@ -280,6 +284,7 @@ export function card(): Panel {
       });
       act("qr", () => {
         asked = true;
+        switched = false;
         again();
       });
       act("rejoin", () => {
@@ -294,7 +299,7 @@ export function card(): Panel {
         again();
         pass.own();
         // Also on the last board, and in what this tab keeps.
-        forget();
+        forget(pass);
         show();
       });
       act("check", () => {
@@ -309,10 +314,19 @@ export function card(): Panel {
         const text = written(field().value);
         said = remark(field().value, text);
         pass.own(text.name);
-        if (pass.empty) forget();
+        if (pass.empty) forget(pass);
         host.play();
       });
       field().addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && $("[data-act=check]", root).click());
+      // Wiped off on the home page, and then back here.
+      onForget(pass, () => {
+        if (pass.example) return;
+        [said, missing] = ["", false];
+        field().value = "";
+        pass.own();
+        if (pass.here && pass.phase !== "idle") pass.show("write");
+        show();
+      });
       read();
       mark();
     },
