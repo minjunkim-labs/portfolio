@@ -570,27 +570,30 @@ test("답변: 근거 점수가 기준에 닿을 때만 답하고, 기준을 옮�
 });
 
 test("연락: 두 이름은 어떤 창에서도 보드 안에 온전히 있고, 글이 있는 쪽을 비워 둔다", () => {
-  // Window width and height, height of the section, and whether the words stand below the names.
-  for (const [width, height, section, stacked] of [[390, 844, 900, true], [360, 640, 760, true], [430, 932, 932, true], [820, 1180, 1180, true], [1024, 1366, 1366, true], [640, 640, 720, false], [820, 844, 844, false], [1024, 768, 768, false], [1440, 813, 813, false], [1440, 900, 900, false], [844, 500, 640, false], [2560, 1080, 1080, false], [3440, 1440, 1440, false]]) {
-    for (const lost of [0, 77 + Math.max(0, section - height)]) {
-      const { cell, layout, place } = endingView(width, section, height, stacked, MOST, lost);
-      const at = `${width}x${height} ${lost}`;
-      // At the end of the page the top of the board is out of the window, but not the names. Only a short window has no room for both.
-      if (height > 800) assert.ok(place.y * cell >= lost - 1e-6, at);
-      if (stacked) assert.ok(place.y >= 0 && cell * 40 >= width * 0.6, at);
+  // Window width and height, height of the section, and whether the names stand between the words and the field instead of beside them.
+  for (const [width, height, section, stacked] of [[390, 844, 844, true], [390, 664, 780, true], [360, 640, 770, true], [375, 553, 780, true], [320, 568, 760, true], [820, 1180, 1180, true], [1024, 1366, 1366, true], [844, 390, 560, false], [667, 375, 560, false], [640, 640, 660, false], [820, 844, 844, false], [1024, 768, 768, false], [1440, 813, 813, false], [1440, 900, 900, false], [2560, 1080, 1080, false], [3440, 1440, 1440, false], [5120, 1440, 1440, false]]) {
+    // The widths of #names in index.astro.
+    const wide = stacked ? Math.min(width * 0.92, 640, Math.max(192, height * 1.33 - 397)) : Math.min(width / 2 - 48, height * 0.8);
+    for (const bottom of [section - 24, section - 180]) {
+      const slot = { left: width * (stacked ? 0.5 : 0.75) - wide / 2, top: bottom - wide * 0.75, width: wide, height: wide * 0.75 };
+      const { cell, layout, place } = endingView(width, section, slot, MOST);
+      const at = `${width}x${height} ${bottom}`;
+      const off = (layout.cols * cell - width) / 2;
+      const box = { left: place.x * cell - off, top: place.y * cell, right: (place.x + 40) * cell - off, bottom: (place.y + ENDING_ROWS) * cell };
+      // In their place, or a little above it where the discs do not get smaller. Never on the words below.
+      assert.ok(box.bottom <= bottom + 1e-6 && box.bottom > bottom - cell, at);
+      assert.ok(box.top > slot.top - cell - (ENDING_ROWS * cell - slot.height), at);
+      assert.ok(Math.abs(box.left + box.right - 2 * slot.left - slot.width) <= cell + 1e-6 && box.left > -1 && box.right < width + 1, at);
+      // With the field and what follows it, both names have room in the window.
+      assert.ok(ENDING_ROWS * cell <= height - (stacked ? 280 : 101), `${at} ${ENDING_ROWS * cell}`);
       assert.ok(layout.cols * layout.rows <= MOST, at);
-      assert.ok(layout.cols * cell >= width - 1e-6 && layout.rows * cell >= section, `${at} ${layout.cols}x${layout.rows}`);
+      assert.ok(layout.cols * cell >= width - 1e-6 && layout.rows * cell >= section - 1e-6, `${at} ${layout.cols}x${layout.rows}`);
       const frame = new Frame(layout.cols, layout.rows);
       drawEnding(frame, place, new Uint8Array(800).fill(1));
       const lit = [...frame.data].flatMap((face, i) => (face === OFF ? [] : [[i % layout.cols, Math.floor(i / layout.cols)]]));
       // The whole field and both signs: nothing was cut off.
       assert.equal(lit.filter(([, y]) => y < place.y + 20).length, 800, at);
       assert.ok(Math.max(...lit.map(([x]) => x)) < layout.cols && place.x >= 0 && place.x + 40 <= layout.cols, at);
-      if (stacked) assert.ok((place.y + ENDING_ROWS) * cell <= height * 0.46, at);
-      else {
-        assert.ok(Math.min(...lit.map(([x]) => x)) * cell >= width / 2 - cell, at);
-        assert.ok((place.y + ENDING_ROWS) * cell <= height * 0.7, at);
-      }
       assert.equal(inField(place, { x: place.x + 1, y: place.y + 1 }), true);
       assert.equal(inField(place, { x: place.x - 1, y: place.y + 1 }), false);
     }

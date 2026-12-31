@@ -31,8 +31,8 @@ if (!desks.calm) {
     blocks,
     years: $("#years"),
     mail: $("#mail"),
-    below: $(".made"),
-    mailText: [...document.querySelectorAll<HTMLElement>("#contact .contact > div, #guest")],
+    names: $("#names"),
+    mailText: [...document.querySelectorAll<HTMLElement>("#contact .contact > div:not(.draw)")],
     scenes: desk.scenes,
     stops: captions.map((c) => Number(c.dataset.from)),
     onScene(i) {
@@ -187,6 +187,8 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
     else forget();
     own = false;
   });
+  // The keyboard of a phone goes, and the names are in sight.
+  field.addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && field.blur());
   erase.addEventListener("click", () => {
     forget();
     field.focus();

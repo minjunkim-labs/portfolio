@@ -52,8 +52,8 @@ export type StageParts = {
   years: HTMLElement;
   /** The last section. The board fills it, and the visitor can write on it. */
   mail: HTMLElement;
-  /** What comes after the last section. */
-  below: HTMLElement;
+  /** The place for both names on it. */
+  names: HTMLElement;
   /** The words on the last section. */
   mailText: HTMLElement[];
   scenes: Scene[];
@@ -108,7 +108,7 @@ export function mountStage(parts: StageParts) {
   const to = new Uint8Array(MOST);
   const turn = new Float32Array(MOST).fill(1);
   /** The last board: how large its discs are, where the names lie, and its picture. */
-  let ending = endingView(1200, 800, 800, false, MOST);
+  let ending = endingView(1200, 800, { left: 640, top: 200, width: 480, height: 360 }, MOST);
   let closingFrame = new Frame(ending.layout.cols, ending.layout.rows);
   /** The name of the visitor. */
   let guest: Bits | null = null;
@@ -137,6 +137,8 @@ export function mountStage(parts: StageParts) {
   let peek = 0;
   /** The picture that the first screen shows, and below the one that a press brought, over which one, and from where its ring runs. */
   let picture = -1;
+  /** The last press that was told. */
+  let told: typeof tap = null;
   let tap: { x: number; y: number; at: number; from: number; to: number } | null = null;
   const waves = new Waves();
   /** How many pictures of the show have sent their ring. */
@@ -179,12 +181,8 @@ export function mountStage(parts: StageParts) {
     parts.poke.style.top = layout === TALL ? `${face / 2 + drop + (26.5 - TALL.rows / 2) * cover}px` : "";
     over = Math.max(0, -Number.parseFloat(getComputedStyle(parts.face.parentElement!).top) || 0);
     jumpTop = Number.parseFloat(getComputedStyle(blocks[1]!).scrollMarginTop) || 0;
-    // Words below the names, as in index.astro.
-    const stacked = getComputedStyle(mail.parentElement!.querySelector(".contact")!).gridTemplateColumns.split(" ").length === 1;
-    const section = mail.getBoundingClientRect().height;
-    // What follows the section may be opened, but only its closed height counts.
-    const lost = Math.min(96, parts.below.getBoundingClientRect().height) + Math.max(0, section - height);
-    ending = endingView(width, section, height, stacked, MOST, lost);
+    const [section, place] = [mail.getBoundingClientRect(), parts.names.getBoundingClientRect()];
+    ending = endingView(width, section.height, { left: place.left, top: place.top - section.top, width: place.width, height: place.height }, MOST);
     redrawEnding();
     renderer.resize(width, height, ratio);
   };
@@ -440,7 +438,12 @@ export function mountStage(parts: StageParts) {
     }
     if (first) {
       const now = flown > 0 ? 0 : peek || (tap ? tap.to : (SHOW.findLast(([from]) => played > from)?.[1] ?? 0));
-      if (now !== picture) parts.onPicture((picture = now), !!tap && !peek);
+      if (now !== picture) {
+        // A press is told once, not again when the pointer has left the name of an app.
+        const pressed = !!tap && !peek && tap !== told;
+        if (pressed) told = tap;
+        parts.onPicture((picture = now), pressed);
+      }
     }
     waves.step(dt);
     if (!waves.still) busy = true;
@@ -610,6 +613,9 @@ export function mountStage(parts: StageParts) {
   measure();
   // The words take another height with their font, and the places on the page move.
   document.fonts.ready.then(resize);
+  // The place for the names moves with the words around it.
+  const moved = new ResizeObserver(resize);
+  for (const text of [parts.names, ...parts.mailText]) moved.observe(text);
   // The first picture turns up disc by disc from an empty board.
   wake();
 

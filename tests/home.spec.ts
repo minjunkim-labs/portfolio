@@ -333,7 +333,7 @@ test("첫 화면을 누르면 다음 그림이 나오고, 조금 내리면 이�
 
 test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘기며 어느 앱인지 알려 준다", async ({ page }) => {
   test.slow();
-  for (const [width, height] of [[1440, 900], [390, 844], [820, 1180], [1024, 768], [360, 640], [375, 667], [390, 664]] as const) {
+  for (const [width, height] of [[1440, 900], [390, 844], [820, 1180], [1024, 768], [360, 640], [375, 667], [390, 664], [320, 568]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const poke = page.getByRole("button", { name: "보드를 눌러 보세요" });
@@ -361,6 +361,13 @@ test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘�
   await page.mouse.click(1000, 300);
   await expect(page.locator("#hero .poke [role=status]")).toHaveText("AI 답변");
   await expect(poke).toHaveCSS("opacity", "0");
+  // Pointing at the name of an app and leaving it brings that picture back, but nobody has to hear of it again.
+  await page.evaluate(() => new MutationObserver(() => document.body.setAttribute("data-told", "again")).observe(document.querySelector("#hero .poke [role=status]")!, { childList: true, characterData: true, subtree: true }));
+  await page.locator("#hero [data-picture='1']").hover();
+  await expect(page.locator("#hero .proof .now")).toContainText("tbn교통방송");
+  await page.mouse.move(1000, 200);
+  await expect(page.locator("#hero .proof .now")).toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveAttribute("data-told");
   await poke.focus();
   await page.keyboard.press("Enter");
   await expect(poke).toHaveCSS("opacity", "1");
@@ -494,18 +501,38 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
   }
 });
 
-test("휴대폰에서 끝까지 내려도 방문자의 이름이 창 안에 온전히 있다", async ({ page }) => {
-  for (const [width, height] of [[390, 844], [430, 932], [820, 1180]] as const) {
+test("어떤 창에서도 이름을 쓰는 칸과 두 이름이 함께 보이고, 끝까지 내려도 잘리지 않는다", async ({ page }) => {
+  test.slow();
+  for (const [width, height] of [[390, 844], [430, 932], [820, 1180], [390, 664], [360, 640], [375, 553], [320, 568], [844, 390], [667, 375], [640, 640], [1024, 768], [1440, 813]] as const) {
+    const at = `${width}x${height}`;
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    await page.locator("#guest-name").fill("민준");
-    // As much light as where the whole section begins: nothing of either name has left the window.
-    await page.evaluate(() => scrollTo(0, document.querySelector("#contact")!.getBoundingClientRect().top + scrollY));
-    await page.waitForTimeout(3500);
-    const whole = await lit(page);
+    const field = page.locator("#guest-name");
+    await field.fill("민준");
+    // As on a phone when its keyboard goes: the page stays where the field was brought into sight, or goes on to its end.
+    await field.press("Enter");
+    await expect(field, at).not.toBeFocused();
     await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-    await page.waitForTimeout(1500);
-    expect(await lit(page), `${width}x${height}`).toBeGreaterThan(whole * 0.97);
+    await page.waitForTimeout(2600);
+    await expect(field, at).toBeInViewport({ ratio: 1 });
+    const seen = await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
+      const ratio = canvas.width / canvas.clientWidth;
+      const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+      let [top, bottom, left, right] = [Infinity, 0, Infinity, 0];
+      for (let y = 0; y < canvas.height; y += 1) for (let x = 0; x < canvas.width; x += 1) {
+        if (data[(y * canvas.width + x) * 4 + 1]! <= 150) continue;
+        [top, bottom, left, right] = [Math.min(top, y), y, Math.min(left, x), Math.max(right, x)];
+      }
+      const { left: x, right: end, top: y, bottom: low } = document.querySelector("#names")!.getBoundingClientRect();
+      return { top: top / ratio, bottom: bottom / ratio, left: left / ratio, right: right / ratio, names: { x, end, y, low } };
+    });
+    // The drawn name nearly fills its field, so where its light begins tells whether something is missing.
+    const disc = seen.names.end > seen.names.x ? (seen.names.end - seen.names.x) / 40 : 0;
+    expect(seen.top, `${at} ${JSON.stringify(seen)}`).toBeGreaterThan(1);
+    expect(seen.bottom - seen.top, `${at} ${JSON.stringify(seen)}`).toBeGreaterThan(disc * 24);
+    expect(seen.bottom, `${at} ${JSON.stringify(seen)}`).toBeLessThanOrEqual(seen.names.low + 1);
+    expect(Math.min(seen.left, width - seen.right), `${at} ${JSON.stringify(seen)}`).toBeGreaterThan(1);
   }
 });
 
@@ -1063,17 +1090,19 @@ test("신분증에 쓴 이름이 마지막 보드에 제 이름과 나란히 나
   expect(await kept()).not.toBe(first);
   await erase.click();
   // By hand, on the board itself. The way to write to me stays in sight.
-  await page.mouse.move(900, 110);
+  const names = (await page.locator("#names").boundingBox())!;
+  const hand = (x: number, y: number) => [names.x + names.width * x, names.y + names.height * y] as const;
+  await page.mouse.move(...hand(0.15, 0.15));
   await page.mouse.down();
-  await page.mouse.move(1200, 150, { steps: 15 });
+  await page.mouse.move(...hand(0.6, 0.22), { steps: 15 });
   await page.mouse.up();
   await expect(erase).toBeEnabled();
-  // A letter has more than one stroke: the second one stays beside the first. The whole field is still in the window at the end of the page.
+  // A letter has more than one stroke: the second one stays beside the first.
   const strokes = async () => atob((await kept())!.replaceAll("-", "+").replaceAll("_", "/")).split("").reduce((sum, c) => sum + c.charCodeAt(0).toString(2).replaceAll("0", "").length, 0);
   const once = await strokes();
-  await page.mouse.move(900, 230);
+  await page.mouse.move(...hand(0.15, 0.4));
   await page.mouse.down();
-  await page.mouse.move(1200, 270, { steps: 15 });
+  await page.mouse.move(...hand(0.6, 0.47), { steps: 15 });
   await page.mouse.up();
   expect(await strokes()).toBeGreaterThan(once * 1.5);
   await expect(contact.getByRole("button", { name: "이메일 주소 보기" })).toBeInViewport({ ratio: 1 });

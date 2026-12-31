@@ -24,24 +24,21 @@ export function drawEnding(f: Frame, { x, y }: Place, name: Bits | null) {
 }
 export const endingLabel = ({ x, y }: Place, text: string): Label => ({ x: x + PAD_COLS / 2, y: y + PAD_ROWS / 2 - 1, text });
 
+/** The place that the page keeps free for both names (#names in index.astro), from the upper left corner of the section. It is 4:3, like the names. */
+export type Slot = { left: number; top: number; width: number; height: number };
 /**
- * The board of the last section: as wide as the window and as high as the section, with discs so small that both names have room.
- * Beside the words they lie in the right half, above the words in the middle. `lost` is how much of its top has left the window at the end of the page.
+ * The board of the last section: as wide as the window and as high as the section. Its discs are as large as the names need to fill their place,
+ * so the page alone decides where the names are, and they stay together with the field to write in.
  */
-export function endingView(width: number, height: number, window: number, stacked: boolean, most: number, lost = 0) {
-  // At the end of the page the top of the board is out of the window, so the names begin lower. A window too short for that keeps them readable instead, right above the words. The discs also have to fill the section.
-  const widest = width / PAD_COLS;
-  const full = Math.sqrt((width * height) / most) * 1.04;
-  const aside = Math.min(widest / 2, (window * 0.6) / ENDING_ROWS);
-  const cell = stacked
-    ? Math.min(widest, (window * 0.44) / (ENDING_ROWS + 1), Math.max(widest * 0.66, full, (window * 0.45 - lost) / (ENDING_ROWS + 1)))
-    : Math.min(aside, Math.max(aside * 0.75, full, (window * 0.68 - lost) / (ENDING_ROWS + 1)));
-  const gone = Math.ceil(lost / cell - 1e-6);
+export function endingView(width: number, height: number, slot: Slot, most: number) {
+  // There are not enough discs for a large window with a small place. The names are then a little larger than that and grow upwards.
+  const cell = Math.max(slot.width / PAD_COLS, Math.sqrt((width * height) / most) * 1.03);
   const cols = Math.ceil(width / cell - 1e-6);
-  const rows = Math.min(Math.floor(most / cols), Math.ceil(height / cell) + 1);
-  const layout: Layout = { cols, rows };
-  const beside = Math.max(1, Math.min(Math.max(gone, Math.round((window * 0.36) / cell - ENDING_ROWS / 2)), Math.floor((window * 0.68) / cell) - ENDING_ROWS));
-  return { cell, layout, place: { x: Math.round(cols * (stacked ? 0.5 : 0.75) - PAD_COLS / 2), y: stacked ? Math.min(gone, Math.floor((window * 0.45) / cell) - ENDING_ROWS) : beside } };
+  const layout: Layout = { cols, rows: Math.min(Math.floor(most / cols), Math.ceil(height / cell - 1e-6)) };
+  // The board lies in the middle of the window, so its first column may begin outside.
+  const x = Math.round((slot.left + slot.width / 2 + (cols * cell - width) / 2) / cell - PAD_COLS / 2);
+  const y = Math.floor((slot.top + slot.height) / cell + 1e-6) - ENDING_ROWS;
+  return { cell, layout, place: { x: Math.max(0, Math.min(cols - PAD_COLS, x)), y: Math.max(0, y) } };
 }
 
 /** The same picture for a board that stands still. */

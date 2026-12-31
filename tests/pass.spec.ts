@@ -150,6 +150,26 @@ test("연결이 하나뿐이면 도중에 바뀐 QR이 휴대폰의 연결을 �
   await late.context.close();
 });
 
+test("같은 탭에서 다시 연결한 휴대폰에서 이름을 비우면 앞서 쓴 이름도 남지 않는다", async ({ page, browser }) => {
+  const board = await openBoard(page);
+  const phone = await openPhone(browser, board.tokens[0]!);
+  await expect(phone.status).toContainText("보드와 연결됐습니다");
+  await phone.page.locator("#name").fill("민준");
+  await phone.page.getByRole("button", { name: "확인 받기" }).click();
+  await expect(phone.status).toContainText("확인이 끝났습니다", { timeout: 15_000 });
+  const kept = () => phone.page.evaluate(() => sessionStorage.getItem("visitor-name"));
+  expect(await kept()).not.toBeNull();
+  const shown = board.tokens.length;
+  await board.root.getByRole("button", { name: "새 QR 띄우기" }).click();
+  await expect.poll(() => board.tokens.length).toBeGreaterThan(shown);
+  await phone.page.goto(`${SITE}/P/${board.tokens.at(-1)!}`);
+  await expect(phone.status).toContainText("보드와 연결됐습니다");
+  await phone.page.locator("#name").fill("홍");
+  await phone.page.locator("#name").fill("");
+  expect(await kept()).toBeNull();
+  await phone.context.close();
+});
+
 test("휴대폰이 나가면 보드가 새 QR을 띄우고, 보드가 닫히면 휴대폰의 연결도 끝난다", async ({ page, browser }) => {
   const board = await openBoard(page);
   const first = await openPhone(browser, board.tokens[0]!);

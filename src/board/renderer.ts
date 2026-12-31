@@ -33,7 +33,7 @@ export type Pose = {
 export type Colors = { panel: string; off: string; on: string; alert: string; paper: string; edge: string; ink: string; font: string };
 
 /** The most blank discs below the board. */
-const SPARE = 5200;
+const SPARE = 6600;
 /** The most discs that a board can have. The last one has more, smaller discs. */
 export const MOST = COUNT + SPARE;
 const SHADES = 12;

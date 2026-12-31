@@ -94,6 +94,8 @@ if (TOKEN.test(token)) {
 
 field.addEventListener("input", () => {
   name = written(field.value);
+  // An emptied field is as good as the button: no older name stays behind.
+  if (!name.includes(1)) forget();
   draw();
 });
 field.addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && field.blur());

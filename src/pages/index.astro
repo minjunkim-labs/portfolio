@@ -134,12 +134,13 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
         </div>
         <div class="draw">
           <Still scene={new EndingScene()} />
-          <div id="guest" hidden>
-            <label for="guest-name">이름</label>
-            <input id="guest-name" type="text" maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" />
-            <button type="button" class="button quiet">지우기</button>
-            <p class="note">이름을 쓰면 보드에 제 이름과 나란히 나옵니다. 이 브라우저에서만 쓰고, 탭을 닫으면 사라집니다.</p>
-          </div>
+          <div id="names"></div>
+        </div>
+        <div id="guest" hidden>
+          <label for="guest-name">이름</label>
+          <input id="guest-name" type="text" maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" />
+          <button type="button" class="button quiet">지우기</button>
+          <p class="note">이름을 쓰면 보드에 제 이름과 나란히 나옵니다. 이 브라우저에서만 쓰고, 탭을 닫으면 사라집니다.</p>
         </div>
       </div>
     </section>
@@ -258,8 +259,11 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #hero .pin { min-height: 45.4rem; }
     .live #hero .pin { top: min(0px, 100vh - 45.4rem); top: min(0px, 100svh - 45.4rem); }
   }
-  /* No room for it at all. The keyboard still finds it. */
-  @media (max-width: 21rem) { .poke button:not(:focus-visible) { opacity: 0; pointer-events: none; } }
+  /* And here one more. */
+  @media (max-width: 21rem) and (max-aspect-ratio: 83/100) {
+    #hero .pin { min-height: 48.6rem; }
+    .live #hero .pin { top: min(0px, 100vh - 48.6rem); top: min(0px, 100svh - 48.6rem); }
+  }
   @media (min-width: 40rem) and (max-aspect-ratio: 83/100) {
     #hero .pin { min-height: calc(60vw + 30rem); }
     .live #hero .pin { top: min(0px, 100vh - (60vw + 30rem)); top: min(0px, 100svh - (60vw + 30rem)); }
@@ -273,6 +277,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .scene { display: grid; gap: 1.1rem; align-content: center; padding-block: 4rem; }
   .scene .where { margin-top: -0.6rem; font-size: var(--fs-small); color: var(--muted); }
   .lead { max-width: var(--measure); }
+  /* The same phones for which src/board/card.ts begins on this screen. */
+  .on-phone { display: none; }
+  @media (pointer: coarse) and (max-width: 47.99rem) { .on-computer { display: none; } .on-phone { display: inline; } }
   .scene .note, .scene .role { max-width: var(--measure); font-size: var(--fs-small); }
   .scene .note { color: var(--muted); }
   .mine > div { display: grid; gap: 0.4rem; align-content: start; }
@@ -409,7 +416,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
 
   /* The last screen. As on the first one, the board fills it and the words lie on it. */
   #contact { position: relative; color: var(--on-board); background: var(--board); }
-  .contact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 3rem clamp(2rem, 6vw, 6rem); align-items: center; padding-block: clamp(4rem, 9vw, 8rem) 3rem; }
+  .contact { display: grid; grid-template: "words draw" auto "guest draw" 1fr / minmax(0, 1fr) minmax(0, 1fr); gap: 1.6rem clamp(2rem, 6vw, 6rem); align-content: center; padding-block: clamp(1.5rem, 9vh, 8rem) clamp(1.5rem, 5vh, 3rem); }
+  .contact .draw { grid-area: draw; align-self: end; }
+  #guest { grid-area: guest; align-self: end; }
   .contact > div { display: grid; gap: 1.2rem; }
   .contact h2 { font-size: var(--fs-title); font-weight: 800; line-height: 1.16; letter-spacing: -0.04em; }
   #mail { display: none; }
@@ -418,9 +427,11 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .live #mail.grab, .live #mail.holding { cursor: crosshair; }
   .live .contact { position: relative; z-index: 4; pointer-events: none; }
   .live .contact :is(h2, p, ul, a, button, label, input) { pointer-events: auto; }
-  .live .contact { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .live .contact .still { display: none; }
-  .live .contact .draw { align-self: end; }
+  /* The place for both names, in the middle of the right half of the window. The board draws them there (src/board/ending.ts).
+     It is always beside or above the field to write in, and low enough that both are in the window at the end of the page. */
+  #names { display: none; }
+  .live #names { display: block; width: min(50vw - 3rem, 80vh); width: min(50vw - 3rem, 80svh); aspect-ratio: 4 / 3; transform: translateX(calc(25vw - 50% - clamp(1rem, 3vw, 3rem))); }
   #guest { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; max-width: 27rem; }
   #guest > :is(label, .note) { grid-column: 1 / -1; }
   #guest label { width: fit-content; font-size: var(--fs-small); font-weight: 640; }
@@ -429,8 +440,10 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   #guest[hidden], .button[hidden] { display: none; }
   .contact .note { min-height: 1.7em; font-size: var(--fs-small); color: var(--board-muted); }
   @media (max-aspect-ratio: 83/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
-    .live .contact { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; align-content: end; padding-block: 46vh 1.6rem; padding-block: 46svh 1.6rem; }
-    .live .contact > div { gap: 0.8rem; }
+    .contact { grid-template: "words" auto "draw" auto "guest" auto / minmax(0, 1fr); padding-block: clamp(1.5rem, 6vh, 5rem) 1.6rem; }
+    .contact > div { gap: 0.8rem; }
+    /* What is left of the window beside the field, its note and the line below the section. */
+    .live #names { width: clamp(12rem, 133vh - 24.8rem, min(100%, 40rem)); width: clamp(12rem, 133svh - 24.8rem, min(100%, 40rem)); margin-inline: auto; transform: none; }
   }
   .site-check { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: center; margin-top: 0.8rem; }
   .site-check[hidden] { display: none; }
