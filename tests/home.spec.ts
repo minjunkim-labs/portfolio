@@ -327,6 +327,36 @@ test("손가락으로도 자동차를 끌고, 보드를 한 번 누른 뒤에는
   await context.close();
 });
 
+test("MyD의 그림을 보드에서 누르거나 끌면 앱에 들어가고, 시간도 보드에서 끌 수 있다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const { root, output } = await scene(page, "myd-app");
+  await expect(output).toContainText("남은 3종", { timeout: 10_000 });
+  await page.waitForTimeout(1200);
+  const slot = (await page.locator("#slot").boundingBox())!;
+  const at = (x: number, y: number) => [slot.x + (slot.width * (x + 0.7)) / 61.4, slot.y + (slot.height * (y + 0.7)) / 41.4] as const;
+  const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+    await page.mouse.move(...at(...from));
+    await expect(page.locator("#slot")).toHaveClass(/grab/);
+    await page.mouse.down();
+    await page.mouse.move(...at(...to), { steps: 12 });
+    await page.mouse.up();
+  };
+  await page.mouse.click(...at(53, 10));
+  await expect(output).toContainText("쇼핑, 건강검진 데이터가 앱에 들어왔습니다");
+  await drag([53, 26], [30, 20]);
+  await expect(output).toContainText("쇼핑, 건강검진, 금융 데이터가 앱에 들어왔습니다");
+  await expect(root.getByRole("checkbox", { name: "금융" })).toBeChecked();
+  await root.getByRole("radio", { name: "8시간 긴급 배포" }).check();
+  await expect(output).toContainText("3시간이 지났습니다", { timeout: 10_000 });
+  await page.waitForTimeout(800);
+  const line = (await page.locator("#slot").boundingBox())!;
+  Object.assign(slot, line);
+  await drag([23, 34], [56, 34]);
+  await expect(output).toContainText("8시간 만에 고친 버전을 배포했습니다");
+  await expect(root.getByRole("slider")).toHaveValue("8");
+});
+
 test("첫 화면을 누르면 다음 그림이 나오고, 조금 내리면 이름으로 돌아온다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

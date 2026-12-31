@@ -69,7 +69,7 @@ const { id, more = false } = Astro.props as { id: string; more?: boolean };
       <Choice many name="data" legend="앱에 넣을 데이터(여러 개 선택)" options={DATA.map((label, i) => ({ value: String(i), label }))} />
     </div>
     <label class="range" data-when="update">
-      <span>고친 버전을 제출한 뒤 걸린 시간</span>
+      <span>고친 버전을 제출한 뒤의 시간</span>
       <input type="range" min="0" max={HOURS} step="1" value={WAITS} />
       <span class="ends" aria-hidden="true"><span>긴급 심사 제출</span><span>{HOURS}시간 뒤 배포</span></span>
     </label>

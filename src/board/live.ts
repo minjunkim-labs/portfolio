@@ -662,7 +662,9 @@ export class AppScene implements Scene {
     if (this.chapter === "update") return this.revive.drag(x);
     if (first) {
       const i = this.under(x, y);
-      if (this.flight) this.land(this.flight.i);
+      // Taken out of the air it is in the hand, not in the app. Another one lands first.
+      if (this.flight?.i === i) this.flight = null;
+      else if (this.flight) this.land(this.flight.i);
       this.held = i < 0 ? null : { i, x, y, from: [x, y] };
       this.carried = true;
     } else if (this.held) Object.assign(this.held, { x, y });

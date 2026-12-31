@@ -165,7 +165,7 @@ function app(): Panel {
     },
     update: () => {
       const { hour, open } = scene.revive;
-      if (open) return `긴급 심사에 제출한 지 ${HOURS}시간 만에 고친 버전을 배포했습니다. 이 버전에서는 네트워크 신호가 늦게 와도 앱이 열립니다.`;
+      if (open) return `긴급 심사에 제출한 지 ${HOURS}시간 만에 고친 버전을 배포했습니다. 앱이 네트워크 신호보다 먼저 확인해 멈춘 것이라, 신호가 온 뒤에 초기화를 다시 실행하게 고쳤습니다.`;
       const since = hour ? `고친 버전을 긴급 심사에 제출하고 ${hour}시간이 지났습니다.` : "고친 버전을 긴급 심사에 막 제출했습니다.";
       return `${since} 새 iOS에서는 앱이 아직 시작 화면에 멈춰 있습니다. 시간을 ${HOURS}시간까지 옮겨 보세요.`;
     },

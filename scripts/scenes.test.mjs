@@ -422,6 +422,30 @@ test("MyD: 선택 칸은 하나씩 켜고 끄며, 날아가는 도중에 다시 
   assert.deepEqual(scene.joined, [0, 1, 3]);
 });
 
+test("MyD: 저절로 날아가는 그림을 잡으면 손에 있고, 다른 그림을 잡으면 앞의 그림은 앱에 들어간다", () => {
+  for (const [from, to, joined] of [[[7, 10], [55, 38], []], [[7, 10], [30, 20], [0]], [[53, 10], [55, 38], [0]], [[53, 10], [30, 20], [0, 1]]]) {
+    const scene = new AppScene();
+    scene.restart();
+    scene.step(0.6);
+    scene.drag(...from, true);
+    scene.drag(...to, false);
+    scene.release();
+    settle(scene);
+    assert.deepEqual(scene.joined, joined);
+  }
+});
+
+test("MyD: 시간이 저절로 가는 동안 옮기면, 옮긴 자리에서 멈춘다", () => {
+  const scene = Object.assign(new AppScene(), { chapter: "update" });
+  for (const hour of [1, 6, 8]) {
+    scene.restart();
+    scene.step(0.5);
+    scene.revive.put(hour);
+    settle(scene);
+    assert.equal(scene.revive.hour, hour);
+  }
+});
+
 test("MyD: 시간은 3시간까지만 저절로 가고, 앱은 8시간이 되어야 열린다", () => {
   const scene = Object.assign(new AppScene(), { chapter: "update" });
   scene.restart();
