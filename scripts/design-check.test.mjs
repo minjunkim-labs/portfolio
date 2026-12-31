@@ -101,12 +101,13 @@ test("공유 이미지는 제목이나 쓰는 색이 바뀌면 달라진다", ()
   assert.ok(ogIsCurrent());
 });
 
-test("글꼴 파일에 없는 글자와 원래 이름을 알려 준다", () => {
+test("글꼴 파일에 없는 글자, 원래 이름, 빠진 굵기 정보를 알려 준다", () => {
   const font = readFont();
   assert.ok(font.names.some((n) => n.text === "Minjun Sans"));
   assert.deepEqual(fontErrors(font, "김민준"), []);
   assert.match(fontErrors(font, "김鷹").join("\n"), /없는 글자가 있다\(鷹\)/);
   assert.match(fontErrors({ ...font, names: [{ id: 1, text: "Pretendard Variable" }] }, "김").join("\n"), /Pretendard가 남아/);
+  assert.match(fontErrors({ ...font, styled: false }, "김").join("\n"), /STAT 표가 없다/);
 });
 
 test("쓰지 않는 값을 알려 준다", () => {

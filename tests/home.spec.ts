@@ -44,7 +44,9 @@ test("작업 15개가 첫 화면에서 모두 이어지고, 저마다 역할을 
   expect(new Set(links).size).toBe(15);
   // The order the owner chose: the widest responsibility first.
   expect(await page.locator(".scene[id]").evaluateAll((els) => els.map((e) => e.id))).toEqual(["tbn-app", "qr-session", "cs-answer", "myd-app"]);
-  for (const role of await page.locator(".scene[id] .role").all()) await expect(role).not.toBeEmpty();
+  const roles = page.locator(".scene[id] .role");
+  await expect(roles).toHaveCount(4);
+  for (const role of await roles.all()) await expect(role).not.toBeEmpty();
   // Five of the other works are in sight, the rest one press away.
   await expect(page.locator(".others li:visible")).toHaveCount(5);
   await page.getByText("다른 작업 6개 더 보기").click();

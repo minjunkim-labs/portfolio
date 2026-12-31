@@ -19,7 +19,7 @@ export const dots: Record<string, Dots> = {
   imageio: {
     cols: 44,
     rows: 5,
-    caption: "디스크 하나가 약 3MB입니다. 디코딩 크기가 218개에서 왼쪽 위 하나로 줄었습니다(모두 계산값).",
+    caption: "디스크 하나가 약 3MB입니다. 원본 크기로 읽으면 218개, 393pt·3배율 기기에 맞추면 왼쪽 위 하나입니다(모두 계산값).",
     draw(f) {
       count(f, 0, 0, 44, Math.round(653 / 3), PAPER);
       f.set(0, 0, ON);

@@ -13,7 +13,7 @@ export function usedChars() {
   return [...new Set([...ascii, ...text, ..."–—‘’“”…·"])].filter((c) => c >= " ").sort().join("");
 }
 
-/** The cmap and name tables of a WOFF2 file (https://www.w3.org/TR/WOFF2/#table_dir_format). */
+/** The cmap, name, fvar and STAT tables of a WOFF2 file (https://www.w3.org/TR/WOFF2/#table_dir_format). */
 function tables(file) {
   let p = 48;
   const base128 = () => {
@@ -24,26 +24,28 @@ function tables(file) {
       if (byte < 128) return value;
     }
   };
-  const [CMAP, NAME, GLYF, LOCA, CUSTOM] = [0, 5, 10, 11, 63];
+  const [CMAP, NAME, GLYF, LOCA, FVAR, CUSTOM] = [0, 5, 10, 11, 47, 63];
   const found = {};
   let offset = 0;
   for (let i = file.readUInt16BE(12); i > 0; i -= 1) {
     const flags = file[p++];
     const tag = flags & 63;
-    if (tag === CUSTOM) p += 4;
+    const custom = tag === CUSTOM ? file.toString("latin1", p, (p += 4)) : "";
     let size = base128();
     const isGlyphs = tag === GLYF || tag === LOCA;
     if (isGlyphs ? flags >> 6 !== 3 : flags >> 6 !== 0) size = base128();
     if (tag === CMAP) found.cmap = [offset, offset + size];
     if (tag === NAME) found.name = [offset, offset + size];
+    if (tag === FVAR) found.fvar = [offset, offset + size];
+    if (custom === "STAT") found.STAT = [offset, offset + size];
     offset += size;
   }
   const data = brotliDecompressSync(file.subarray(p, p + file.readUInt32BE(20)));
-  return { cmap: data.subarray(...found.cmap), name: data.subarray(...found.name) };
+  return Object.fromEntries(Object.entries(found).map(([tag, range]) => [tag, data.subarray(...range)]));
 }
 
 export function readFont(file = readFileSync(at("public/fonts/minjun-sans.woff2"))) {
-  const { cmap, name } = tables(file);
+  const { cmap, name, fvar, STAT } = tables(file);
   const chars = new Set();
   for (let i = 0; i < cmap.readUInt16BE(2); i += 1) {
     const t = cmap.subarray(cmap.readUInt32BE(8 + 8 * i));
@@ -59,15 +61,17 @@ export function readFont(file = readFileSync(at("public/fonts/minjun-sans.woff2"
     const start = name.readUInt16BE(4) + offset;
     return { id, text: name.toString("latin1", start, start + length).replaceAll("\0", "") };
   });
-  return { chars, names };
+  const axisName = fvar?.readUInt16BE(fvar.readUInt16BE(4) + 18);
+  return { chars, names, styled: Boolean(STAT) && names.some(({ id, text }) => id === axisName && text === "Weight") };
 }
 
 /** What is wrong with the font file, if anything. Names 1, 4, 6 and 16 are the ones the OFL reserves. */
-export function fontErrors({ chars, names } = readFont(), used = usedChars()) {
+export function fontErrors({ chars, names, styled } = readFont(), used = usedChars()) {
   const missing = [...used].filter((c) => !chars.has(c));
   const errors = [];
   if (missing.length) errors.push(`글꼴에 없는 글자가 있다(${missing.join("")})`);
   if (names.some(({ id, text }) => [1, 4, 6, 16].includes(id) && /pretendard/i.test(text))) errors.push("글꼴 이름에 Pretendard가 남아 있다. OFL은 고친 글꼴에 원래 이름을 쓰지 못하게 한다");
+  if (!styled) errors.push("굵기 축의 이름이나 STAT 표가 없다. 없으면 Safari에서 글자 굵기가 바뀌지 않을 수 있다");
   return errors.map((e) => `public/fonts/minjun-sans.woff2: ${e}. DESIGN.md 「글자」의 방법으로 다시 뽑는다`);
 }
 

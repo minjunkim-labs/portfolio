@@ -22,7 +22,7 @@ const { full } = Astro.props as { full?: boolean };
         </svg>
         <div class="text">
           <p>{p.body}</p>
-          {full && p.together && <p><strong>동료가 한 일.</strong> {p.together}</p>}
+          {full && p.together && <p><strong>함께한 일.</strong> {p.together}</p>}
           {p.link && <p><a class="out" href={p.link.href}>{p.link.label}</a></p>}
         </div>
       </li>
