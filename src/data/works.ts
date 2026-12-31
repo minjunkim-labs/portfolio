@@ -36,7 +36,7 @@ export type Work = {
     role: string;
   };
   /** Set for the works that have a scene on the board. */
-  scene?: { /** The scene of its page, when it is not the one of the home page. */ id?: string; /** What the marks on the board mean. */ key?: string; note: string };
+  scene?: { /** The scene of its page, when it is not the one of the home page. */ id?: string; /** What the marks on the board mean. */ key?: string; note?: string; /** A note for the scenes that only the page of the work has. */ more?: string };
   shot?: Shot;
   problem: string;
   turn: string;
@@ -188,14 +188,15 @@ export const works: Work[] = [
     background: "MyD는 데이터를 기업에 제공하고 포인트를 받는 앱입니다. Swift 앱에 Flutter와 React Native 모듈이 섞여 있습니다. 저는 2022년 6월부터 2026년 10월까지 iOS 기능 개발, 데이터·인증 연동, 심사·배포, 운영을 맡았습니다.",
     summary: "4년 4개월 동안 MyD의 iOS 기능 개발, 데이터·인증 연동, 심사·배포, 운영을 맡았습니다.",
     role:
-      "데이터 거래 개편의 핵심 화면 6개와 서버 API 연동, 쇼핑·건강검진·진료기록·금융 데이터 연동을 개발했습니다. iOS 26.4에서 앱이 시작 화면에 멈춘 문제와 큰 공지 이미지가 앱을 종료시킨 문제는 제가 발견해 수정 코드를 직접 작성했습니다. 공지 이미지 문제의 원인은 AI 코딩 에이전트가 찾았습니다.",
+      "데이터 거래를 개편할 때 핵심 화면 6개를 만들고 서버 API와 연결했습니다. 쇼핑·건강검진·진료기록 데이터를 앱에 연결하는 기능도 개발했습니다. iOS 26.4에서 앱이 시작 화면에 멈춘 문제와 큰 공지 이미지가 앱을 종료시킨 문제는 제가 발견해 수정 코드를 직접 작성했습니다. 공지 이미지 문제의 원인은 AI 코딩 에이전트가 찾았습니다.",
     home: {
-      title: "MyD의 iOS 앱을 2022년부터 2026년까지 개발하고 운영했습니다",
-      lead: "MyD는 데이터를 기업에 제공하고 포인트를 받는 앱입니다. 쇼핑, 건강검진, 진료기록, 금융 데이터를 앱에 연동했고, 데이터 거래를 개편할 때 핵심 화면 6개를 개발했습니다. 데이터를 하나씩 연결해 보세요.",
-      role: "심사와 배포, 운영도 맡았습니다. 2022년 6월 이후 팀에서 출시한 iOS 87개 버전의 심사 제출은 대부분 제가 했습니다. iOS 26.4에서 앱이 멈춘 문제는 실기기 점검에서 발견했고, 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다.",
+      title: "MyD 앱에서 데이터를 거래하는 화면을 만들었습니다",
+      lead: "MyD는 데이터를 기업에 제공하고 포인트를 받는 앱입니다. 이 데이터 거래를 개편할 때 iOS 앱의 핵심 화면 6개를 만들고 서버 API와 연결했습니다. 제공할 데이터를 하나씩 골라 보세요.",
+      role: "쇼핑, 건강검진, 진료기록 데이터를 앱에 연결하는 기능도 개발했습니다. 심사와 배포, 운영도 맡았고, 2022년 6월 이후 팀에서 출시한 iOS 87개 버전의 심사 제출은 대부분 제가 했습니다. iOS 26.4에서 앱이 멈춘 문제는 실기기 점검에서 발견해 수정 코드를 직접 작성했고, 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다.",
     },
     scene: {
-      note: "공지 이미지의 메모리 크기(약 653MB와 3MB)는 계산값이고, 3MB는 393pt·3배율 기기 기준입니다.",
+      note: "그림은 거래 순서만 줄여 옮긴 것이고, 데이터 종류와 포인트 수는 예시입니다.",
+      more: "공지 이미지의 메모리 크기(약 653MB와 3MB)는 계산값이고, 3MB는 393pt·3배율 기기 기준입니다.",
     },
     problem: "Flutter 화면에서 돌아온 뒤 홈에서 뒤로 가기 스와이프를 하면 화면과 터치가 멈췄습니다. Swift 앱 안에 Flutter 화면이 함께 있는 구조에서 생긴 문제였습니다.",
     turn:
@@ -207,10 +208,10 @@ export const works: Work[] = [
       body: "2022년 6월 이후 팀에서 iOS 87개 버전을 출시했고, 심사 제출은 대부분 제가 했습니다. 2026년 7~9월 iOS 앱 전체의 crash-free 세션 비율은 99.8%였습니다(Crashlytics 기준). iOS 26.4가 나온 뒤 앱이 시작 화면에서 멈춘 문제는 실기기 점검에서 발견했고, 고친 버전을 긴급 심사에 제출한 지 8시간 만에 배포했습니다. 같은 이름의 배포 인증서 2개 때문에 서명이 실패하던 것은 인증서 지문을 고정해 해결했고, 내부 테스트용 TestFlight 업로드는 Fastlane과 GitLab CI로 구성했습니다.",
     },
     shot: {
-      src: "/shots/myd-finance.webp",
+      src: "/shots/myd-trade.webp",
       width: 432,
       height: 705,
-      alt: "MyD 앱의 금융 마이데이터 화면. 은행·카드, 증권, 보험 항목이 카드로 나뉘어 있다.",
+      alt: "MyD 앱의 홈 화면. 참여할 데이터 거래 목록과 거래마다 받을 포인트가 보인다.",
       caption: "MyD · App Store 공개 화면",
     },
     link: { href: "https://apps.apple.com/kr/app/id1576612543", label: "App Store에서 보기" },
@@ -227,10 +228,10 @@ export const works: Work[] = [
       note: "앱을 켜는 순서만 옮긴 시뮬레이션입니다. 시간 눈금은 실제 측정값이 아닙니다.",
     },
     shot: {
-      src: "/shots/myd-finance.webp",
+      src: "/shots/myd-trade.webp",
       width: 432,
       height: 705,
-      alt: "MyD 앱의 금융 마이데이터 화면. 은행·카드, 증권, 보험 항목이 카드로 나뉘어 있다.",
+      alt: "MyD 앱의 홈 화면. 참여할 데이터 거래 목록과 거래마다 받을 포인트가 보인다.",
       caption: "MyD · App Store 공개 화면",
     },
     problem: "OS가 업데이트되면 실기기로 앱을 다시 점검합니다. iOS 26.4가 나온 뒤 이 점검에서 앱이 시작 화면(스플래시)에 멈추는 것을 발견했습니다.",

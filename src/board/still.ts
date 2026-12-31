@@ -30,7 +30,7 @@ const ended = <T extends Scene>(scene: T) => {
   return scene;
 };
 const app = new AppScene();
-app.connect([0, 1, 2, 3]);
+app.give([0, 1, 2]);
 export const stills: Record<string, Scene> = {
   "tbn-app": ended(new LocalScene()),
   "tbn-border": ended(new BorderScene()),

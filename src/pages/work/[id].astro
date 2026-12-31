@@ -33,9 +33,9 @@ const shown = scene?.id ?? work.id;
       <Bench id={shown} scene={stills[shown] ?? dotsScene(work.id)}>
         {scene ? (
           <>
-            <Controls id={shown} />
+            <Controls id={shown} more />
             {scene.key && <p class="note"><strong>보드 보는 법.</strong> {scene.key}</p>}
-            <p class="note">{/* The mobile ID says it in its own words. */ MAIN.includes(work.id) && work.id !== "qr-session" && "보드의 장면은 시뮬레이션이고, 실제 앱 화면이 아닙니다. "}{scene.note}</p>
+            <p class="note">{/* The mobile ID says it in its own words. */ MAIN.includes(work.id) && work.id !== "qr-session" && "보드의 장면은 시뮬레이션이고, 실제 앱 화면이 아닙니다. "}{[scene.note, scene.more].filter(Boolean).join(" ")}</p>
           </>
         ) : <p class="note">{dots[work.id]!.caption}</p>}
       </Bench>
