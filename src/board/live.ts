@@ -370,7 +370,9 @@ export class BorderScene implements Scene {
 
 const FINDER = ["#######", "#.....#", "#.###.#", "#.###.#", "#.###.#", "#.....#", "#######"];
 /** Looks like a QR code and says nothing: the corners are real, the rest is noise. */
-function qr(f: Frame, x: number, y: number, size: number, seed: number, face: Face) {
+/** Looks like a QR code, and says nothing. */
+export function fakeCode(f: Frame, x: number, y: number, size: number, seed = 5, face: Face = ON) {
+  if (size < 21) return tiny(f, x, y, size, face);
   let n = seed * 7919 + 17;
   for (let r = 0; r < size; r += 1) {
     for (let c = 0; c < size; c += 1) {
@@ -380,6 +382,18 @@ function qr(f: Frame, x: number, y: number, size: number, seed: number, face: Fa
     }
   }
   for (const [c, r] of [[0, 0], [size - 7, 0], [0, size - 7]] as const) f.art(x + c, y + r, FINDER, face);
+}
+
+/** The same as a small mark on a card. */
+function tiny(f: Frame, x: number, y: number, size: number, face: Face) {
+  let n = 17;
+  for (let r = 0; r < size; r += 1) for (let c = 0; c < size; c += 1) {
+    n = (n * 16807) % 2147483647;
+    const [low, right, down] = [c < 3 && r < 3, c >= size - 3 && r < 3, c < 3 && r >= size - 3];
+    const hole = (low && c === 1 && r === 1) || (right && c === size - 2 && r === 1) || (down && c === 1 && r === size - 2);
+    const beside = (c < 4 && r < 4) || (c >= size - 4 && r < 4) || (c < 4 && r >= size - 4);
+    if (low || right || down ? !hole : !beside && n % 100 < 50) f.set(x + c, y + r, face);
+  }
 }
 
 /** How many steps the card takes to be issued. */
@@ -481,7 +495,7 @@ export class IdScene implements Scene {
     // The proof falls into the code row by row.
     const rows = Math.round(Math.min(1, Math.max(0, (clock - 0.3) / 1.2)) * 22);
     const code = new Frame();
-    qr(code, 1, 16, 22, 5, ON);
+    fakeCode(code, 1, 16, 22);
     for (let r = 0; r < rows; r += 1) for (let c = 0; c < 22; c += 1) f.set(1 + c, 16 + r, code.get(1 + c, 16 + r));
     if (clock < 1.5) for (const c of [6, 11, 16]) f.rect(c, 12 + (Math.floor(clock * 14 + c) % 4), 1, 1, ON);
     if (this.changed && rows >= 22) {

@@ -13,6 +13,7 @@ import { answers, AnswerScene, AppScene, ashore, BorderScene, CHAPTERS, EXAM, EX
 import { drawYears, FIRST, heroScenes, heroView, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
 import { survives, TOKEN, secret, ROOM_LONG, CODE_LONG } from "../src/board/link.ts";
 import { blank, fit, letters, onBoard, pack, PACKED, SMALLEST, stroke, unpack } from "../src/board/pad.ts";
+import { IssueScene } from "../src/board/issue.ts";
 import { codePlace, PassScene } from "../src/board/pass.ts";
 import { qrCode } from "../src/board/qr.ts";
 import { flights, places } from "../src/board/swarm.ts";
@@ -213,7 +214,7 @@ test("테스트 2,400번: 고치기 전은 15번, 고친 뒤는 0번 실패한�
 });
 
 test("저절로 움직이는 장면은 5초 안에 멈춘다", () => {
-  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), ...[new LocalScene(), new BorderScene()].map((scene) => (scene.restart(), scene)), ...["qr", "write", "check", "done", "cut"].map((phase) => pass(phase)), new IdScene(), Object.assign(new IdScene(), { part: "offline" }), new AnswerScene(), Object.assign(new AnswerScene(), { part: "exam" }), ...CHAPTERS.map((chapter) => {
+  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), ...[new LocalScene(), new BorderScene()].map((scene) => (scene.restart(), scene)), ...["qr", "write", "check", "done", "cut"].map((phase) => pass(phase)), issued("write"), issued("check"), new IdScene(), Object.assign(new IdScene(), { part: "offline" }), new AnswerScene(), Object.assign(new AnswerScene(), { part: "exam" }), ...CHAPTERS.map((chapter) => {
     const scene = Object.assign(new AppScene(), { chapter });
     scene.restart();
     return scene;
@@ -353,6 +354,39 @@ test("라디오: 자동차를 끄는 동안 경계를 넘는 그 자리에서 �
   assert.ok(ashore(100, 100) && ashore(-9, -9));
   assert.equal(scene.grabs(...scene.car), true);
   assert.equal(scene.grabs(52, 20), false);
+});
+
+/** The pass of the home page in one phase, drawn by hand or with my name on it. */
+const issued = (phase, name) => {
+  const scene = new IssueScene();
+  if (name) scene.own(name);
+  if (phase !== "write") scene.check();
+  if (phase === "done") settle(scene);
+  return scene;
+};
+
+test("신분증: 이름을 쓰면 6단계로 발급되고, 확인은 그 이름으로 끝까지 간다", () => {
+  const scene = new IssueScene();
+  scene.own(blank());
+  settle(scene);
+  assert.deepEqual([scene.steps, scene.empty], [0, true]);
+  const name = blank();
+  name[100] = 1;
+  scene.own(name);
+  assert.equal(scene.steps, 0);
+  settle(scene);
+  assert.equal(scene.steps, STEPS);
+  let ended = 0;
+  scene.onDone = () => (ended += 1);
+  scene.check();
+  settle(scene);
+  assert.deepEqual([scene.phase, ended], ["done", 1]);
+  // Another stroke issues a new pass, a second one goes on with it.
+  scene.own(name);
+  assert.deepEqual([scene.phase, scene.steps], ["write", 0]);
+  settle(scene);
+  scene.own(name.slice());
+  assert.equal(scene.steps, STEPS);
 });
 
 test("신분증: 6단계를 거쳐 발급되고, 값이 바뀐 증명은 통과하지 못한다", () => {
@@ -681,6 +715,7 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
     scene.drag(REGIONS[region].at[0] + 1.5, REGIONS[region].at[1] + 1.5);
     return Object.assign(scene, { driven: false });
   });
+  for (const phase of ["write", "check", "done"]) for (const name of [null, blank(), blank().fill(1)]) add(`신분증 만들기 ${phase}`, () => issued(phase, name));
   for (const part of ["issue", "offline"]) for (const changed of [false, true]) add(`신분증 ${part} ${changed}`, () => Object.assign(new IdScene(), { part, changed }));
   for (const phase of ["idle", "qr", "write", "check"]) for (const links of ["one", "each"]) for (const here of [false, true]) add(`신분증 ${phase} ${links} ${here}`, () => pass(phase, links, here));
   add("답변", () => new AnswerScene());

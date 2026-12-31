@@ -1,6 +1,7 @@
 // The controls and the result text of every scene, by the id of its case. The home page and the page of a case share them.
 import { AnswerScene, AppScene, BorderScene, DATA, EXAM, EXAMPLES, LocalScene, SCREENS, type AnswerPart, type Chapter, type Rule } from "./live.ts";
 import { card } from "./card.ts";
+import { issue } from "./issue.ts";
 import { PLACES, REGIONS } from "./korea.ts";
 import { $, choose, chosen, part, type Host, type Panel } from "./panel.ts";
 import { opens } from "./revive.ts";
@@ -417,7 +418,8 @@ export const panels: Record<string, () => Panel> = {
   offer,
   "tbn-app": local,
   "tbn-border": border,
-  "qr-session": card,
+  "qr-session": issue,
+  "qr-phone": card,
   "cs-answer": reply,
   "myd-app": app,
   "ios-26-4": splash,

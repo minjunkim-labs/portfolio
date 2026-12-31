@@ -15,6 +15,15 @@ const { id } = Astro.props as { id: string };
   {id === "tbn-border" && <Choice name="rule" legend="방송국을 고르는 방법" options={[{ value: "near", label: "가까운 방송국 (고치기 전)" }, { value: "border", label: "시도 경계 (고친 뒤)" }]} />}
   {(id === "tbn-app" || id === "tbn-border") && <Choice name="place" legend="자동차를 보낼 곳" options={Object.keys(PLACES).map((value) => ({ value, label: value }))} />}
   {id === "qr-session" && (
+    <div class="sign">
+      <label class="file"><span>이름</span><input type="text" data-name maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" /></label>
+      <p class="buttons">
+        <button type="button" class="button" data-act="check">QR로 확인하기</button>
+        <button type="button" class="button quiet" data-act="clear">지우기</button>
+      </p>
+    </div>
+  )}
+  {id === "qr-phone" && (
   <>
     <Choice name="id-part" legend="볼 장면" options={[{ value: "pass", label: "내 휴대폰으로 해 보기" }, { value: "issue", label: `발급 ${STEPS}단계` }, { value: "offline", label: "오프라인 확인" }]} />
     <div data-when="pass">

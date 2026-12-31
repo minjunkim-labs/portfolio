@@ -278,10 +278,6 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .scene .where { margin-top: -0.6rem; font-size: var(--fs-small); color: var(--muted); }
   .lead { max-width: var(--measure); }
   /* The same phones for which src/board/card.ts begins on this screen. */
-  .on-phone { display: none; }
-  .no-phone .on-computer { display: none; }
-  .no-phone .on-phone { display: inline; }
-  @media (pointer: coarse) and (max-width: 47.99rem), (pointer: coarse) and (max-height: 30rem) { .on-computer { display: none; } .on-phone { display: inline; } }
   .scene .note, .scene .role { max-width: var(--measure); font-size: var(--fs-small); }
   .scene .note { color: var(--muted); }
   .mine > div { display: grid; gap: 0.4rem; align-content: start; }

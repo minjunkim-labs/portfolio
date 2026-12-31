@@ -18,8 +18,8 @@ async function openBoard(page: Page) {
     const message = JSON.parse(String(payload)) as { t: string; token?: string };
     if (message.token) tokens.push(message.token);
   }));
-  await page.goto("/#qr-session");
-  const root = page.locator("#qr-session");
+  await page.goto("/work/qr-session/");
+  const root = page.locator("[data-bench]");
   await expect(root.locator("output")).toContainText("보드의 QR을 찍어 보세요", { timeout: 20_000 });
   return { root, output: root.locator("output"), tokens };
 }
@@ -63,8 +63,8 @@ test("움직임을 줄인 보드에서도 휴대폰으로 시작한 확인이 �
     const { token } = JSON.parse(String(payload)) as { token?: string };
     if (token) tokens.push(token);
   }));
-  await page.goto("/#qr-session");
-  const root = page.locator("#qr-session");
+  await page.goto("/work/qr-session/");
+  const root = page.locator("[data-bench]");
   await root.getByRole("button", { name: "새 QR 띄우기" }).click();
   await expect(root.locator("output")).toContainText("보드의 QR을 찍어 보세요");
   const phone = await openPhone(browser, tokens[0]!);
@@ -90,7 +90,7 @@ test("같은 QR을 찍은 두 번째 휴대폰이 먼저 연결한 휴대폰을 
   await expect(board.output).toContainText("보드의 QR을 찍어 보세요");
 });
 
-test("확인하는 도중에 보드가 다른 장면으로 가도 휴대폰의 확인은 끝난다", async ({ page, browser }) => {
+test("확인하는 도중에 보드에서 다른 장면을 봐도 휴대폰의 확인은 끝난다", async ({ page, browser }) => {
   const board = await openBoard(page);
   const phone = await openPhone(browser, board.tokens[0]!);
   await expect(phone.status).toContainText("보드와 연결됐습니다");
@@ -98,7 +98,7 @@ test("확인하는 도중에 보드가 다른 장면으로 가도 휴대폰의 �
   await phone.page.getByRole("button", { name: "확인 받기" }).click();
   await expect(phone.status).toContainText("이름을 확인하는 중입니다");
   await board.root.getByRole("radio", { name: /발급/ }).check();
-  await page.locator("#contact").evaluate((e) => e.scrollIntoView());
+  await page.locator("footer").evaluate((e) => e.scrollIntoView());
   await expect(phone.status).toContainText("이 휴대폰의 연결은 이어졌습니다", { timeout: 10_000 });
   await phone.context.close();
 });
@@ -123,8 +123,8 @@ test("보드가 답하지 않으면 휴대폰이 기다리기를 그만둔다", 
 test("연결이 안 되면 예시 신분증을 보여 주고, 다시 연결할 수 있다", async ({ page }) => {
   let refuse = true;
   await page.routeWebSocket(/\/live$/, (ws) => (refuse ? ws.close() : ws.connectToServer()));
-  await page.goto("/#qr-session");
-  const root = page.locator("#qr-session");
+  await page.goto("/work/qr-session/");
+  const root = page.locator("[data-bench]");
   await expect(root.locator("output")).toContainText("휴대폰을 연결할 수 없어 이 화면에서 합니다. 제 이름은 예시입니다", { timeout: 20_000 });
   refuse = false;
   await root.getByRole("button", { name: "휴대폰 다시 연결하기" }).click();

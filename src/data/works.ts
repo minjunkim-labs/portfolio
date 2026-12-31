@@ -30,8 +30,6 @@ export type Work = {
     title: string;
     /** Two or three sentences and what to try. The controls come right after them. The rest of the story is on the page of the work. */
     lead: string;
-    /** What to try, where a phone cannot do the same as a computer. */
-    hands?: { computer: string; phone: string };
     /** What the scene on the home page needs to say about itself, when the page of the work shows another one. */
     note?: string;
     /** What I made, decided and solved, shorter than on the page of the work. */
@@ -108,11 +106,12 @@ export const works: Work[] = [
     together: "Android의 핵심 흐름은 다른 개발자가 만들었고, 저는 기능 단위로 보완했습니다.",
     home: {
       title: "국방부 앱의 모바일 신분증을 iOS로 만들었습니다",
-      lead: "회사 신분증 솔루션의 iOS 코드를 직접 만들어 국방부의 장병e음 앱에 통합했습니다. 신분증을 발급하는 6단계와, 오프라인에서도 QR로 신분을 확인하는 기능이 들어 있습니다.",
-      hands: { computer: "휴대폰으로 QR을 찍거나 이 화면에 이름을 써 보세요.", phone: "이 화면에 이름을 써 보세요." },
+      lead: "회사 신분증 솔루션의 iOS 코드를 직접 만들어 국방부의 장병e음 앱에 통합했습니다. 신분증을 발급하는 6단계와, 인터넷 없이 QR로 신분을 확인하는 기능이 들어 있습니다. 이름을 써서 신분증을 만들어 보세요.",
+      note: "실제 앱을 본뜬 체험용 장면이고, 실제 신분 확인이 아닙니다. 쓴 이름은 이 브라우저에서만 쓰고, 탭을 닫으면 사라집니다.",
       role: "온라인 확인, 앱 잠금, 화면 캡처 방지, 무효화와 재발급도 개발했습니다. QR은 30초마다 바뀌는데, 그때 진행 중이던 신분 확인이 끊기는 문제를 Android에서 찾아 고쳤습니다. 같은 구조를 iOS에 반영할 때는 AI 코딩 에이전트를 썼습니다.",
     },
     scene: {
+      id: "qr-phone",
       note: "실제 앱을 본뜬 체험용 장면이고, 실제 신분 확인이 아닙니다. 시간은 실제보다 줄였습니다. 휴대폰을 연결하는 QR은 실제로 작동합니다.",
     },
     plan: {

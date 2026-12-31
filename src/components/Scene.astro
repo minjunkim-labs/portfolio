@@ -17,7 +17,7 @@ const scene = { note: home.note ?? work.scene!.note };
 <article class="scene" id={work.id} data-block data-tone={work.tone} aria-labelledby={`${work.id}-title`}>
   <h2 id={`${work.id}-title`}>{home.title}</h2>
   <p class="where">{work.context}</p>
-  <p class="lead">{home.lead}{home.hands && <> <span class="on-computer">{home.hands.computer}</span><span class="on-phone">{home.hands.phone}</span></>}</p>
+  <p class="lead">{home.lead}</p>
   <Still scene={stills[work.id]!} />
   <Controls id={work.id} />
   {scene.note && <p class="note">{scene.note}</p>}

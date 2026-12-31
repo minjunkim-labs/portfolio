@@ -86,32 +86,15 @@ async function tryMainScenes(page: Page) {
   }
 
   const qr = await scene(page, "qr-session");
-  // The tests serve plain files. No phone can be connected here, so the scene goes on by itself on this screen.
-  const here = qr.root.getByRole("radio", { name: "이 화면" });
-  if (await page.locator("html.live").count()) await expect(here).toBeChecked({ timeout: 15_000 });
-  else await here.check();
-  await expect(qr.output).toContainText("아래 칸에 적고, 확인 받기를");
   // My name is the example, until the visitor writes over it or wipes it off.
   await expect(qr.output).toContainText("제 이름은 예시입니다");
   await qr.root.getByRole("button", { name: "지우기" }).click();
-  await qr.root.getByRole("button", { name: "확인 받기" }).click();
+  await qr.root.getByRole("button", { name: "QR로 확인하기" }).click();
   await expect(qr.output).toContainText("먼저 이름을 써 주세요");
   await qr.root.getByRole("textbox", { name: "이름" }).fill("민준");
-  await qr.root.getByRole("button", { name: "확인 받기" }).click();
-  await expect(qr.output).toContainText("먼저 시작한 확인은 자기 연결에서 이어졌습니다", { timeout: 15_000 });
-  // The other rule for the same name, which nobody has to write again.
-  await qr.root.getByRole("radio", { name: /하나뿐/ }).check();
-  await expect(qr.root.getByRole("textbox", { name: "이름" })).toHaveValue("민준");
+  await expect(qr.output).toContainText("신분증이 발급됐습니다");
   await qr.root.getByRole("textbox", { name: "이름" }).press("Enter");
-  await expect(qr.output).toContainText("QR이 바뀌자 연결이 끊겼습니다", { timeout: 15_000 });
-  await qr.root.getByRole("radio", { name: /발급/ }).check();
-  await expect(qr.output).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
-  await qr.root.getByRole("button", { name: "처음부터 발급하기" }).click();
-  await expect(qr.output).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
-  await qr.root.getByRole("radio", { name: "오프라인 확인" }).check();
-  await expect(qr.output).toContainText("증명이 맞는 것을 확인했습니다", { timeout: 10_000 });
-  await qr.root.getByRole("radio", { name: "조금 바꿔서" }).check();
-  await expect(qr.output).toContainText("확인에 실패했습니다", { timeout: 10_000 });
+  await expect(qr.output).toContainText("인터넷 없이, QR에 담긴 증명만으로", { timeout: 10_000 });
 
   const answer = await scene(page, "cs-answer");
   await expect(answer.output).toContainText("FAQ에 답이 없는 질문 2개에도 AI가 답합니다", { timeout: 10_000 });
@@ -160,6 +143,34 @@ async function tryOtherScenes(page: Page, moving: boolean) {
   await expect(border.output).toContainText("맞게 골랐습니다");
   await border.root.getByRole("radio", { name: "강릉" }).check();
   await expect(border.output).toContainText("강릉에서 앱을 켜면 강원 방송");
+
+  const phone = await work(page, "qr-session");
+  // The tests serve plain files. No phone can be connected here, so the scene goes on by itself on this screen.
+  const here = phone.root.getByRole("radio", { name: "이 화면" });
+  if (moving) await expect(here).toBeChecked({ timeout: 15_000 });
+  else await here.check();
+  await expect(phone.output).toContainText("아래 칸에 적고, 확인 받기를");
+  // My name is the example, until the visitor writes over it or wipes it off.
+  await expect(phone.output).toContainText("제 이름은 예시입니다");
+  await phone.root.getByRole("button", { name: "지우기" }).click();
+  await phone.root.getByRole("button", { name: "확인 받기" }).click();
+  await expect(phone.output).toContainText("먼저 이름을 써 주세요");
+  await phone.root.getByRole("textbox", { name: "이름" }).fill("민준");
+  await phone.root.getByRole("button", { name: "확인 받기" }).click();
+  await expect(phone.output).toContainText("먼저 시작한 확인은 자기 연결에서 이어졌습니다", { timeout: 15_000 });
+  // The other rule for the same name, which nobody has to write again.
+  await phone.root.getByRole("radio", { name: /하나뿐/ }).check();
+  await expect(phone.root.getByRole("textbox", { name: "이름" })).toHaveValue("민준");
+  await phone.root.getByRole("textbox", { name: "이름" }).press("Enter");
+  await expect(phone.output).toContainText("QR이 바뀌자 연결이 끊겼습니다", { timeout: 15_000 });
+  await phone.root.getByRole("radio", { name: /발급/ }).check();
+  await expect(phone.output).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
+  await phone.root.getByRole("button", { name: "처음부터 발급하기" }).click();
+  await expect(phone.output).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
+  await phone.root.getByRole("radio", { name: "오프라인 확인" }).check();
+  await expect(phone.output).toContainText("증명이 맞는 것을 확인했습니다", { timeout: 10_000 });
+  await phone.root.getByRole("radio", { name: "조금 바꿔서" }).check();
+  await expect(phone.output).toContainText("확인에 실패했습니다", { timeout: 10_000 });
 
   const splash = await work(page, "ios-26-4");
   await expect(splash.output).toContainText("멈췄습니다");
@@ -228,6 +239,7 @@ test("보드에 손으로 이름을 쓰면 그 획이 보드에 남고, 확인�
   const { root, output } = await scene(page, "qr-session");
   await expect(output).toContainText("보드에 이름을 그리거나", { timeout: 15_000 });
   await root.getByRole("button", { name: "지우기" }).click();
+  await expect(output).toContainText("이름을 쓰면 신분증이 나옵니다");
   const slot = (await page.locator("#slot").boundingBox())!;
   const at = (x: number, y: number) => [slot.x + (slot.width * (x + 0.7)) / 61.4, slot.y + (slot.height * (y + 0.7)) / 41.4] as const;
   await page.waitForTimeout(1500);
@@ -238,7 +250,8 @@ test("보드에 손으로 이름을 쓰면 그 획이 보드에 남고, 확인�
   await page.mouse.up();
   await page.waitForTimeout(800);
   expect(await lit(page)).toBeGreaterThan(before);
-  await root.getByRole("button", { name: "확인 받기" }).click();
+  await expect(output).toContainText("신분증이 발급됐습니다");
+  await root.getByRole("button", { name: "QR로 확인하기" }).click();
   await expect(output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
 });
 
@@ -303,8 +316,8 @@ test("손가락으로도 자동차를 끌고, 보드를 한 번 누른 뒤에는
   await expect(radio.output).toContainText("지금은 충남 지역입니다", { timeout: 10_000 });
 
   const qr = await scene(page, "qr-session");
-  await expect(qr.root.getByRole("radio", { name: "이 화면" })).toBeChecked({ timeout: 15_000 });
-  await page.waitForTimeout(1200);
+  await expect(qr.output).toContainText("예시");
+  await page.waitForTimeout(2500);
   const tap = await place(30, 5);
   await page.touchscreen.tap(tap.x, tap.y);
   before = await top();
@@ -312,7 +325,7 @@ test("손가락으로도 자동차를 끌고, 보드를 한 번 누른 뒤에는
   expect(await top()).toBe(before);
   // The first stroke wipes the example off.
   await expect(qr.output).not.toContainText("예시");
-  await qr.root.getByRole("button", { name: "확인 받기" }).click();
+  await qr.root.getByRole("button", { name: "QR로 확인하기" }).click();
   await expect(qr.output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
   await context.close();
 });
@@ -477,9 +490,9 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
   const qr = page.locator("#qr-session");
   await qr.evaluate((e, part) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - innerHeight * part), part);
   const at = await page.evaluate(() => scrollY);
-  await qr.locator("input[value=issue]").dispatchEvent("click");
-  await expect(qr.locator("output")).toContainText("신분증을 발급하는 중입니다");
-  await expect(qr.locator("output")).toContainText("신분증이 발급됐습니다", { timeout: 10_000 });
+  await qr.locator("[data-act=check]").dispatchEvent("click");
+  await expect(qr.locator("output")).toContainText("상대 기기가 QR에 담긴 증명을 읽는 중입니다");
+  await expect(qr.locator("output")).toContainText("확인이 끝났습니다", { timeout: 10_000 });
   expect(await page.evaluate(() => scrollY)).toBe(at);
   // Scrolling on to the case leaves its picture alone. It must not turn back on the way.
   const middle = () => page.evaluate(() => {
@@ -636,16 +649,17 @@ test("휴대폰에서 길잡이로 사례에 오면 길잡이가 비켜, 조작 
       await expect(rail, `${width} ${at}`).not.toBeInViewport();
     }
     // Controls that grow under a bar that is already there send it away as well.
-    await page.locator("#qr-session").evaluate((e) => {
+    await page.locator("#cs-answer input[value=exam]").dispatchEvent("click");
+    await page.locator("#cs-answer").evaluate((e) => {
       const controls = e.querySelector(".controls")!;
       // The bar also keeps off the words below, so make room for it between them and the controls.
       e.querySelector<HTMLElement>(".mine")!.style.marginTop = "12rem";
       scrollBy(0, controls.getBoundingClientRect().bottom - innerHeight + 260);
     });
     await page.waitForTimeout(200);
-    await page.locator("#qr-session .controls").evaluate((e) => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight + 90));
+    await page.locator("#cs-answer .controls").evaluate((e) => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight + 90));
     await expect(rail).toBeInViewport({ ratio: 1 });
-    await page.locator("#qr-session input[value=offline]").dispatchEvent("click");
+    await page.locator("#cs-answer input[value=line]").dispatchEvent("click");
     await expect(rail).not.toBeInViewport();
   }
 });
@@ -872,6 +886,16 @@ test("결과 글이 길어져도 아래 글이 밀리지 않는다", async ({ pa
         await option.check();
         expect(await fits(), `${width} ${id} ${await output.textContent()}`).toBe(true);
       };
+      if (id === "qr-session") {
+        for (const name of ["", "민준", "가나다라마바사아자차카타파하거너더러머버서어저처커터퍼허"]) {
+          await root.locator("[data-name]").fill(name);
+          expect(await fits(), `${width} ${await output.textContent()}`).toBe(true);
+        }
+        await root.locator("[data-act=check]").click();
+        await expect(output).toContainText("확인이 끝났습니다");
+        expect(await fits(), `${width} done`).toBe(true);
+        continue;
+      }
       for (const part of await root.locator(".controls > .choice").first().getByRole("radio").all()) {
         await check(part);
         for (const option of await root.locator("[data-when]").getByRole("radio").all()) await check(option);
@@ -881,15 +905,18 @@ test("결과 글이 길어져도 아래 글이 밀리지 않는다", async ({ pa
           await check(option);
         }
       }
-      if (id !== "qr-session") continue;
-      await root.locator("input[value=pass]").check();
-      for (const [links, end] of [["each", "끝났습니다"], ["one", "끊겼습니다"]] as const) {
-        await root.locator(`input[value=${links}]`).check();
-        await root.locator("[data-name]").fill("민준");
-        await root.locator("[data-act=check]").click();
-        await expect(output).toContainText(end, { timeout: 10_000 });
-        expect(await fits(), `${width} ${links}`).toBe(true);
-      }
+    }
+    // The pass with a phone has longer words, on its own page.
+    const { root, output } = await work(page, "qr-session");
+    const fits = () => output.evaluate((e) => (e as HTMLElement).offsetHeight <= Math.ceil(Number.parseFloat(getComputedStyle(e).minHeight)));
+    await root.locator("input[value=pass]").check();
+    await root.locator("input[value=here]").check();
+    for (const [links, end] of [["each", "끝났습니다"], ["one", "끊겼습니다"]] as const) {
+      await root.locator(`input[value=${links}]`).check();
+      await root.locator("[data-name]").fill("민준");
+      await root.locator("[data-act=check]").click();
+      await expect(output).toContainText(end, { timeout: 10_000 });
+      expect(await fits(), `${width} ${links}`).toBe(true);
     }
   }
 });
@@ -1056,10 +1083,14 @@ test("신분증에 쓴 이름이 마지막 보드에 제 이름과 나란히 나
   await page.goto("/");
   const { root, output } = await scene(page, "qr-session");
   await expect(output).toContainText("보드에 이름을 그리거나", { timeout: 15_000 });
-  await root.getByRole("textbox", { name: "이름" }).fill("민준");
-  await root.getByRole("button", { name: "확인 받기" }).click();
-  await expect(output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
+  // The example is nobody's name, so it does not go to the last board.
   const kept = () => page.evaluate(() => sessionStorage.getItem("visitor-name"));
+  await root.getByRole("button", { name: "QR로 확인하기" }).click();
+  await expect(output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
+  expect(await kept()).toBeNull();
+  await root.getByRole("textbox", { name: "이름" }).fill("민준");
+  await root.getByRole("button", { name: "QR로 확인하기" }).click();
+  await expect(output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
   const first = await kept();
   expect(first).toMatch(/^[\w-]{534}$/);
 
@@ -1067,14 +1098,8 @@ test("신분증에 쓴 이름이 마지막 보드에 제 이름과 나란히 나
   await root.getByRole("button", { name: "지우기" }).click();
   expect(await kept()).toBeNull();
   await expect(page.locator("#contact").getByRole("button", { name: "지우기" })).toBeDisabled();
-  // The example is nobody's name, so it does not go to the last board.
-  await page.locator("#qr-session input[value=phone]").dispatchEvent("click");
-  await expect(output).toContainText("제 이름은 예시입니다", { timeout: 15_000 });
-  await root.getByRole("button", { name: "확인 받기" }).click();
-  await expect(output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
-  expect(await kept()).toBeNull();
   await root.getByRole("textbox", { name: "이름" }).fill("민준");
-  await root.getByRole("button", { name: "확인 받기" }).click();
+  await root.getByRole("button", { name: "QR로 확인하기" }).click();
   await expect.poll(kept, { timeout: 10_000 }).toBe(first);
 
   const contact = page.locator("#contact");

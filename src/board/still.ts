@@ -1,6 +1,7 @@
 // The moment of each scene that its still picture shows. Runs at build time only.
 import { createHash } from "node:crypto";
 import { BUILT, SERVED } from "./hash.ts";
+import { IssueScene } from "./issue.ts";
 import { AnswerScene, AppScene, BorderScene, IdScene, LocalScene } from "./live.ts";
 import { GateScene, HashScene, QueueScene, SessionsScene, settle, SplashScene, type Scene } from "./scenes.ts";
 
@@ -33,7 +34,8 @@ app.connect([0, 1, 2, 3]);
 export const stills: Record<string, Scene> = {
   "tbn-app": ended(new LocalScene()),
   "tbn-border": ended(new BorderScene()),
-  "qr-session": ended(new IdScene()),
+  "qr-session": ended(new IssueScene()),
+  "qr-phone": ended(new IdScene()),
   "cs-answer": ended(new AnswerScene()),
   "myd-app": ended(app),
   "ios-26-4": splash,

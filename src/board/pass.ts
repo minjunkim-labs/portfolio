@@ -12,8 +12,18 @@ export const CHECK_ENDS = 3.2;
 export const QR_CHANGES = 1.4;
 /** How long the board waits for the news that the connection was cut. */
 const CUT_AT_LAST = 4;
-const TICK = ["......##", ".....###", "##..###.", "######..", ".####...", "..##...."];
+export const TICK = ["......##", ".....###", "##..###.", "######..", ".####...", "..##...."];
 const CROSS = ["##...##", ".##.##.", "..###..", ".##.##.", "##...##"];
+
+/** Someone, at the top left of a pass. */
+export function person(f: Frame) {
+  f.rect(6, 4, 3, 3, ON);
+  f.rect(5, 8, 5, 3, ON);
+}
+/** Good news runs once over the board. */
+export function spread(f: Frame, clock: number) {
+  for (let y = 0; y < f.rows; y += 1) for (let x = 0; x < f.cols; x += 1) if (Math.abs(Math.hypot(x - 29.5, y - 21) - clock * 62) < 1.6 && f.get(x, y) === OFF) f.set(x, y, PAPER);
+}
 
 /** `idle`: nothing is open. `qr`: waits for a phone. `write`: a name is being written. Then the check, and how it ended. */
 export type Phase = "idle" | "opening" | "qr" | "write" | "check" | "done" | "cut";
@@ -155,8 +165,7 @@ export class PassScene implements Scene {
     f.box(1, 1, 58, 38, edge);
     if (done) f.box(2, 2, 56, 36, ON);
     // Someone, and the QR of the moment.
-    f.rect(6, 4, 3, 3, ON);
-    f.rect(5, 8, 5, 3, ON);
+    person(f);
     let n = this.turn * 7919 + 17;
     for (let r = 0; r < 8; r += 1) for (let c = 0; c < 8; c += 1) {
       n = (n * 16807) % 2147483647;
@@ -167,10 +176,10 @@ export class PassScene implements Scene {
     if (this.example || (phase === "idle" && this.empty)) NAME_THIN.forEach((glyph, i) => f.art(FIELD.x + 6 + i * 10, FIELD.y + 5, glyph, cut ? ALERT : ON));
     else f.fine = onBoard(this.name, FIELD.x, FIELD.y, face);
     if (phase === "write") for (let c = 0; c < PAD_COLS; c += 2) f.set(FIELD.x + c, FIELD.y + PAD_ROWS, PAPER);
-    // The connection: from the pass to the one who checks it.
+    if (phase === "idle" || phase === "write") return;
+    // The connection, while there is one: from the pass to the one who checks it.
     f.box(4, 32, 4, 6, edge);
     f.box(52, 32, 4, 6, edge);
-    if (phase === "idle") return;
     const reach = phase === "check" ? Math.min(survives(this.links) ? 1 : 0.5, clock / CHECK_ENDS) * 42 : done ? 42 : cut ? 18 : 0;
     for (let i = 0; i < 42; i += 1) {
       if (cut && Math.abs(i - 21) < 5) continue;
@@ -181,9 +190,7 @@ export class PassScene implements Scene {
     if (done) {
       f.rect(25, 32, 10, 6, OFF);
       f.art(26, 32, TICK, ON);
-      // The news runs once over the board.
-      const wave = clock * 62;
-      for (let y = 0; y < f.rows; y += 1) for (let x = 0; x < f.cols; x += 1) if (Math.abs(Math.hypot(x - 29.5, y - 21) - wave) < 1.6 && f.get(x, y) === OFF) f.set(x, y, PAPER);
+      spread(f, clock);
     }
   }
 }

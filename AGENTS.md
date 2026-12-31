@@ -23,7 +23,7 @@ check는 `scripts/design-check.mjs`(DESIGN.md와 코드 대조)와 `astro check`
 | `design.mjs` | `DESIGN.md`의 표를 CSS 변수로 바꾼다 |
 | `src/data/works.ts` | 작업 15개의 글과 메인 사례의 순서. 첫 화면의 장면과 `/work/<id>/` 페이지가 함께 쓴다 |
 | `src/data/career.ts` | 제품별 경력과 기간 |
-| `src/board/` | 디스크 보드. 규칙과 그림은 `live.ts`(메인 사례), `scenes.ts`(다른 작업), `story.ts`(첫 화면·경력·연락), `dots.ts`(작은 그림)에 있다. `syllables.ts`는 라디오 지역 이름의 디스크 그림, `pad.ts`는 방문자의 이름을 디스크로 바꾸는 규칙이다. `waves.ts`는 물결, `swarm.ts`는 날아가는 디스크, `ending.ts`는 연락 화면이다. 신분증 장면은 `pass.ts`(규칙과 그림), `card.ts`(조작), `meet.ts`(보드 쪽 연결), `phone.ts`(휴대폰 화면), `link.ts`(셋이 함께 지키는 규칙), `qr.ts`로 나뉜다. `panels.ts`가 조작과 결과 글, `desk.ts`가 조작 실행, `stage.ts`가 홈의 스크롤과 화면, `solo.ts`가 하위 페이지의 보드, `site.ts`가 이 사이트의 파일 검사, `renderer.ts`가 그리기다. `home.ts`와 `bench.ts`가 페이지의 시작점이다 |
+| `src/board/` | 디스크 보드. 규칙과 그림은 `live.ts`(메인 사례), `scenes.ts`(다른 작업), `story.ts`(첫 화면·경력·연락), `dots.ts`(작은 그림)에 있다. `syllables.ts`는 라디오 지역 이름의 디스크 그림, `pad.ts`는 방문자의 이름을 디스크로 바꾸는 규칙이다. `waves.ts`는 물결, `swarm.ts`는 날아가는 디스크, `ending.ts`는 연락 화면이다. 신분증 장면은 홈의 `issue.ts`(이름을 써서 발급하고 확인하기)와 상세 페이지의 휴대폰 연결로 나뉜다. 휴대폰 연결은 `pass.ts`(규칙과 그림), `card.ts`(조작), `meet.ts`(보드 쪽 연결), `phone.ts`(휴대폰 화면), `link.ts`(셋이 함께 지키는 규칙), `qr.ts`로 나뉜다. `panels.ts`가 조작과 결과 글, `desk.ts`가 조작 실행, `stage.ts`가 홈의 스크롤과 화면, `solo.ts`가 하위 페이지의 보드, `site.ts`가 이 사이트의 파일 검사, `renderer.ts`가 그리기다. `home.ts`와 `bench.ts`가 페이지의 시작점이다 |
 | `worker/` | 보드와 휴대폰을 잇는 서버. Durable Object 하나가 보드 하나를 맡아 전하기만 하고 저장하지 않는다 |
 | `tests/` | Playwright 테스트. 설정은 `playwright.config.ts`. `pass.spec.ts`만 `wrangler dev`로 서버까지 띄워 본다 |
 | `scripts/audit.mjs` | `npm audit` 검사와 기한이 있는 예외 목록 |

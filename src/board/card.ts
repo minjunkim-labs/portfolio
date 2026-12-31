@@ -9,7 +9,7 @@ import { CHECK_ENDS, FIELD } from "./pass.ts";
 import { qrCode } from "./qr.ts";
 import { forget, remember, written } from "./visitor.ts";
 
-/** A phone, upright or on its side, but no tablet: it cannot scan its own screen. index.astro has the same rule for the words. */
+/** A phone, upright or on its side, but no tablet: it cannot scan its own screen. */
 const PHONE = "(pointer: coarse) and (max-width: 47.99rem), (pointer: coarse) and (max-height: 30rem)";
 
 export function card(): Panel {
@@ -35,8 +35,6 @@ export function card(): Panel {
   const mark = () => {
     for (const group of root.querySelectorAll<HTMLElement>("[data-on]")) group.hidden = group.dataset.on !== (pass.here ? "here" : "phone");
     $("[data-act=rejoin]", root).hidden = !alone;
-    // The words beside the board do not ask for a phone either.
-    root.classList.toggle("no-phone", alone);
   };
   const show = () => {
     mark();
