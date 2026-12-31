@@ -117,7 +117,7 @@ function reply(): Panel {
     report() {
       if (scene.part === "exam") {
         const { all, outside } = EXAM;
-        return scene.tested < all ? `운영하기 전에 시험한 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `운영하기 전에 질문 ${all}개로 시험한 결과입니다. 모두 기대한 검색 결과가 나왔고, FAQ에 답이 없는 ${outside}개에는 답하지 않았습니다.`;
+        return scene.tested < all ? `운영 전 시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `운영 전 시험에서 질문 ${all}개 모두 기대한 검색 결과가 나왔고, FAQ에 답이 없는 ${outside}개에는 답하지 않았습니다.`;
       }
       const { answered, wrong, needless } = scene.split;
       if (!scene.over) return "예시 질문 30개가 들어오는 중입니다.";

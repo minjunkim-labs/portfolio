@@ -754,7 +754,7 @@ test("사례가 움직이는 동안 연락으로 건너뛰어도 그 결과를 �
   await page.locator("#cs-answer").getByRole("radio", { name: "운영 전 시험 결과" }).dispatchEvent("click");
   await page.locator('#rail a[href="#contact"]').dispatchEvent("click");
   await expect(page.locator("#contact h2")).toBeInViewport();
-  await expect(page.locator("#cs-answer [data-done]")).toContainText("FAQ에 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
+  await expect(page.locator("#cs-answer [data-done]")).toContainText("FAQ에 답이 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 });
 
 test("사례를 누르면 보드와 바탕색, 길잡이의 자리가 함께 그 사례로 넘어간다", async ({ page }) => {
@@ -799,7 +799,7 @@ test("보드가 넘어오기 전에 누른 것도 그대로 이어진다", async
   await page.locator("#cs-answer").getByRole("radio", { name: "운영 전 시험 결과" }).dispatchEvent("click");
   const answer = await scene(page, "cs-answer");
   await expect(answer.root.getByRole("radio", { name: "운영 전 시험 결과" })).toBeChecked();
-  await expect(answer.output).toContainText("FAQ에 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
+  await expect(answer.output).toContainText("FAQ에 답이 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 });
 
 test("움직임 줄이기에서는 보드 대신 멈춘 그림이 나오고 조작은 그대로 된다", async ({ page }) => {
