@@ -6,9 +6,11 @@ import { BUILT, SERVED } from "../board/hash";
 import { PLACES, REGIONS } from "../board/korea";
 import { DATA, STEPS } from "../board/live";
 import { LONGEST } from "../board/pad";
+import { HOURS, WAITS } from "../board/revive";
 import { BATCH, CUTS } from "../board/scenes";
 
-const { id } = Astro.props as { id: string };
+/** `more`: the page of the case also has the scenes that the home page leaves out. */
+const { id, more = false } = Astro.props as { id: string; more?: boolean };
 ---
 
 <div class="controls" data-controls data-for={id} hidden>
@@ -62,14 +64,14 @@ const { id } = Astro.props as { id: string };
   )}
   {id === "myd-app" && (
   <>
-    <Choice pairs name="chapter" legend="볼 장면" options={[{ value: "screens", label: "만든 화면과 데이터" }, { value: "update", label: "8시간 긴급 배포" }, { value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "세 기술이 섞인 앱" }]} />
-    <div data-when="screens">
-      <Choice many name="data" legend="앱에 연결할 데이터(여러 개 선택)" options={DATA.map((label, i) => ({ value: String(i), label }))} />
+    <Choice pairs={more} name="chapter" legend="볼 장면" options={[{ value: "trade", label: "데이터 거래" }, { value: "update", label: `${HOURS}시간 긴급 배포` }, ...(more ? [{ value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "세 기술이 섞인 앱" }] : [])]} />
+    <div data-when="trade">
+      <Choice many name="data" legend="기업에 제공할 데이터(여러 개 선택)" options={DATA.map((label, i) => ({ value: String(i), label }))} />
     </div>
     <label class="range" data-when="update">
-      <span>앱이 네트워크를 확인하는 때</span>
-      <input type="range" min="0.5" max="9.5" step="0.5" value="3" />
-      <span class="ends" aria-hidden="true"><span>신호가 오기 전</span><span>신호가 온 뒤</span></span>
+      <span>고친 버전을 제출한 뒤의 시간</span>
+      <input type="range" min="0" max={HOURS} step="1" value={WAITS} />
+      <span class="ends" aria-hidden="true"><span>긴급 심사 제출</span><span>{HOURS}시간 뒤 배포</span></span>
     </label>
   </>
   )}

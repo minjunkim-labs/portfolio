@@ -18,7 +18,7 @@ const { home, scene } = { home: work.home!, scene: work.scene! };
   <p class="lead">{home.lead}{home.hands && <> <span class="on-computer">{home.hands.computer}</span><span class="on-phone">{home.hands.phone}</span></>}</p>
   <Still scene={stills[work.id]!} />
   <Controls id={work.id} />
-  <p class="note">{scene.key && <><strong>보드 보는 법.</strong> {scene.key} </>}{scene.note}</p>
+  {(scene.key || scene.note) && <p class="note">{scene.key && <><strong>보드 보는 법.</strong> {scene.key} </>}{scene.note}</p>}
   <div class:list={["mine", { product: work.shot }]}>
     {work.shot && (
       <figure>

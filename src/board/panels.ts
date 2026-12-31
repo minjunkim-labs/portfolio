@@ -1,9 +1,9 @@
 // The controls and the result text of every scene, by the id of its case. The home page and the page of a case share them.
-import { AnswerScene, AppScene, DATA, EXAM, EXAMPLES, MapScene, regions, SCREENS, type AnswerPart, type Chapter, type Rule, type Tuning } from "./live.ts";
+import { AnswerScene, AppScene, DATA, EXAM, EXAMPLES, MapScene, regions, type AnswerPart, type Chapter, type Rule, type Tuning } from "./live.ts";
 import { card } from "./card.ts";
 import { PLACES, REGIONS, type Region } from "./korea.ts";
 import { $, choose, chosen, part, type Panel } from "./panel.ts";
-import { opens } from "./revive.ts";
+import { HOURS } from "./revive.ts";
 import { GateScene, HashScene, QueueScene, SessionsScene, SplashScene, TASK_AT, launch } from "./scenes.ts";
 import { sha256, wireSiteCheck } from "./site.ts";
 import { OfferScene } from "./story.ts";
@@ -151,23 +151,25 @@ function app(): Panel {
     const { revive } = scene;
     for (const input of root.querySelectorAll<HTMLInputElement>("input[name=data]")) input.checked = scene.has(Number(input.value));
     const range = $<HTMLInputElement>("input[type=range]", root);
-    range.value = String(revive.looks);
-    range.setAttribute("aria-valuetext", opens(revive.looks) ? "신호가 온 뒤" : "신호가 오기 전");
+    range.value = String(revive.hour);
+    range.setAttribute("aria-valuetext", `${revive.hour}시간, ${revive.open ? "앱이 열림" : "앱이 멈춰 있음"}`);
   };
   const texts: Record<Chapter, () => string> = {
     mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 있습니다. Flutter 화면에서 돌아와 홈에서 뒤로 가기 스와이프를 하면 화면이 멈췄습니다. 돌아갈 화면이 있을 때만 받게 고쳤습니다.",
-    screens: () => {
-      const names = scene.joined.map((i) => DATA[i]).join(", ");
-      const left = DATA.length - scene.joined.length;
-      if (!names) return "데이터 그림을 앱으로 끌거나 눌러 보세요.";
-      if (left) return `${names} 데이터를 앱에 연결했습니다. 남은 ${left}종도 앱에 넣어 보세요.`;
-      if (scene.screens < SCREENS) return `데이터 ${DATA.length}종을 모두 연결해 앱의 화면이 열리는 중입니다.`;
-      return `데이터 ${DATA.length}종을 모두 앱에 연결했습니다. 데이터 거래 개편에서는 핵심 화면 ${SCREENS}개를 만들어 서버 API와 연결했습니다.`;
+    trade: () => {
+      const names = scene.given.map((i) => DATA[i]).join(", ");
+      const left = DATA.length - scene.given.length;
+      if (!names) return "아직 제공한 데이터가 없습니다. 제공할 데이터를 골라 보세요.";
+      // The points are still on their way.
+      if (scene.paid < scene.given.length) return `${names} 데이터를 기업에 제공했습니다.`;
+      if (left) return `${names} 데이터를 기업에 제공하고 포인트를 받았습니다. 남은 ${left}종도 골라 보세요.`;
+      return `${names} 데이터를 모두 제공하고 포인트를 받았습니다. 실제 앱에서는 이 거래의 핵심 화면 6개를 만들고 서버 API와 연결했습니다.`;
     },
     update: () => {
-      if (!scene.revive.over) return "앱을 켜는 중입니다.";
-      if (scene.revive.open) return "앱이 열렸습니다. 고친 버전은 신호가 온 뒤에 초기화를 다시 실행합니다. 긴급 심사에 제출한 지 8시간 만에 배포했습니다.";
-      return "새 iOS에서 앱이 시작 화면에 멈춘 모습입니다. 네트워크 신호가 오기 전에 확인했기 때문입니다. 확인하는 때를 신호 뒤로 옮겨 보세요.";
+      const { hour, open } = scene.revive;
+      if (open) return `긴급 심사에 제출한 지 ${HOURS}시간 만에 고친 버전을 배포했습니다. 앱이 네트워크 신호보다 먼저 확인해 멈춘 것이라, 신호가 온 뒤에 초기화를 다시 실행하게 고쳤습니다.`;
+      const since = hour ? `고친 버전을 긴급 심사에 제출하고 ${hour}시간이 지났습니다.` : "고친 버전을 긴급 심사에 막 제출했습니다.";
+      return `${since} 새 iOS에서는 앱이 아직 시작 화면에 멈춰 있습니다. 시간을 ${HOURS}시간까지 옮겨 보세요.`;
     },
     image: () => "테스트 중에 공지 이미지 한 장이 앱을 종료시키는 것을 발견해, 줄여 읽게 고쳤습니다. 메모리는 원본이면 약 653MB, 393pt·3배율 기기에서는 약 3MB입니다(계산값).",
   };
@@ -178,9 +180,10 @@ function app(): Panel {
       scene.restart();
       mark();
     },
+    // Without motion the visitor starts from the same picture: one kind of data was provided, the others wait.
     rest() {
-      if (scene.chapter !== "screens") return;
-      scene.connect(DATA.map((_, i) => i));
+      if (scene.chapter !== "trade") return;
+      scene.give([0]);
       mark();
     },
     press(x, y) {
@@ -218,7 +221,7 @@ function app(): Panel {
         host.play();
       });
       scene.chapter = part(root, "chapter") as Chapter;
-      scene.onJoin = mark;
+      scene.onLand = scene.revive.onHour = mark;
       mark();
     },
   };

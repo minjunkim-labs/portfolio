@@ -131,25 +131,27 @@ async function tryMainScenes(page: Page) {
   await expect(answer.output).toContainText("시험 질문 30개에서 모두 기대한 검색 결과가 나왔고, FAQ에 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 
   const myd = await scene(page, "myd-app");
-  const live = await page.locator("html.live").count();
-  // The first kind of data connects by itself, the visitor adds the others. The still picture shows how it ends.
-  if (live) await expect(myd.output).toContainText("쇼핑 데이터를 앱에 연결했습니다. 남은 3종", { timeout: 10_000 });
-  for (const name of ["건강검진", "진료기록", "금융"]) await myd.root.getByRole("checkbox", { name })[live ? "check" : "uncheck"]();
-  if (!live) {
-    await expect(myd.output).toContainText("쇼핑 데이터를 앱에 연결했습니다. 남은 3종");
-    for (const box of await myd.root.getByRole("checkbox").all()) await box.check();
-  }
-  await expect(myd.output).toContainText("핵심 화면 6개", { timeout: 10_000 });
+  // The first kind of data goes by itself, or is there from the start without motion. The visitor adds the others.
+  await expect(myd.output).toContainText("쇼핑 데이터를 기업에 제공하고 포인트를 받았습니다. 남은 2종", { timeout: 10_000 });
+  for (const name of ["건강검진", "진료기록"]) await myd.root.getByRole("checkbox", { name }).check();
+  await expect(myd.output).toContainText("쇼핑, 건강검진, 진료기록 데이터를 모두 제공하고 포인트를 받았습니다", { timeout: 10_000 });
   await myd.root.getByRole("checkbox", { name: "진료기록" }).uncheck();
-  await expect(myd.output).toContainText("쇼핑, 건강검진, 금융 데이터를 앱에 연결했습니다. 남은 1종", { timeout: 10_000 });
-  await myd.root.getByRole("radio", { name: "8시간 긴급 배포" }).check();
-  await expect(myd.output).toContainText("앱이 시작 화면에 멈춘 모습입니다", { timeout: 10_000 });
-  await myd.root.getByRole("slider").fill("8");
-  await expect(myd.output).toContainText("앱이 열렸습니다", { timeout: 10_000 });
-  for (const [name, text] of [["공지 이미지 한 장", "653MB"], ["세 기술이 섞인 앱", "Swift"], ["만든 화면과 데이터", "앱에 연결했습니다"]] as const) {
-    await myd.root.getByRole("radio", { name }).check();
-    await expect(myd.output).toContainText(text, { timeout: 10_000 });
-  }
+  await expect(myd.output).toContainText("쇼핑, 건강검진 데이터를 기업에 제공하고 포인트를 받았습니다. 남은 1종", { timeout: 10_000 });
+  await release(myd);
+  // The two smaller stories are on the page of the case only.
+  await expect(myd.root.locator("input[name=chapter]")).toHaveCount(2);
+  await expect(myd.root).not.toContainText("653MB");
+}
+
+/** The hours from the urgent review to the release, on the home page and on the page of the case. */
+async function release({ root, output }: { root: Locator; output: Locator }) {
+  await root.getByRole("radio", { name: "8시간 긴급 배포" }).check();
+  await expect(output).toContainText("3시간이 지났습니다", { timeout: 10_000 });
+  await expect(root.getByRole("slider")).toHaveValue("3");
+  await root.getByRole("slider").press("ArrowRight");
+  await expect(output).toContainText("4시간이 지났습니다");
+  await root.getByRole("slider").press("End");
+  await expect(output).toContainText("8시간 만에 고친 버전을 배포했습니다", { timeout: 10_000 });
 }
 
 /** Opens the page of a work and returns its board and controls. */
@@ -161,6 +163,14 @@ async function work(page: Page, id: string) {
 
 /** The scenes that live on the pages of the other works. */
 async function tryOtherScenes(page: Page, moving: boolean) {
+  const myd = await work(page, "myd-app");
+  await expect(myd.output).toContainText("남은 2종", { timeout: 10_000 });
+  await release(myd);
+  for (const [name, text] of [["공지 이미지 한 장", "653MB"], ["세 기술이 섞인 앱", "Swift"], ["데이터 거래", "포인트를 받았습니다"]] as const) {
+    await myd.root.getByRole("radio", { name }).check();
+    await expect(myd.output).toContainText(text, { timeout: 10_000 });
+  }
+
   const splash = await work(page, "ios-26-4");
   await expect(splash.output).toContainText("멈췄습니다");
   await splash.root.getByRole("radio", { name: "고친 뒤" }).check();
@@ -317,6 +327,36 @@ test("손가락으로도 자동차를 끌고, 보드를 한 번 누른 뒤에는
   await context.close();
 });
 
+test("MyD의 데이터를 보드에서 누르거나 끌면 기업에 제공되고, 시간도 보드에서 끌 수 있다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const { root, output } = await scene(page, "myd-app");
+  await expect(output).toContainText("남은 2종", { timeout: 10_000 });
+  await page.waitForTimeout(1200);
+  const slot = (await page.locator("#slot").boundingBox())!;
+  const at = (x: number, y: number) => [slot.x + (slot.width * (x + 0.7)) / 61.4, slot.y + (slot.height * (y + 0.7)) / 41.4] as const;
+  const drag = async (from: readonly [number, number], to: readonly [number, number]) => {
+    await page.mouse.move(...at(...from));
+    await expect(page.locator("#slot")).toHaveClass(/grab/);
+    await page.mouse.down();
+    await page.mouse.move(...at(...to), { steps: 12 });
+    await page.mouse.up();
+  };
+  await page.mouse.click(...at(22, 10));
+  await expect(output).toContainText("쇼핑, 건강검진 데이터를 기업에 제공하고 포인트를 받았습니다");
+  await drag([8, 26], [51, 30]);
+  await expect(output).toContainText("쇼핑, 건강검진, 진료기록 데이터를 모두 제공하고 포인트를 받았습니다");
+  await expect(root.getByRole("checkbox", { name: "진료기록" })).toBeChecked();
+  await root.getByRole("radio", { name: "8시간 긴급 배포" }).check();
+  await expect(output).toContainText("3시간이 지났습니다", { timeout: 10_000 });
+  await page.waitForTimeout(800);
+  const line = (await page.locator("#slot").boundingBox())!;
+  Object.assign(slot, line);
+  await drag([23, 34], [56, 34]);
+  await expect(output).toContainText("8시간 만에 고친 버전을 배포했습니다");
+  await expect(root.getByRole("slider")).toHaveValue("8");
+});
+
 test("첫 화면을 누르면 다음 그림이 나오고, 조금 내리면 이름으로 돌아온다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -395,7 +435,7 @@ test("바로 가기로 온 사례의 보드에 앞 사례의 그림이 남지 �
     await page.evaluate(() => {
       location.hash = "#myd-app";
     });
-    await expect(page.locator("#myd-app output")).toContainText("남은 3종", { timeout: 10_000 });
+    await expect(page.locator("#myd-app output")).toContainText("남은 2종", { timeout: 10_000 });
     const board = async () => {
       await page.waitForTimeout(1200);
       return page.locator("#slot").screenshot();

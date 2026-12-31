@@ -563,37 +563,44 @@ export class AnswerScene implements Scene {
   }
 }
 
-// ---------------------------------------------------------------- MyD: one app, four things in it
+// ---------------------------------------------------------------- MyD: data goes to a company, points come back
 
-/** The kinds of data that I connected, in the order of the pictures. */
-export const DATA = ["쇼핑", "건강검진", "진료기록", "금융"] as const;
+/** The kinds of data in the picture. */
+export const DATA = ["쇼핑", "건강검진", "진료기록"] as const;
 const ICONS = [
   ["..####..", ".#....#.", "########", "########", "########", "########", "########", "########"],
   [".##..##.", "########", "########", "########", ".######.", "..####..", "...##...", "........"],
-  [".######.", ".#....#.", ".#.##.#.", ".#....#.", ".#.##.#.", ".#....#.", ".#.##.#.", ".######."],
-  ["..####..", ".#....#.", "#..##..#", "#.#....#", "#....#.#", "#..##..#", ".#....#.", "..####.."],
+  [".######.", ".######.", ".#....#.", ".######.", ".#....#.", ".######.", ".#..###.", ".######."],
 ];
-/** The screens of the trade of data that I built. */
-export const SCREENS = 6;
-export const CHAPTERS = ["screens", "update", "image", "mix"] as const;
+const POINT = ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."];
+const COIN = ["..#####..", ".#######.", "###..####", "###.#.###", "###..####", "###.#####", "###.#####", ".#######.", "..#####.."];
+const ARROW = ["......#...", "......###.", "##########", "##########", "......###.", "......#..."];
+const BACK = ARROW.map((row) => [...row].reverse().join(""));
+export const CHAPTERS = ["trade", "update", "image", "mix"] as const;
 export type Chapter = (typeof CHAPTERS)[number];
 /** The notice picture in discs of 3 MB, before and after. */
 export const PICTURE = Math.round(653 / 3);
 
-/** Where a picture of the data waits, its place in the app, and the part of the board that takes it: the app. */
-const waits = (i: number) => ({ x: 5, y: 5 + i * 10 });
-const seat = (i: number) => ({ x: 33, y: 9.5 + i * 7 });
-const APP = { from: 22, to: 42 };
+/** The middle of a picture: its card in the app, and its place at the company. */
+const card = (i: number) => ({ x: i % 2 ? 22 : 8, y: i < 2 ? 10 : 26 });
+const place = (i: number) => ({ x: 52, y: 10 + i * 10 });
+/** The fourth card holds the points. */
+const POINTS = card(3);
+/** The name of a picture stands this far below its middle. */
+const NAMED = 6.1;
+const APP = { x: 0, y: 0, w: 30, h: 37 };
+const FIRM = { x: 44, y: 0, w: 16, h: 37 };
+const CARD = { w: 12, h: 15 };
 /** Seconds that a picture flies when nobody carries it. */
 const FLIGHT = 0.7;
-/** Seconds that a new connection lights up, and that the app takes to open its screens once it has all of the data. */
-const JOINED = 0.55;
-const OPENING = 2.1;
+/** Seconds after the data has arrived: the points leave the company, and they are in the app. */
+const PAYS = 0.25;
+const PAID = 0.95;
 
 export class AppScene implements Scene {
-  chapter: Chapter = "screens";
+  chapter: Chapter = "trade";
   readonly revive = new ReviveScene();
-  /** For each kind of data: seconds since it was connected, or null. */
+  /** For each kind of data: seconds since the company has it, or null. */
   private since: (number | null)[] = DATA.map(() => null);
   /** The picture that a hand carries, or that flies by itself. */
   private held: { i: number; x: number; y: number; from: Spot } | null = null;
@@ -601,57 +608,56 @@ export class AppScene implements Scene {
   /** A hand has carried one. */
   carried = false;
   private clock = 0;
-  /** Seconds since the app has all of the data. */
-  private full = 0;
 
-  /** From the beginning. The first kind of data connects by itself, the others wait for the visitor. */
+  /** From the beginning. The first kind of data goes by itself, the others wait for the visitor. */
   restart() {
     [this.clock, this.held] = [0, null];
     this.revive.restart();
-    if (this.chapter !== "screens") return;
+    if (this.chapter !== "trade") return;
     this.since = DATA.map(() => null);
-    this.full = 0;
     this.flight = { i: 0, t: -0.5 };
   }
-  /** Connects these and only these. */
-  connect(list: number[]) {
-    [this.held, this.flight, this.full] = [null, null, 0];
+  /** The company has these and only these. */
+  give(list: number[]) {
+    [this.held, this.flight] = [null, null];
     this.since = DATA.map((_, i) => (list.includes(i) ? 0 : null));
   }
-  /** Connects one of them, or takes it out again. */
+  /** Provides one of them, or takes the choice back. */
   toggle(i: number) {
     this.carried = true;
     if (this.flight && this.flight.i !== i) this.land(this.flight.i);
-    if (this.flight || this.since[i] !== null) this.leave(i);
+    if (this.flight || this.since[i] !== null) [this.since[i], this.flight] = [null, null];
     else this.flight = { i, t: 0 };
   }
-  private leave(i: number) {
-    [this.since[i], this.flight, this.full] = [null, null, 0];
-  }
-  get joined() {
+  get given() {
     return DATA.flatMap((_, i) => (this.since[i] === null ? [] : [i]));
   }
-  /** Connected, or on its way. */
+  /** How many of them the points have come back for. */
+  get paid() {
+    return this.since.filter((t) => t !== null && t >= PAID).length;
+  }
+  /** At the company, or on its way. */
   has(i: number) {
     return this.since[i] !== null || this.flight?.i === i;
   }
-  /** All of the data is in the app. */
-  get whole() {
-    return this.joined.length === DATA.length;
-  }
-  /** The picture at this place of the board, or -1. */
+  /** The picture that belongs to this place, in the app or at the company, or -1. */
   private under(x: number, y: number) {
-    return DATA.findIndex((_, i) => x > -1 && x < 20 && Math.abs(y - waits(i).y) < 5);
+    return DATA.findIndex((_, i) => {
+      const [from, to] = [card(i), place(i)];
+      return (Math.abs(x - from.x) < 6 && y > from.y - 6 && y < from.y + 8) || (Math.abs(x - to.x) < 7 && Math.abs(y - to.y) < 5);
+    });
   }
-  /** Only a picture that waits can be dragged. A finger has to be on the picture itself, or it could not scroll the page there. */
+  /** Only a picture that is still to go can be dragged. A finger has to be on the picture itself, or it could not scroll the page there. */
   grabs(x: number, y: number, finger = false) {
     if (this.chapter === "update") return this.revive.grabs(x, y);
-    const i = finger && x > 11 ? -1 : this.under(x, y);
-    return this.chapter === "screens" && (this.held !== null || (i >= 0 && this.since[i] === null));
+    if (this.chapter !== "trade") return false;
+    if (this.held) return true;
+    const i = this.under(x, y);
+    return i >= 0 && this.since[i] === null && Math.abs(x - card(i).x) < 6 && (!finger || Math.abs(y - card(i).y) < 5.5);
   }
-  /** A press connects a picture, or takes it out. Returns false beside the pictures. */
+  /** A press provides a picture, or takes the choice back. Returns false beside the pictures. */
   press(x: number, y: number) {
-    const i = this.chapter === "screens" ? this.under(x, y) : -1;
+    const i = this.chapter === "trade" ? this.under(x, y) : -1;
     if (i >= 0) this.toggle(i);
     return i >= 0;
   }
@@ -659,108 +665,98 @@ export class AppScene implements Scene {
     if (this.chapter === "update") return this.revive.drag(x);
     if (first) {
       const i = this.under(x, y);
-      if (this.flight) this.land(this.flight.i);
+      // Taken out of the air it is in the hand, not at the company. Another one lands first.
+      if (this.flight?.i === i) this.flight = null;
+      else if (this.flight) this.land(this.flight.i);
       this.held = i < 0 ? null : { i, x, y, from: [x, y] };
       this.carried = true;
     } else if (this.held) Object.assign(this.held, { x, y });
   }
-  /** Over the app it connects. A mere press sends it there, and anywhere else it goes back. */
+  /** At the company it is provided. A mere press sends it there, and anywhere else it goes back. */
   release() {
     if (!this.held) return;
     const { i, x, y, from } = this.held;
     this.held = null;
-    if (x > APP.from && x < APP.to) this.land(i);
+    if (x > FIRM.x - 3) this.land(i);
     else if (Math.hypot(x - from[0], y - from[1]) < 4) this.flight = { i, t: 0 };
   }
-  onJoin = () => {};
+  onLand = () => {};
   private land(i: number) {
     this.since[i] = 0;
     this.flight = null;
-    this.onJoin();
+    this.onLand();
   }
   step(seconds: number) {
     if (this.chapter === "update") return this.revive.step(seconds);
     this.clock = Math.min(3.6, this.clock + seconds);
-    if (this.chapter !== "screens") return this.clock < 3.6;
+    if (this.chapter !== "trade") return this.clock < 3.6;
     if (this.flight && (this.flight.t += seconds) >= FLIGHT) this.land(this.flight.i);
-    this.since = this.since.map((t) => (t === null ? null : Math.min(JOINED, t + seconds)));
-    if (this.whole) this.full = Math.min(OPENING, this.full + seconds);
-    return this.flight !== null || this.since.some((t) => t !== null && t < JOINED) || (this.whole && this.full < OPENING);
-  }
-  /** Screens that are open. They come one by one, once the app has all of the data. */
-  get screens() {
-    return Math.min(SCREENS, Math.max(0, Math.floor((this.full - 0.3) / 0.25)));
+    else this.since = this.since.map((t) => (t === null ? null : Math.min(PAID, t + seconds)));
+    return this.flight !== null || this.since.some((t) => t !== null && t < PAID);
   }
   labels(): Label[] {
     switch (this.chapter) {
       case "update":
         return this.revive.labels();
-      case "screens": {
-        const hint = this.carried || this.whole || !reach.hands ? `데이터 ${this.joined.length}종 연결` : "앱으로 끌어 보세요";
+      case "trade":
         return [
-          ...DATA.map((text, i) => ({ x: 14.6, y: waits(i).y, text })),
-          { x: 33, y: 0.5, text: "MyD 앱" },
-          { x: 33, y: 39.2, text: hint },
-          { x: 50.5, y: 39.2, text: `만든 화면 ${SCREENS}개` },
+          { x: 14.5, y: 1.6, text: "MyD 앱" },
+          { x: 51.5, y: 1.6, text: "기업" },
+          ...DATA.map((text, i) => ({ x: card(i).x, y: card(i).y + NAMED, text })),
+          { x: POINTS.x, y: POINTS.y + NAMED, text: "포인트" },
+          { x: 36.5, y: 17.4, text: "제공" },
+          { x: 36.5, y: 31.4, text: "적립" },
+          { x: 29.5, y: 38.6, text: this.carried || this.given.length === DATA.length || !reach.hands ? `데이터 ${this.given.length}종 제공` : "데이터를 눌러 기업에 제공해 보세요" },
         ];
-      }
       case "image":
         return [{ x: 40.5, y: 4, text: "원본 약 653MB" }, ...(this.clock > 2.4 ? [{ x: 11.5, y: 23, text: "약 3MB" }] : [])];
       case "mix":
         return [{ x: 49, y: 10.5, text: "Swift" }, ...(this.clock > 0.9 ? [{ x: 49, y: 21.5, text: "Flutter" }] : []), ...(this.clock > 1.8 ? [{ x: 51, y: 32, text: "React Native" }] : [])];
     }
   }
-  private drawScreens(f: Frame) {
-    const over = this.held && this.held.x > APP.from && this.held.x < APP.to;
-    const { whole } = this;
-    f.box(25, 2, 16, 36, over || whole ? ON : PAPER);
-    if (whole) f.box(26, 3, 14, 34, ON);
-    f.rect(30, 4, 6, 1, whole ? ON : PAPER);
+  /** Where a picture is on its way to the company. The one below goes up first, past the points and along the arrow. */
+  private route(i: number, way: number): Spot {
+    const [from, to] = [card(i), place(i)];
+    return [from.x + (to.x - from.x) * way, from.y + (to.y - from.y) * way - (i === 2 ? 17 * Math.sin(Math.PI * way) : 0)];
+  }
+  private drawTrade(f: Frame) {
+    const { held, flight, paid } = this;
+    const near = held && held.x > FIRM.x - 3;
+    const points = this.since.flatMap((t, i) => (t !== null && t > PAYS && t < PAID ? [{ i, way: (t - PAYS) / (PAID - PAYS) }] : []));
+    f.box(APP.x, APP.y, APP.w, APP.h, PAPER);
+    f.box(FIRM.x, FIRM.y, FIRM.w, FIRM.h, this.given.length || near ? ON : PAPER);
+    f.art(32, 10, ARROW, flight || held ? ON : PAPER);
+    f.art(32, 24, BACK, points.length ? ON : PAPER);
     ICONS.forEach((icon, i) => {
-      const t = this.since[i] ?? null;
-      const y = 1 + i * 10;
-      if (t !== null) {
-        f.art(1, y, icon, ON);
-        // The way to the app runs behind the name, and stays.
-        for (let c = 0; c < 15; c += 1) f.rect(10 + c, Math.round(waits(i).y - 0.5 + ((seat(i).y - waits(i).y) * c) / 15), 1, 1, ON);
-        f.rect(28, 7 + i * 7, 10, 5, t < JOINED && Math.floor(t * 7) % 2 ? PAPER : ON);
-        return;
-      }
-      f.box(28, 7 + i * 7, 10, 5, PAPER);
-      if (this.held?.i !== i && this.flight?.i !== i) f.art(1, y, icon, PAPER);
-      else for (const [c, r] of [[1, y], [8, y], [1, y + 7], [8, y + 7]] as const) f.set(c, r, PAPER);
+      const [from, to] = [card(i), place(i)];
+      // What goes is a copy, so the card keeps its picture. It lights up once the company has the data.
+      const face = this.since[i] === null ? PAPER : ON;
+      f.box(from.x - 6, from.y - 6, CARD.w, CARD.h, face);
+      f.art(from.x - 4, from.y - 4, icon, face);
+      if (face === ON) f.art(to.x - 4, to.y - 4, icon, ON);
+      else for (const [c, r] of [[0, 0], [7, 0], [0, 7], [7, 7]] as const) f.set(to.x - 4 + c, to.y - 4 + r, PAPER);
+      // It can be let go here.
+      if (near && held.i === i) f.box(to.x - 6, to.y - 5, 12, 10, ON);
     });
-    for (let i = 0; i < SCREENS; i += 1) {
-      const [x, y] = [42 + (i % 2) * 9, 1 + Math.floor(i / 2) * 13];
-      // Before it opens a screen is only four corners.
-      if (i >= this.screens) {
-        for (const [c, r] of [[0, 0], [8, 0], [0, 11], [8, 11]] as const) f.set(x + c, y + r, PAPER);
-        continue;
-      }
-      f.box(x, y, 9, 12, ON);
-      // Six different faces, so that they read as six screens.
-      if (i === 0) f.rect(x + 2, y + 2, 5, 4, ON);
-      if (i === 1) for (const r of [2, 4, 6, 8]) f.rect(x + 2, y + r, 5, 1, ON);
-      if (i === 2) f.rect(x + 2, y + 7, 5, 3, ON);
-      if (i === 3) f.art(x + 2, y + 4, ["....#", "#..##", "####.", ".##.."], ON);
-      if (i === 4) f.art(x + 2, y + 3, ["#...#", ".#.#.", "..#..", ".#.#.", "#...#"], ON);
-      if (i === 5) for (const [c, r] of [[2, 2], [5, 2], [2, 6], [5, 6]] as const) f.rect(x + c, y + r, 2, 3, ON);
-    }
-    // The picture on its way, over everything else.
-    const { flight } = this;
-    const way = flight ? Math.max(0, flight.t / FLIGHT) : 0;
-    const at = this.held ?? (flight && { i: flight.i, x: waits(flight.i).x + (seat(flight.i).x - waits(flight.i).x) * way * way, y: waits(flight.i).y + (seat(flight.i).y - waits(flight.i).y) * way * way });
-    // The app is complete: the news runs once over the board.
-    const ring = whole && this.full < OPENING ? this.full * 34 : 0;
-    if (ring) for (let y = 0; y < f.rows; y += 1) for (let x = 0; x < f.cols; x += 1) if (Math.abs(Math.hypot(x - 33, y - 20) - ring) < 1.4 && f.get(x, y) === OFF) f.set(x, y, PAPER);
-    if (!at) return;
-    const [x, y] = [Math.round(at.x) - 4, Math.round(at.y) - 4];
-    f.rect(x - 1, y - 1, 10, 10, OFF);
-    f.art(x, y, ICONS[at.i]!, ON);
+    // Beside the letter one bar for each kind of data that was paid for, from the bottom.
+    f.box(POINTS.x - 6, POINTS.y - 6, CARD.w, CARD.h, paid ? ON : PAPER);
+    f.art(POINTS.x - 4, POINTS.y - 4, POINT, paid ? ON : PAPER);
+    DATA.forEach((_, n) => (n < paid ? f.rect(POINTS.x + 2, POINTS.y + 2 - n * 3, 2, 2, ON) : f.set(POINTS.x + 2, POINTS.y + 2 - n * 3, PAPER)));
+    /** What is on its way, over everything else. */
+    const over = (x: number, y: number, art: string[]) => {
+      const [w, h] = [art[0]!.length, art.length];
+      const [left, top] = [Math.round(x) - Math.floor(w / 2), Math.round(y) - Math.floor(h / 2)];
+      f.rect(left - 1, top - 1, w + 2, h + 2, OFF);
+      f.art(left, top, art, ON);
+    };
+    for (const { i, way } of points) over(place(i).x + (POINTS.x - place(i).x) * way, place(i).y + (POINTS.y - place(i).y) * way, COIN);
+    const way = flight ? Math.max(0, flight.t / FLIGHT) ** 2 : 0;
+    if (held) over(held.x, held.y, ICONS[held.i]!);
+    else if (flight) over(...this.route(flight.i, way), ICONS[flight.i]!);
   }
   draw(f: Frame) {
     if (this.chapter === "update") return this.revive.draw(f);
-    if (this.chapter === "screens") return this.drawScreens(f);
+    if (this.chapter === "trade") return this.drawTrade(f);
     if (this.chapter === "image") {
       // Grows to its full size, then only the size of the screen is kept. An outline still tells how large it was.
       const full = Math.min(1, this.clock / 1.7);
