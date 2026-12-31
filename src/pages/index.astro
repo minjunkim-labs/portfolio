@@ -36,7 +36,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           <Still scene={heroScenes[0]!} cover cols={40} rows={60} class="tall" />
           <div class="wrap hero-fade">
             <h1>iOS·React Native <br />모바일 엔지니어</h1>
-            <p class="motto">교통방송 앱을 출시하고, 국방부 앱의 모바일 신분증을 만들었습니다.</p>
+            <p class="motto">교통방송 앱을 출시하고, <span>국방부 앱의 모바일 신분증을 만들었습니다.</span></p>
             <p class="brief">경력은 4년 4개월이고, 새로 합류할 팀을 찾고 있습니다.</p>
             <ul class="proof">
               <li data-picture="1">tbn교통방송<span class="roomy">, 13개 지역의 라디오 앱</span>: 공동 개발의 주력 개발자</li>
@@ -176,6 +176,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   #hero-face .hero-fade > * { max-width: min(38rem, max(46vw, 21rem)); }
   #hero-face p { margin-top: 0.7rem; font-size: var(--fs-heading); line-height: 1.6; }
   #hero-face .motto { margin-top: 1rem; font-weight: 700; text-wrap: balance; }
+  /* Where one line is too short it breaks after the first app. A narrow phone has no room for the second one in a line. */
+  @media (min-width: 23.4rem) { #hero-face .motto span { display: inline-block; } }
   #hero-face .proof { display: grid; gap: 0.15rem; margin-top: 0.9rem; font-size: var(--fs-body); font-weight: 580; line-height: 1.6; }
   #hero-face .proof li { width: fit-content; transition: color 0.2s; }
   /* The line whose picture is on the board. */
