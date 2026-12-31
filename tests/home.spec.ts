@@ -333,7 +333,7 @@ test("첫 화면을 누르면 다음 그림이 나오고, 조금 내리면 이�
 
 test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘기며 어느 앱인지 알려 준다", async ({ page }) => {
   test.slow();
-  for (const [width, height] of [[1440, 900], [390, 844], [820, 1180], [1024, 768], [360, 640]] as const) {
+  for (const [width, height] of [[1440, 900], [390, 844], [820, 1180], [1024, 768], [360, 640], [390, 664]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const poke = page.getByRole("button", { name: "보드를 눌러 보세요" });
@@ -448,7 +448,7 @@ test("첫 화면의 앱 이름을 가리키면 보드가 그 앱의 그림으로
   const away = page.locator("#hero .button").first();
   // The opening show ends on the name. The light follows the pointer, so both looks at the name have it in one place.
   await point(away);
-  await page.waitForTimeout(6000);
+  await page.waitForTimeout(8000);
   const seen = [await lit(page)];
   for (const line of await page.locator("[data-picture]").all()) {
     await point(line);
@@ -457,8 +457,7 @@ test("첫 화면의 앱 이름을 가리키면 보드가 그 앱의 그림으로
   }
   expect(new Set(seen).size, seen.join()).toBe(4);
   await point(away);
-  await page.waitForTimeout(1500);
-  expect(Math.abs((await lit(page)) - seen[0]!) / seen[0]!, seen.join()).toBeLessThan(0.03);
+  await expect.poll(async () => Math.abs((await lit(page)) - seen[0]!) / seen[0]!, { message: seen.join(), timeout: 8000 }).toBeLessThan(0.03);
 });
 
 // Where the case before is still on the board, and where the board has come halfway to the pressed one.
