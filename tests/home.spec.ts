@@ -155,7 +155,7 @@ async function tryOtherScenes(page: Page, moving: boolean) {
   const here = phone.root.getByRole("radio", { name: "이 화면" });
   if (moving) await expect(here).toBeChecked({ timeout: 15_000 });
   else await here.check();
-  await expect(phone.output).toContainText("아래 칸에 적고, 확인 받기를");
+  await expect(phone.output).toContainText("이름 칸에 적고, 확인 받기를");
   // My name is the example, until the visitor writes over it or wipes it off.
   await expect(phone.output).toContainText("제 이름은 예시입니다");
   await phone.root.getByRole("button", { name: "지우기" }).click();
