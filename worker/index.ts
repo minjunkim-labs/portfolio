@@ -74,15 +74,15 @@ export class Board extends DurableObject<Env> {
     const note = board?.deserializeAttachment() as BoardNote | undefined;
     const code = token.slice(ROOM_LONG);
     const known = note && note.wrong < TRIES && note.codes.find((c) => c.code === code && c.until > now);
-    if (!board || !known) {
+    if (!board || !known || this.phones.length) {
       if (board && note) board.serializeAttachment({ ...note, wrong: note.wrong + 1 });
       // Accepted like the others, so that the object can sleep even if the other side never answers the close.
       this.ctx.acceptWebSocket(server, ["late"]);
       end(server, ENDS.late);
       return new Response(null, { status: 101, webSocket: client });
     }
-    // One phone at a time is on the board. A page that was loaded again takes over from itself.
-    for (const phone of this.phones) this.dismiss(phone, ENDS.busy);
+    // A code works once, and the codes before it are over as well. So nobody who sees the same QR can push this phone out.
+    board.serializeAttachment({ ...note, codes: [] } satisfies BoardNote);
     this.ctx.acceptWebSocket(server, ["phone"]);
     server.serializeAttachment({ until: now + VISIT_LASTS * 1000 } satisfies PhoneNote);
     say(server, { t: "in" });

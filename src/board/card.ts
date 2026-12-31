@@ -5,9 +5,9 @@ import { reach } from "./labels.ts";
 import { GRACE, meet, type Meeting } from "./meet.ts";
 import { blank, PAD_COLS, PAD_ROWS, stroke, unpack } from "./pad.ts";
 import { $, choose, chosen, part, type Host, type Panel } from "./panel.ts";
-import { FIELD } from "./pass.ts";
+import { CHECK_ENDS, FIELD } from "./pass.ts";
 import { qrCode } from "./qr.ts";
-import { remember, written } from "./visitor.ts";
+import { forget, remember, written } from "./visitor.ts";
 
 export function card(): Panel {
   const scene = new IdScene();
@@ -17,6 +17,7 @@ export function card(): Panel {
   /** The code that came while the board still showed how the last check ended. */
   let next: boolean[][] | null = null;
   let grace = 0;
+  let guard = 0;
   /** This screen took over because no phone could be connected. */
   let alone = false;
   let missing = false;
@@ -24,9 +25,24 @@ export function card(): Panel {
 
   const field = () => $<HTMLInputElement>("[data-name]", root);
   /** The board shows something new. It runs only while the visitor looks at it. */
-  const show = () => {
+  const mark = () => {
     for (const group of root.querySelectorAll<HTMLElement>("[data-on]")) group.hidden = group.dataset.on !== (pass.here ? "here" : "phone");
+    $("[data-act=rejoin]", root).hidden = !alone;
+  };
+  const show = () => {
+    mark();
     host.refresh();
+  };
+  /** The same for something that the phone did. */
+  const tell = () => {
+    mark();
+    host.news();
+  };
+  /** The board may be out of sight, or its tab asleep. The phone still gets the end of its check. */
+  const conclude = () => {
+    if (pass.here || pass.phase !== "check") return;
+    while (pass.phase === "check") pass.step(0.1);
+    tell();
   };
   const close = () => {
     meeting?.end();
@@ -43,17 +59,21 @@ export function card(): Panel {
         if (!next) return alonely();
         if (pass.phase === "opening" || pass.phase === "qr") code();
         else pass.turn += 1;
-        break;
+        return show();
       case "in":
-        pass.name = blank();
+        pass.own();
         pass.show("write");
         break;
       case "draw":
       case "check":
         if (pass.phase !== "write") return;
-        pass.name = unpack(message.name) ?? pass.name;
-        if (message.t !== "check") break;
+        pass.own(unpack(message.name) ?? pass.name);
+        // Wiped on the phone: the name of an earlier round goes as well.
+        if (pass.empty) forget();
+        if (message.t !== "check") return show();
         pass.show("check");
+        clearTimeout(guard);
+        guard = window.setTimeout(conclude, (CHECK_ENDS + 2.5) * 1000);
         // Without a moving board nothing else would keep its time.
         if (!reach.hands) return host.play();
         break;
@@ -64,12 +84,13 @@ export function card(): Panel {
         if (pass.phase === "write" || pass.phase === "check") meeting?.say({ t: "next" }), pass.show("opening");
         break;
     }
-    show();
+    tell();
   };
   const alonely = () => {
     close();
     [alone, pass.here] = [true, true];
     $<HTMLInputElement>("input[name=pass-on][value=here]", root).checked = true;
+    pass.begin();
     pass.show("write");
     show();
   };
@@ -81,16 +102,19 @@ export function card(): Panel {
       lost(ready) {
         meeting = next = null;
         if (!ready) return alonely();
+        // With a phone on it the end is news. A QR that nobody scanned goes in silence.
+        const news = pass.phase === "write" || pass.phase === "check";
         if (pass.phase !== "done" && pass.phase !== "cut") pass.show("idle");
-        show();
+        if (news) tell();
+        else show();
       },
     });
     show();
   };
-  /** A new round: with a phone a new QR, on this screen an empty field. */
+  /** A new round: with a phone a new QR, on this screen the example. */
   const again = () => {
     missing = false;
-    pass.name = blank();
+    pass.begin();
     field().value = "";
     if (pass.here) {
       close();
@@ -110,7 +134,7 @@ export function card(): Panel {
   };
   pass.onDone = () => {
     if (!pass.here) meeting?.say({ t: "done" });
-    remember(pass.name);
+    if (!pass.example) remember(pass.name);
   };
 
   const texts = () => {
@@ -124,7 +148,7 @@ export function card(): Panel {
       case "write":
         if (missing) return "먼저 이름을 써 주세요.";
         if (!pass.here) return "휴대폰이 연결됐습니다. 휴대폰에 이름을 쓰면 이 보드에 함께 나타납니다.";
-        return `${alone ? "지금은 휴대폰을 연결할 수 없어 이 화면에서 합니다. " : ""}${reach.hands ? "보드에 이름을 그리거나" : "이름을"} 아래 칸에 적고, 확인 받기를 눌러 보세요.`;
+        return `${alone ? "휴대폰을 연결할 수 없어 이 화면에서 합니다. " : ""}${pass.example ? "제 이름은 예시입니다. " : ""}${reach.hands ? "보드에 이름을 그리거나" : "이름을"} 아래 칸에 적고, 확인 받기를 눌러 보세요.`;
       case "check":
         return pass.renewed ? "확인하는 도중에 QR이 바뀌었습니다." : "이름을 확인하는 중입니다. 도중에 QR이 바뀝니다.";
       case "done":
@@ -153,15 +177,16 @@ export function card(): Panel {
       else if (!matchMedia("(pointer: coarse)").matches) again();
     },
     leave() {
-      if (scene.part !== "pass") return false;
       clearTimeout(grace);
+      // Behind another part of the case a phone may still be connected.
+      if (scene.part !== "pass" && !meeting) return false;
       grace = window.setTimeout(() => {
         close();
         pass.armed = false;
         if (pass.phase !== "done") pass.show("idle");
         show();
       }, GRACE);
-      return true;
+      return scene.part === "pass";
     },
     // A check keeps its time even with reduced motion, or the QR could not change in the middle of it.
     chapter: () => (scene.part === "pass" && pass.phase === "check" ? `check${pass.turn}` : ""),
@@ -179,7 +204,8 @@ export function card(): Panel {
         if (first) {
           missing = false;
           // A drawing begins on an empty field, not on typed letters.
-          if (field().value) [pass.name, field().value] = [blank(), ""];
+          if (pass.example || field().value) pass.own();
+          field().value = "";
         }
         stroke(pass.name, first || !last ? at : last, at);
         last = at;
@@ -209,7 +235,13 @@ export function card(): Panel {
         show();
         host.play();
       });
-      for (const [name, run] of [["proof", () => scene.restart()], ["links", () => (meeting?.say({ t: "links", links: pass.links }), again())], ["pass-on", () => ((alone = false), pass.here || close(), again())]] as const) choose(root, name, () => {
+      for (const [name, run] of [["proof", () => scene.restart()], ["links", () => {
+        meeting?.say({ t: "links", links: pass.links });
+        if (!pass.here || pass.phase === "idle") return again();
+        // The other rule for the same name.
+        missing = false;
+        pass.show("write");
+      }], ["pass-on", () => ((alone = false), pass.here || close(), again())]] as const) choose(root, name, () => {
         read();
         run();
         show();
@@ -224,21 +256,34 @@ export function card(): Panel {
         host.play();
       });
       act("qr", again);
-      act("clear", again);
+      act("rejoin", () => {
+        [alone, pass.here] = [false, false];
+        $<HTMLInputElement>("input[name=pass-on][value=phone]", root).checked = true;
+        again();
+      });
+      act("clear", () => {
+        again();
+        pass.own();
+        // Also on the last board, and in what this tab keeps.
+        forget();
+        show();
+      });
       act("check", () => {
-        if (pass.phase !== "write") again();
-        else if (pass.empty) missing = true;
-        else pass.show("check");
+        if (pass.phase === "check") return;
+        if (pass.phase === "idle") again();
+        missing = pass.empty;
+        pass.show(missing ? "write" : "check");
       });
       field().addEventListener("input", () => {
         if (pass.phase !== "write") pass.show("write");
         missing = false;
-        pass.name = written(field().value);
+        pass.own(field().value.trim() ? written(field().value) : blank());
+        if (pass.empty) forget();
         host.play();
       });
       field().addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && $("[data-act=check]", root).click());
       read();
-      for (const group of root.querySelectorAll<HTMLElement>("[data-on]")) group.hidden = group.dataset.on !== (pass.here ? "here" : "phone");
+      mark();
     },
   };
 }

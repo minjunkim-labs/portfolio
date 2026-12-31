@@ -53,6 +53,10 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
               <li data-picture="4">MyD: 데이터 연동과 핵심 화면 6개 개발<span class="roomy">, iOS 개발·운영 4년 4개월</span></li>
             </ul>
           </div>
+          <div class="hero-fade poke" data-names={["이름", ...MAIN.map((id) => offers[id]!.short)].join()}>
+            <button type="button">보드를 눌러 보세요</button>
+            <span class="sr" role="status"></span>
+          </div>
         </div>
         <p class="wrap act hero-fade">
           <a class="button" href="#contact">연락하기</a>
@@ -194,7 +198,14 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   #hero-face .motto { margin-top: 1rem; font-weight: 700; }
   #hero-face .proof { display: grid; gap: 0.15rem; margin-top: 0.9rem; font-size: var(--fs-body); font-weight: 580; line-height: 1.6; }
   #hero-face .proof li { width: fit-content; transition: color 0.2s; }
+  /* The line whose picture is on the board. */
+  .live #hero-face .proof .now { color: var(--brand); }
   @media (hover: hover) { .live #hero-face .proof li:hover { color: var(--brand); } }
+  /* Says once that the board can be pressed. Under the picture, whose middle is 15.5 discs right of the middle of the board. The keyboard finds it later, too. */
+  #hero-face .poke { display: none; }
+  .live #hero-face .poke { display: block; inset: auto auto 7.6rem calc(50% + 15.5 * 1.7vw); padding: 0; transform: translateX(-50%); }
+  .poke button { min-height: 2.75rem; padding: 0.4rem 1.1rem; font: inherit; font-size: var(--fs-small); font-weight: 640; white-space: nowrap; color: var(--on-board); background: var(--board); border: 2px solid var(--on-board); border-radius: var(--radius); cursor: pointer; transition: opacity 0.25s; }
+  .poke.known button:not(:focus-visible) { opacity: 0; pointer-events: none; }
   #hero .act { position: absolute; inset: auto 0 2.4rem; flex-wrap: nowrap; }
   #hero .act .button { flex: none; }
   #hero .act .button { color: var(--board); background: var(--on-board); border-color: var(--on-board); }
@@ -210,6 +221,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #hero .pin { grid-template-rows: minmax(0, max(68vw, 34rem)) auto; align-content: start; min-height: 44.4rem; }
     .live #hero .pin { top: min(0px, 100vh - 44.4rem); top: min(0px, 100svh - 44.4rem); }
     #hero-face .hero-fade { padding-bottom: 1.8rem; }
+    .live #hero-face .poke { bottom: 1.8rem; }
     /* The board may be a little higher than its place. The buttons lie on the page, not on the board. */
     #hero .act { position: static; flex-wrap: wrap; padding-block: 1.1rem 0.5rem; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(0 -100vmax); }
     .cue { flex-basis: 100%; margin: 0; padding: 0; color: var(--text); background: none; }
@@ -234,6 +246,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     #hero-face .roomy { display: none; }
     #hero-face .wide { display: none; }
     #hero-face .tall { display: block; }
+    /* In the rows below the name (src/board/stage.ts). The pictures need them, so it makes room for those. */
+    .live #hero-face .poke { inset: auto auto auto 50%; transform: translate(-50%, -50%); }
+    .poke.busy button:not(:focus-visible) { opacity: 0; pointer-events: none; }
   }
   @media (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
     #hero-face .brief { font-size: var(--fs-small); }

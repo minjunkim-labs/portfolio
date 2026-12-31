@@ -129,6 +129,8 @@ export function makeDesk(roots: HTMLElement[]) {
     }
     // Out of sight it only goes to its end, so that its words are right. It still starts over when the visitor comes to it.
     if (board) return finish(i);
+    // What the visitor chose here stays when the page asks for its still pictures again.
+    item.begun = true;
     clearInterval(item.timer);
     // With reduced motion only a story that must be followed keeps time, and its picture changes only when it moves on.
     let shown = chapter?.() ?? "";
@@ -146,7 +148,20 @@ export function makeDesk(roots: HTMLElement[]) {
     }, every * 1000);
   };
 
-  items.forEach(({ panel, root }, i) => panel.wire(root, { play: () => play(i), refresh: () => (board && i === active && board.play(), refresh(i)) }));
+  const again = (i: number) => {
+    if (board && i === active) board.play();
+    refresh(i);
+  };
+  items.forEach(({ panel, root }, i) => panel.wire(root, {
+    play: () => play(i),
+    refresh: () => again(i),
+    news() {
+      items[i]!.touched = true;
+      again(i);
+      // On the board it settles after its last step.
+      if (!board || i !== active) settled(i);
+    },
+  }));
 
   return {
     scenes: items.map((item) => item.panel.scene),

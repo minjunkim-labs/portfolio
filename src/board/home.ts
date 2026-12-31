@@ -4,10 +4,9 @@ import { makeDesk } from "./desk.ts";
 import * as desks from "./desk.ts";
 import { EndingScene } from "./ending.ts";
 import { Frame, toPaths } from "./frame.ts";
-import { blank } from "./pad.ts";
 import { wireSiteCheck } from "./site.ts";
 import { mountStage } from "./stage.ts";
-import { remember, visitor, written } from "./visitor.ts";
+import { forget, remember, visitor, written } from "./visitor.ts";
 
 const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) => root.querySelector<T>(selector)!;
 const root = document.documentElement;
@@ -27,10 +26,12 @@ if (!desks.calm) {
     hero: $("#hero"),
     face: $("#hero-face"),
     heroText: [...document.querySelectorAll<HTMLElement>(".hero-fade")],
+    poke: $("#hero .poke"),
     slot,
     blocks,
     years: $("#years"),
     mail: $("#mail"),
+    below: $(".made"),
     mailText: [...document.querySelectorAll<HTMLElement>("#contact .contact > div, #guest")],
     scenes: desk.scenes,
     stops: captions.map((c) => Number(c.dataset.from)),
@@ -49,6 +50,13 @@ if (!desks.calm) {
       for (const c of captions) c.classList.toggle("now", c === now);
     },
     onWrite: (name) => remember(name),
+    onPicture(n, pressed) {
+      const poke = $("#hero .poke");
+      poke.classList.toggle("busy", n > 0);
+      for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) line.classList.toggle("now", line.dataset.picture === String(n));
+      // What the ring brought, for those who only hear the page.
+      if (pressed) $("[role=status]", poke).textContent = poke.dataset.names!.split(",")[n]!;
+    },
   });
   if (!stage) root.classList.remove("live");
 }
@@ -175,11 +183,12 @@ for (const line of document.querySelectorAll<HTMLElement>("#hero .proof li")) {
   });
   field.addEventListener("input", () => {
     own = true;
-    remember(written(field.value));
+    if (field.value.trim()) remember(written(field.value));
+    else forget();
     own = false;
   });
   erase.addEventListener("click", () => {
-    remember(blank());
+    forget();
     field.focus();
   });
   tools.hidden = false;

@@ -26,14 +26,17 @@ export const endingLabel = ({ x, y }: Place, text: string): Label => ({ x: x + P
 
 /**
  * The board of the last section: as wide as the window and as high as the section, with discs so small that both names have room.
- * Beside the words they lie in the right half, above the words in the middle.
+ * Beside the words they lie in the right half, above the words in the middle. `below` is the height of what follows the section.
  */
-export function endingView(width: number, height: number, window: number, stacked: boolean, most: number) {
-  const cell = stacked ? Math.min(width / PAD_COLS, (window * 0.44) / (ENDING_ROWS + 1)) : Math.min(width / (PAD_COLS * 2), (window * 0.6) / ENDING_ROWS);
+export function endingView(width: number, height: number, window: number, stacked: boolean, most: number, below = 0) {
+  // At the end of the page the lines below the board push its top out of the window, so the names begin lower.
+  const cell = stacked ? Math.min(width / PAD_COLS, (window * 0.45 - below) / (ENDING_ROWS + 1)) : Math.min(width / (PAD_COLS * 2), (window * 0.6) / ENDING_ROWS);
+  const gone = Math.ceil(below / cell - 1e-6);
   const cols = Math.ceil(width / cell - 1e-6);
   const rows = Math.min(Math.floor(most / cols), Math.ceil(height / cell) + 1);
   const layout: Layout = { cols, rows };
-  return { cell, layout, place: { x: Math.round(cols * (stacked ? 0.5 : 0.75) - PAD_COLS / 2), y: stacked ? 0 : Math.max(1, Math.round((window * 0.36) / cell - ENDING_ROWS / 2)) } };
+  const beside = Math.max(1, Math.min(Math.max(gone, Math.round((window * 0.36) / cell - ENDING_ROWS / 2)), Math.floor((window * 0.68) / cell) - ENDING_ROWS));
+  return { cell, layout, place: { x: Math.round(cols * (stacked ? 0.5 : 0.75) - PAD_COLS / 2), y: stacked ? gone : beside } };
 }
 
 /** The same picture for a board that stands still. */

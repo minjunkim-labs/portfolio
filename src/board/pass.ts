@@ -1,5 +1,5 @@
 // The visitor's own pass: a QR that a phone can scan, the field for a name, and a check that goes on, or not, when the QR changes.
-import { ALERT, Frame, OFF, ON, PAPER, type Face } from "./frame.ts";
+import { ALERT, Frame, NAME_THIN, OFF, ON, PAPER, type Face } from "./frame.ts";
 import { reach, type Label } from "./labels.ts";
 import { survives, type Links } from "./link.ts";
 import { blank, PAD_COLS, PAD_ROWS, type Bits } from "./pad.ts";
@@ -18,6 +18,14 @@ const CROSS = ["##...##", ".##.##.", "..###..", ".##.##.", "##...##"];
 /** `idle`: nothing is open. `qr`: waits for a phone. `write`: a name is being written. Then the check, and how it ended. */
 export type Phase = "idle" | "opening" | "qr" | "write" | "check" | "done" | "cut";
 
+/** My own name stands on the pass until the visitor writes another one, so that an empty board does not have to be explained. */
+export const sample = () => {
+  const name = blank();
+  NAME_THIN.forEach((glyph, i) => glyph.forEach((row, r) => [...row].forEach((on, c) => on === "#" && (name[(5 + r) * PAD_COLS + 6 + i * 10 + c] = 1))));
+  return name;
+};
+const SAMPLE = sample();
+
 /** Where the code lies on the board, with its light margin: the four modules of the standard, or what the board has room for. */
 export function codePlace(modules: number) {
   const margin = Math.min(4, Math.floor((40 - modules) / 2));
@@ -31,6 +39,8 @@ export class PassScene implements Scene {
   here = false;
   links: Links = "each";
   name: Bits = blank();
+  /** The name on the pass is only the example. */
+  example = false;
   /** Touch is the main way to press this screen. A finger draws only once it has pressed the board, or it could not scroll past it. */
   finger = false;
   armed = false;
@@ -49,6 +59,16 @@ export class PassScene implements Scene {
     this.phase = phase;
     this.clock = 0;
     this.changed = false;
+  }
+  /** Without a phone the pass begins with the example, with a phone it is empty until the phone sends something. */
+  begin() {
+    this.example = this.here;
+    this.name = this.here ? sample() : blank();
+  }
+  /** The visitor writes: the example goes. */
+  own(name = blank()) {
+    this.example = false;
+    this.name = name;
   }
   get empty() {
     return !this.name.includes(1);
@@ -96,7 +116,7 @@ export class PassScene implements Scene {
   labels(): Label[] {
     switch (this.phase) {
       case "idle":
-        return [{ x: 30, y: 20.5, text: !reach.hands ? "신분증" : this.here ? "눌러서 이름 쓰기" : "QR 띄우기" }];
+        return [{ x: 30, y: 5.5, text: !reach.hands ? "신분증" : this.here ? "눌러서 이름 쓰기" : "QR 띄우기" }];
       case "opening":
         return [];
       case "qr":
@@ -151,7 +171,8 @@ export class PassScene implements Scene {
       const corner = (c < 3 && r < 3) || (c > 4 && r < 3) || (c < 3 && r > 4);
       if (corner ? !(c % 5 === 1 && r % 5 === 1) : (c === 3 || r === 3 || c === 4 || r === 4 || c > 4) && n % 100 < 45) f.set(48 + c, 3 + r, PAPER);
     }
-    for (let i = 0; i < this.name.length; i += 1) if (this.name[i]) f.set(FIELD.x + (i % PAD_COLS), FIELD.y + Math.floor(i / PAD_COLS), cut ? ALERT : done ? ON : PAPER);
+    const [name, face] = phase === "idle" && this.empty ? [SAMPLE, ON] : [this.name, cut ? ALERT : done || this.example ? ON : PAPER];
+    name.forEach((on, i) => on && f.set(FIELD.x + (i % PAD_COLS), FIELD.y + Math.floor(i / PAD_COLS), face as Face));
     if (phase === "write") for (let c = 0; c < PAD_COLS; c += 2) f.set(FIELD.x + c, FIELD.y + PAD_ROWS, PAPER);
     // The connection: from the pass to the one who checks it.
     f.box(4, 32, 4, 6, edge);

@@ -43,6 +43,8 @@ export type StageParts = {
   hero: HTMLElement;
   face: HTMLElement;
   heroText: HTMLElement[];
+  /** The button that says that the first board can be pressed. */
+  poke: HTMLElement;
   slot: HTMLElement;
   /** The introduction first, then one block per scene, in page order. */
   blocks: HTMLElement[];
@@ -50,6 +52,8 @@ export type StageParts = {
   years: HTMLElement;
   /** The last section. The board fills it, and the visitor can write on it. */
   mail: HTMLElement;
+  /** What comes after the last section. */
+  below: HTMLElement;
   /** The words on the last section. */
   mailText: HTMLElement[];
   scenes: Scene[];
@@ -66,6 +70,8 @@ export type StageParts = {
   onMonth(month: number): void;
   /** The visitor wrote on the last board and let go. */
   onWrite(name: Bits): void;
+  /** Another picture is on the first screen, 0 for the name. `pressed` when the visitor asked for it. */
+  onPicture(picture: number, pressed: boolean): void;
 };
 
 /** When, 0..1 across a scene change, each disc turns. Every change sweeps in its own direction. */
@@ -129,7 +135,8 @@ export function mountStage(parts: StageParts) {
   let lean = 0;
   /** The picture of the first screen that the visitor points at, or 0. */
   let peek = 0;
-  /** The picture that a press on the first screen brought, over which one, and from where its ring runs. */
+  /** The picture that the first screen shows, and below the one that a press brought, over which one, and from where its ring runs. */
+  let picture = -1;
   let tap: { x: number; y: number; at: number; from: number; to: number } | null = null;
   const waves = new Waves();
   /** How many pictures of the show have sent their ring. */
@@ -166,11 +173,17 @@ export function mountStage(parts: StageParts) {
     [width, height] = [canvas.clientWidth, canvas.clientHeight];
     const layout = getComputedStyle(parts.face.querySelector(".tall")!).display === "none" ? GRID : TALL;
     heroLayout = layout;
+    // On a tall board the button lies in the rows that the name leaves free. Beside the words it has its own place (index.astro).
+    const face = parts.face.clientHeight;
+    const { cover, drop } = tallView(face);
+    parts.poke.style.top = layout === TALL ? `${face / 2 + drop + (26.5 - TALL.rows / 2) * cover}px` : "";
     over = Math.max(0, -Number.parseFloat(getComputedStyle(parts.face.parentElement!).top) || 0);
     jumpTop = Number.parseFloat(getComputedStyle(blocks[1]!).scrollMarginTop) || 0;
     // Words below the names, as in index.astro.
     const stacked = getComputedStyle(mail.parentElement!.querySelector(".contact")!).gridTemplateColumns.split(" ").length === 1;
-    ending = endingView(width, mail.getBoundingClientRect().height, height, stacked, MOST);
+    // What follows the section may be opened, but only its closed height counts.
+    const below = Math.min(96, parts.below.getBoundingClientRect().height);
+    ending = endingView(width, mail.getBoundingClientRect().height, height, stacked, MOST, below);
     redrawEnding();
     renderer.resize(width, height, ratio);
   };
@@ -181,6 +194,12 @@ export function mountStage(parts: StageParts) {
 
   const wake = () => {
     if (!queued && !stopped) queued = requestAnimationFrame(tick);
+  };
+
+  /** The tall board of the first screen: how large its discs are, and how far it moves down. It loses its top where it is higher than its place, and its picture begins at row 8 and stays below the menu. */
+  const tallView = (face: number) => {
+    const cover = Math.max(width / TALL.cols, face / TALL.rows) * 1.02;
+    return { cover, drop: Math.max(0, MENU + (TALL.rows / 2 - 8) * cover - face / 2) };
   };
 
   /** Where the board is, and how far the page is into each scene change. */
@@ -202,9 +221,7 @@ export function mountStage(parts: StageParts) {
       const face = parts.face.clientHeight;
       const tall = heroLayout === TALL;
       const wide = heroView(width, face);
-      const cover = tall ? Math.max(width / TALL.cols, face / TALL.rows) * 1.02 : wide.cell;
-      // A board that is higher than its place loses its top. The tall picture begins at row 8 and stays below the menu.
-      const drop = tall ? Math.max(0, MENU + (TALL.rows / 2 - 8) * cover - face / 2) : 0;
+      const { cover, drop } = tall ? tallView(face) : { cover: wide.cell, drop: 0 };
       const sway = tall ? smooth(t) : 1;
       const pinned = Number.parseFloat(getComputedStyle(slot).top) || 0;
       const end = { x: slotBox.left + slotBox.width / 2, y: Math.max(pinned, 0) + slotBox.height / 2, cell: slotBox.width / (COLS + 1.4) };
@@ -420,6 +437,10 @@ export function mountStage(parts: StageParts) {
       const [dx, dy] = [(COLS - heroLayout.cols) / 2, (ROWS - heroLayout.rows) / 2];
       swarm = { layout: heroLayout, to: after.data.slice(), at: flights(places(pictures[0]!).map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })), places(after)) };
     }
+    if (first) {
+      const now = flown > 0 ? 0 : peek || (tap ? tap.to : (SHOW.findLast(([from]) => played > from)?.[1] ?? 0));
+      if (now !== picture) parts.onPicture((picture = now), !!tap && !peek);
+    }
     waves.step(dt);
     if (!waves.still) busy = true;
     const under = !waves.still && (first || mailing) ? beneath(at, mailing ? parts.mailText : parts.heroText) : null;
@@ -527,8 +548,12 @@ export function mountStage(parts: StageParts) {
     wake();
   });
   hero.addEventListener("click", (e) => {
-    const c = pose?.zone === "hero" && scrollY <= 4 && cellAt(e.clientX, e.clientY);
-    if (!c || (e.target as Element).closest("a")) return;
+    if (pose?.zone !== "hero" || scrollY > 4 || (e.target as Element).closest("a")) return;
+    // The keyboard presses the button, and the ring then begins in the middle of the picture.
+    const c = e.detail ? cellAt(e.clientX, e.clientY) : heroLayout === TALL ? { x: 20, y: 18 } : { x: 45, y: 19 };
+    if (!c) return;
+    if (e.detail) parts.poke.classList.add("known");
+    else waves.push(c.x + 0.5, c.y + 0.5, 0.9, 2);
     const count = heroScenes.length;
     const shown = tap ? tap.to : ended ? 0 : (SHOW.findLast(([from]) => performance.now() - began > from)?.[1] ?? 0);
     tap = { x: c.x, y: c.y, at: performance.now(), from: shown, to: (shown + 1) % count };

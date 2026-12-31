@@ -363,7 +363,7 @@ test("MyD: 화면 6개가 모두 켜지고, 고른 데이터만 연결된다", (
   for (const list of [[0, 1, 2, 3], [2]]) {
     scene.connect(list);
     settle(scene);
-    assert.equal(scene.screens, SCREENS);
+    assert.equal(scene.screens, list.length === 4 ? SCREENS : 0);
     assert.deepEqual(connected(scene), list);
   }
 });
@@ -382,10 +382,34 @@ test("MyD: 데이터 그림을 앱으로 끌거나 누르면 연결되고, 다�
     return scene.joined;
   };
   assert.deepEqual(carry([5, 25], [50, 20]), [0]);
-  assert.deepEqual(carry([5, 25], [28, 20]), [0, 2]);
+  assert.deepEqual(carry([5, 25], [32, 20]), [0, 2]);
   assert.deepEqual(carry([5, 15], [5.4, 15.2]), [0, 1, 2]);
-  assert.equal(scene.grabs(5, 15), false);
   assert.deepEqual(connected(scene), [0, 1, 2]);
+  // Three of four open nothing. The last one opens all of the screens.
+  assert.equal(scene.screens, 0);
+  assert.deepEqual(carry([14, 35], [14, 35]), [0, 1, 2, 3]);
+  assert.equal(scene.screens, SCREENS);
+  // Pressed again, or put back where it came from, it is out, and the screens close.
+  assert.deepEqual(carry([5, 5], [5, 5]), [1, 2, 3]);
+  assert.equal(scene.screens, 0);
+  assert.deepEqual(carry([5, 15], [32, 20]), [1, 2, 3]);
+  assert.equal(scene.grabs(50, 15), false);
+});
+
+test("MyD: 선택 칸은 하나씩 켜고 끄며, 날아가는 도중에 다시 눌러도 어긋나지 않는다", () => {
+  const scene = new AppScene();
+  for (const i of [0, 1, 2, 3]) {
+    scene.toggle(i);
+    assert.equal(scene.has(i), true);
+  }
+  settle(scene);
+  assert.deepEqual(connected(scene), [0, 1, 2, 3]);
+  scene.toggle(2);
+  assert.equal(scene.has(2), false);
+  scene.toggle(2);
+  scene.toggle(2);
+  settle(scene);
+  assert.deepEqual(scene.joined, [0, 1, 3]);
 });
 
 test("MyD: 앱은 네트워크 신호가 온 뒤에 확인할 때만 열린다", () => {
@@ -545,23 +569,27 @@ test("답변: 근거 점수가 기준에 닿을 때만 답하고, 기준을 옮�
 test("연락: 두 이름은 어떤 창에서도 보드 안에 온전히 있고, 글이 있는 쪽을 비워 둔다", () => {
   // Window width and height, height of the section, and whether the words stand below the names.
   for (const [width, height, section, stacked] of [[390, 844, 900, true], [360, 640, 760, true], [430, 932, 932, true], [820, 1180, 1180, true], [1024, 1366, 1366, true], [640, 640, 720, false], [820, 844, 844, false], [1024, 768, 768, false], [1440, 813, 813, false], [1440, 900, 900, false], [844, 500, 640, false], [2560, 1080, 1080, false], [3440, 1440, 1440, false]]) {
-    const { cell, layout, place } = endingView(width, section, height, stacked, MOST);
-    const at = `${width}x${height}`;
-    assert.ok(layout.cols * layout.rows <= MOST, at);
-    assert.ok(layout.cols * cell >= width - 1e-6 && layout.rows * cell >= section, `${at} ${layout.cols}x${layout.rows}`);
-    const frame = new Frame(layout.cols, layout.rows);
-    drawEnding(frame, place, new Uint8Array(800).fill(1));
-    const lit = [...frame.data].flatMap((face, i) => (face === OFF ? [] : [[i % layout.cols, Math.floor(i / layout.cols)]]));
-    // The whole field and both signs: nothing was cut off.
-    assert.equal(lit.filter(([, y]) => y < place.y + 20).length, 800, at);
-    assert.ok(Math.max(...lit.map(([x]) => x)) < layout.cols && place.x >= 0 && place.x + 40 <= layout.cols, at);
-    if (stacked) assert.ok((place.y + ENDING_ROWS) * cell <= height * 0.46, at);
-    else {
-      assert.ok(Math.min(...lit.map(([x]) => x)) * cell >= width / 2 - cell, at);
-      assert.ok((place.y + ENDING_ROWS) * cell <= height * 0.7, at);
+    for (const below of [0, 77]) {
+      const { cell, layout, place } = endingView(width, section, height, stacked, MOST, below);
+      const at = `${width}x${height} ${below}`;
+      // At the end of the page the top of the board is out of the window, but not the names.
+      if (stacked) assert.ok(place.y * cell >= below - 1e-6, at);
+      assert.ok(layout.cols * layout.rows <= MOST, at);
+      assert.ok(layout.cols * cell >= width - 1e-6 && layout.rows * cell >= section, `${at} ${layout.cols}x${layout.rows}`);
+      const frame = new Frame(layout.cols, layout.rows);
+      drawEnding(frame, place, new Uint8Array(800).fill(1));
+      const lit = [...frame.data].flatMap((face, i) => (face === OFF ? [] : [[i % layout.cols, Math.floor(i / layout.cols)]]));
+      // The whole field and both signs: nothing was cut off.
+      assert.equal(lit.filter(([, y]) => y < place.y + 20).length, 800, at);
+      assert.ok(Math.max(...lit.map(([x]) => x)) < layout.cols && place.x >= 0 && place.x + 40 <= layout.cols, at);
+      if (stacked) assert.ok((place.y + ENDING_ROWS) * cell <= height * 0.46, at);
+      else {
+        assert.ok(Math.min(...lit.map(([x]) => x)) * cell >= width / 2 - cell, at);
+        assert.ok((place.y + ENDING_ROWS) * cell <= height * 0.7, at);
+      }
+      assert.equal(inField(place, { x: place.x + 1, y: place.y + 1 }), true);
+      assert.equal(inField(place, { x: place.x - 1, y: place.y + 1 }), false);
     }
-    assert.equal(inField(place, { x: place.x + 1, y: place.y + 1 }), true);
-    assert.equal(inField(place, { x: place.x - 1, y: place.y + 1 }), false);
   }
   const frame = new Frame();
   new EndingScene().draw(frame);
@@ -686,23 +714,26 @@ async function server() {
 }
 const news = (ws) => ws.sent.splice(0).map(({ t }) => t);
 
-test("서버: 자리를 내준 휴대폰의 말은 전하지 않고, 뒤에 온 휴대폰이 나가면 보드에 알린다", async () => {
+test("서버: QR은 한 번만 쓸 수 있어 먼저 연결한 휴대폰이 밀려나지 않고, 나가면 보드에 알린다", async () => {
   const { join, say, leave } = await server();
   const board = await join("board", "012345678");
-  const { token } = board.sent[0];
-  const [first, second] = [await join("phone", token), await join("phone", token)];
-  assert.equal(first.ended, 4004);
-  assert.deepEqual(news(board), ["qr", "in", "in"]);
+  // Two codes hold at the same time while a QR changes. The first phone uses up both.
+  say(board, { t: "next" });
+  const [older, token] = board.sent.map((message) => message.token);
+  const first = await join("phone", token);
+  for (const code of [token, older]) assert.equal((await join("phone", code)).ended, 4001);
+  assert.equal(first.ended, 0);
+  assert.deepEqual(news(board), ["qr", "qr", "in"]);
   const name = pack(blank().fill(1));
-  say(first, { t: "check", name });
-  assert.deepEqual(news(board), []);
-  say(second, { t: "draw", name });
+  say(first, { t: "draw", name });
   assert.deepEqual(news(board), ["draw"]);
-  // The first one is still closing.
-  leave(second);
-  assert.deepEqual(news(board), ["out"]);
+  // Not even a code that was made for the next round lets another one in while the phone is there.
+  say(board, { t: "next" });
+  assert.equal((await join("phone", board.sent[0].token)).ended, 4001);
+  assert.equal(first.ended, 0);
+  news(board);
   leave(first);
-  assert.deepEqual(news(board), []);
+  assert.deepEqual(news(board), ["out"]);
 });
 
 test("서버: 틀린 코드가 많아도 새 QR은 쓸 수 있고, 하나뿐인 연결은 새 QR이 끊는다", async () => {

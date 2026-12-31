@@ -7,6 +7,8 @@ export type Host = {
   play(): void;
   /** Draws it once more as it is. */
   refresh(): void;
+  /** Something came from outside of the page, such as a phone. A screen reader hears how it ends, as after a press. */
+  news(): void;
 };
 export type Panel = {
   scene: Scene;

@@ -97,13 +97,17 @@ async function tryMainScenes(page: Page) {
   if (await page.locator("html.live").count()) await expect(here).toBeChecked({ timeout: 15_000 });
   else await here.check();
   await expect(qr.output).toContainText("아래 칸에 적고, 확인 받기를");
+  // My name is the example, until the visitor writes over it or wipes it off.
+  await expect(qr.output).toContainText("제 이름은 예시입니다");
+  await qr.root.getByRole("button", { name: "지우기" }).click();
   await qr.root.getByRole("button", { name: "확인 받기" }).click();
   await expect(qr.output).toContainText("먼저 이름을 써 주세요");
   await qr.root.getByRole("textbox", { name: "이름" }).fill("민준");
   await qr.root.getByRole("button", { name: "확인 받기" }).click();
   await expect(qr.output).toContainText("먼저 시작한 확인은 자기 연결에서 이어졌습니다", { timeout: 15_000 });
+  // The other rule for the same name, which nobody has to write again.
   await qr.root.getByRole("radio", { name: /하나뿐/ }).check();
-  await qr.root.getByRole("textbox", { name: "이름" }).fill("민준");
+  await expect(qr.root.getByRole("textbox", { name: "이름" })).toHaveValue("민준");
   await qr.root.getByRole("textbox", { name: "이름" }).press("Enter");
   await expect(qr.output).toContainText("QR이 바뀌자 연결이 끊겼습니다", { timeout: 15_000 });
   await qr.root.getByRole("radio", { name: /발급/ }).check();
@@ -125,15 +129,22 @@ async function tryMainScenes(page: Page) {
   await expect(answer.output).toContainText("시험 질문 30개에서 모두 기대한 검색 결과가 나왔고, FAQ에 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 
   const myd = await scene(page, "myd-app");
-  if (!(await page.locator("html.live").count())) await expect(myd.root.getByRole("radio", { name: "모두" })).toBeChecked();
+  const live = await page.locator("html.live").count();
+  // The first kind of data connects by itself, the visitor adds the others. The still picture shows how it ends.
+  if (live) await expect(myd.output).toContainText("쇼핑 데이터를 앱에 연결했습니다. 남은 3종", { timeout: 10_000 });
+  for (const name of ["건강검진", "진료기록", "금융"]) await myd.root.getByRole("checkbox", { name })[live ? "check" : "uncheck"]();
+  if (!live) {
+    await expect(myd.output).toContainText("쇼핑 데이터를 앱에 연결했습니다. 남은 3종");
+    for (const box of await myd.root.getByRole("checkbox").all()) await box.check();
+  }
   await expect(myd.output).toContainText("핵심 화면 6개", { timeout: 10_000 });
-  await myd.root.getByRole("radio", { name: "건강검진" }).check();
-  await expect(myd.output).toContainText("건강검진 데이터를 앱에 연결했습니다", { timeout: 10_000 });
+  await myd.root.getByRole("checkbox", { name: "진료기록" }).uncheck();
+  await expect(myd.output).toContainText("쇼핑, 건강검진, 금융 데이터를 앱에 연결했습니다. 남은 1종", { timeout: 10_000 });
   await myd.root.getByRole("radio", { name: "8시간 긴급 배포" }).check();
   await expect(myd.output).toContainText("앱이 시작 화면에 멈춘 모습입니다", { timeout: 10_000 });
   await myd.root.getByRole("slider").fill("8");
   await expect(myd.output).toContainText("앱이 열렸습니다", { timeout: 10_000 });
-  for (const [name, text] of [["공지 이미지 한 장", "653MB"], ["세 기술이 섞인 앱", "Swift"], ["만든 화면과 데이터", "핵심 화면 6개"]] as const) {
+  for (const [name, text] of [["공지 이미지 한 장", "653MB"], ["세 기술이 섞인 앱", "Swift"], ["만든 화면과 데이터", "앱에 연결했습니다"]] as const) {
     await myd.root.getByRole("radio", { name }).check();
     await expect(myd.output).toContainText(text, { timeout: 10_000 });
   }
@@ -214,6 +225,7 @@ test("보드에 손으로 이름을 쓰면 그 획이 보드에 남고, 확인�
   await page.goto("/");
   const { root, output } = await scene(page, "qr-session");
   await expect(output).toContainText("보드에 이름을 그리거나", { timeout: 15_000 });
+  await root.getByRole("button", { name: "지우기" }).click();
   const slot = (await page.locator("#slot").boundingBox())!;
   const at = (x: number, y: number) => [slot.x + (slot.width * (x + 0.7)) / 61.4, slot.y + (slot.height * (y + 0.7)) / 41.4] as const;
   await page.waitForTimeout(1500);
@@ -296,6 +308,8 @@ test("손가락으로도 자동차를 끌고, 보드를 한 번 누른 뒤에는
   before = await top();
   await swipe([14, 15], [44, 26]);
   expect(await top()).toBe(before);
+  // The first stroke wipes the example off.
+  await expect(qr.output).not.toContainText("예시");
   await qr.root.getByRole("button", { name: "확인 받기" }).click();
   await expect(qr.output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
   await context.close();
@@ -315,6 +329,40 @@ test("첫 화면을 누르면 다음 그림이 나오고, 조금 내리면 이�
   expect(Math.abs((await lit(page)) - name) / name).toBeLessThan(0.05);
 });
 
+test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘기며 어느 앱인지 알려 준다", async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [390, 844], [820, 1180], [1024, 768], [360, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const poke = page.getByRole("button", { name: "보드를 눌러 보세요" });
+    // After the opening show, when the name is back.
+    await page.waitForTimeout(5500);
+    await expect(poke).toHaveCSS("opacity", "1");
+    const box = (await poke.boundingBox())!;
+    for (const words of await page.locator("#hero h1, #hero .motto, #hero .proof li, #hero .act a").all()) {
+      const at = (await words.boundingBox())!;
+      const apart = box.x >= at.x + at.width || at.x >= box.x + box.width || box.y >= at.y + at.height || at.y >= box.y + box.height;
+      expect(apart, `${width}x${height} ${await words.textContent()}`).toBe(true);
+    }
+    expect(box.x >= 0 && box.x + box.width <= width && box.y + box.height <= height, `${width}x${height}`).toBe(true);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const poke = page.getByRole("button", { name: "보드를 눌러 보세요" });
+  await page.waitForTimeout(5500);
+  await poke.press("Enter");
+  await expect(page.locator("#hero .poke [role=status]")).toHaveText("라디오 앱");
+  await expect(page.locator("#hero .proof .now")).toContainText("tbn교통방송");
+  await poke.press("Enter");
+  await expect(page.locator("#hero .proof .now")).toContainText("장병e음");
+  // Once pressed by hand it goes, but the board still answers.
+  await page.mouse.click(1000, 300);
+  await expect(page.locator("#hero .poke [role=status]")).toHaveText("AI 답변");
+  await expect(poke).toHaveCSS("opacity", "0");
+  await poke.focus();
+  await page.keyboard.press("Enter");
+  await expect(poke).toHaveCSS("opacity", "1");
+});
+
 test("작업 페이지의 보드에서도 조작이 결과 글로 이어진다", async ({ page }) => {
   test.slow();
   const errors: string[] = [];
@@ -330,9 +378,9 @@ test("바로 가기로 온 사례의 보드에 앞 사례의 그림이 남지 �
     await page.evaluate(() => {
       location.hash = "#myd-app";
     });
-    await expect(page.locator("#myd-app output")).toContainText("핵심 화면 6개", { timeout: 10_000 });
+    await expect(page.locator("#myd-app output")).toContainText("남은 3종", { timeout: 10_000 });
     const board = async () => {
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(1200);
       return page.locator("#slot").screenshot();
     };
     const stopped = await board();
@@ -434,6 +482,30 @@ for (const part of [0.6, 0.42]) test(`보드가 사례로 넘어가는 중에 �
     await page.mouse.wheel(0, 50);
     await page.waitForTimeout(500);
     expect(Math.abs((await middle()) - card), `step ${i}`).toBeLessThan(0.008);
+  }
+});
+
+test("휴대폰에서 끝까지 내려도 방문자의 이름이 창 안에 온전히 있다", async ({ page }) => {
+  for (const [width, height] of [[390, 844], [375, 667], [430, 932], [820, 1180]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    // Every disc of the field, so that a cut would show.
+    await page.evaluate(() => sessionStorage.setItem("visitor-name", "_".repeat(134)));
+    await page.reload();
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(2500);
+    // The first row of pixels with light in it lies below the edge of the window, with all twenty rows under it.
+    const rows = await page.evaluate(() => {
+      const canvas = document.querySelector<HTMLCanvasElement>("#board")!;
+      const { data, width, height } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+      const lit = Array.from({ length: height }, (_, y) => {
+        let n = 0;
+        for (let x = 0; x < width; x += 1) if (data[(y * width + x) * 4 + 1]! > 200) n += 1;
+        return n > width * 0.3;
+      });
+      return { top: lit.indexOf(true) / (canvas.height / innerHeight) };
+    });
+    expect(rows.top, `${width}x${height}`).toBeGreaterThan(1);
   }
 });
 
@@ -773,6 +845,11 @@ test("결과 글이 길어져도 아래 글이 밀리지 않는다", async ({ pa
       for (const part of await root.locator(".controls > .choice").first().getByRole("radio").all()) {
         await check(part);
         for (const option of await root.locator("[data-when]").getByRole("radio").all()) await check(option);
+        for (const option of await root.locator("[data-when]").getByRole("checkbox").all()) {
+          await option.uncheck();
+          expect(await fits(), `${width} ${id} ${await output.textContent()}`).toBe(true);
+          await check(option);
+        }
       }
       if (id !== "qr-session") continue;
       await root.locator("input[value=pass]").check();
@@ -955,6 +1032,20 @@ test("신분증에 쓴 이름이 마지막 보드에 제 이름과 나란히 나
   const kept = () => page.evaluate(() => sessionStorage.getItem("visitor-name"));
   const first = await kept();
   expect(first).toMatch(/^[\w-]{134}$/);
+
+  // Wiped off the pass it is gone everywhere: here, on the last board, and in what the tab keeps.
+  await root.getByRole("button", { name: "지우기" }).click();
+  expect(await kept()).toBeNull();
+  await expect(page.locator("#contact").getByRole("button", { name: "지우기" })).toBeDisabled();
+  // The example is nobody's name, so it does not go to the last board.
+  await page.locator("#qr-session input[value=phone]").dispatchEvent("click");
+  await expect(output).toContainText("제 이름은 예시입니다", { timeout: 15_000 });
+  await root.getByRole("button", { name: "확인 받기" }).click();
+  await expect(output).toContainText("확인이 끝났습니다", { timeout: 10_000 });
+  expect(await kept()).toBeNull();
+  await root.getByRole("textbox", { name: "이름" }).fill("민준");
+  await root.getByRole("button", { name: "확인 받기" }).click();
+  await expect.poll(kept, { timeout: 10_000 }).toBe(first);
 
   const contact = page.locator("#contact");
   await contact.evaluate((e) => e.scrollIntoView());

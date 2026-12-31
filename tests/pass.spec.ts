@@ -46,6 +46,8 @@ test("휴대폰으로 QR을 열면 보드와 이어지고, 도중에 QR이 바�
   await phone.page.getByRole("button", { name: "확인 받기" }).click();
   await expect(board.output).toContainText("먼저 시작한 확인은 자기 연결에서 이어졌습니다", { timeout: 15_000 });
   await expect(phone.status).toContainText("이 휴대폰의 연결은 이어졌습니다");
+  // Nobody touched the board, and a screen reader there still hears how it ended.
+  await expect(board.root.locator("[data-done]")).toContainText("확인이 끝났습니다");
   expect(board.tokens.length).toBe(before + 1);
   // The name is on both screens and stays there until the tab is closed.
   const kept = (p: Page) => p.evaluate(() => sessionStorage.getItem("visitor-name"));
@@ -74,17 +76,61 @@ test("움직임을 줄인 보드에서도 휴대폰으로 시작한 확인이 �
   await phone.context.close();
 });
 
-test("두 번째 휴대폰이 자리를 이어받고, 그 휴대폰이 나가면 새 QR이 뜬다", async ({ page, browser }) => {
+test("같은 QR을 찍은 두 번째 휴대폰이 먼저 연결한 휴대폰을 밀어내지 않고, 그 휴대폰이 나가면 새 QR이 뜬다", async ({ page, browser }) => {
   const board = await openBoard(page);
   const first = await openPhone(browser, board.tokens[0]!);
   await expect(first.status).toContainText("보드와 연결됐습니다");
   const second = await openPhone(browser, board.tokens[0]!);
-  await expect(second.status).toContainText("보드와 연결됐습니다");
-  await expect(first.status).toContainText("다른 화면이 이 연결을 이어받았습니다");
+  await expect(second.status).toContainText("이미 썼거나 만료된 QR입니다");
+  await expect(first.status).toContainText("보드와 연결됐습니다");
   await expect(board.output).toContainText("휴대폰이 연결됐습니다");
   await second.context.close();
-  await expect(board.output).toContainText("보드의 QR을 찍어 보세요");
+  await expect(first.status).toContainText("보드와 연결됐습니다");
   await first.context.close();
+  await expect(board.output).toContainText("보드의 QR을 찍어 보세요");
+});
+
+test("확인하는 도중에 보드가 다른 장면으로 가도 휴대폰의 확인은 끝난다", async ({ page, browser }) => {
+  const board = await openBoard(page);
+  const phone = await openPhone(browser, board.tokens[0]!);
+  await expect(phone.status).toContainText("보드와 연결됐습니다");
+  await phone.page.locator("#name").fill("민준");
+  await phone.page.getByRole("button", { name: "확인 받기" }).click();
+  await expect(phone.status).toContainText("이름을 확인하는 중입니다");
+  await board.root.getByRole("radio", { name: /발급/ }).check();
+  await page.locator("#contact").evaluate((e) => e.scrollIntoView());
+  await expect(phone.status).toContainText("이 휴대폰의 연결은 이어졌습니다", { timeout: 10_000 });
+  await phone.context.close();
+});
+
+test("보드가 답하지 않으면 휴대폰이 기다리기를 그만둔다", async ({ page, browser }) => {
+  const board = await openBoard(page);
+  const phone = await openPhone(browser, board.tokens[0]!);
+  await expect(phone.status).toContainText("보드와 연결됐습니다");
+  // The computer sleeps: its page does nothing any more, and the connection stays.
+  await page.evaluate(() => {
+    const until = Date.now() + 16_000;
+    setTimeout(() => {
+      while (Date.now() < until);
+    });
+  });
+  await phone.page.locator("#name").fill("민준");
+  await phone.page.getByRole("button", { name: "확인 받기" }).click();
+  await expect(phone.status).toContainText("보드에서 답이 오지 않아", { timeout: 15_000 });
+  await phone.context.close();
+});
+
+test("연결이 안 되면 예시 신분증을 보여 주고, 다시 연결할 수 있다", async ({ page }) => {
+  let refuse = true;
+  await page.routeWebSocket(/\/live$/, (ws) => (refuse ? ws.close() : ws.connectToServer()));
+  await page.goto("/#qr-session");
+  const root = page.locator("#qr-session");
+  await expect(root.locator("output")).toContainText("휴대폰을 연결할 수 없어 이 화면에서 합니다. 제 이름은 예시입니다", { timeout: 20_000 });
+  refuse = false;
+  await root.getByRole("button", { name: "휴대폰 다시 연결하기" }).click();
+  await expect(root.locator("output")).toContainText("보드의 QR을 찍어 보세요", { timeout: 15_000 });
+  await expect(root.getByRole("radio", { name: "휴대폰", exact: true })).toBeChecked();
+  await expect(root.getByRole("button", { name: "휴대폰 다시 연결하기" })).toBeHidden();
 });
 
 test("연결이 하나뿐이면 도중에 바뀐 QR이 휴대폰의 연결을 끊는다", async ({ page, browser }) => {

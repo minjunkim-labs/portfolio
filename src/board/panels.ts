@@ -86,7 +86,7 @@ function region(): Panel {
       choose(root, "radio-part", () => (read(), scene.restart(), mark(), host.play()));
       choose(root, "region", () => (read(), scene.restart(false), host.play()));
       choose(root, "rule", () => (read(), scene.change(), host.play()));
-      choose(root, "place", () => (scene.drive(PLACES[chosen(root, "place") as keyof typeof PLACES]), host.play()));
+      choose(root, "place", () => ((scene.driven = true), scene.drive(PLACES[chosen(root, "place") as keyof typeof PLACES]), host.play()));
       read();
     },
   };
@@ -112,7 +112,7 @@ function reply(): Panel {
       if (!scene.over) return "예시 질문 30개가 들어오는 중입니다.";
       if (wrong) return `FAQ에 답이 없는 질문 ${wrong}개에도 AI가 답합니다. 기준이 너무 낮습니다.`;
       if (needless) return `FAQ에 답이 있는 질문 ${needless}개까지 사람에게 넘깁니다. 기준이 너무 높습니다.`;
-      return `FAQ에 답이 있는 질문 ${answered.length}개에는 답하고, 답이 없는 ${EXAMPLES.length - answered.length}개는 사람에게 넘깁니다. 알맞은 기준입니다.`;
+      return `FAQ에 답이 있는 질문 ${answered.length}개에는 답하고, 답이 없는 ${EXAMPLES.length - answered.length}개는 사람에게 넘깁니다. 이 예시에서는 맞게 나눴습니다.`;
     },
     start: () => scene.restart(),
     grip: {
@@ -146,11 +146,10 @@ function reply(): Panel {
 function app(): Panel {
   const scene = new AppScene();
   let root: HTMLElement;
-  /** The controls say what the board shows. With two or three kinds of data none of the choices fits. */
+  /** The controls say what the board shows. */
   const mark = () => {
-    const { joined, revive } = scene;
-    const now = joined.length === DATA.length ? "-1" : joined.length === 1 ? String(joined[0]) : "";
-    for (const input of root.querySelectorAll<HTMLInputElement>("input[name=data]")) input.checked = input.value === now;
+    const { revive } = scene;
+    for (const input of root.querySelectorAll<HTMLInputElement>("input[name=data]")) input.checked = scene.has(Number(input.value));
     const range = $<HTMLInputElement>("input[type=range]", root);
     range.value = String(revive.looks);
     range.setAttribute("aria-valuetext", opens(revive.looks) ? "신호가 온 뒤" : "신호가 오기 전");
@@ -158,9 +157,12 @@ function app(): Panel {
   const texts: Record<Chapter, () => string> = {
     mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 함께 있습니다. 홈에서 뒤로 가기를 밀면 화면이 멈추던 문제는, 돌아갈 화면이 있을 때만 허용하게 고쳤습니다.",
     screens: () => {
-      const { joined } = scene;
-      if (scene.screens < SCREENS) return joined.length ? `${joined.map((i) => DATA[i]).join(", ")} 데이터를 앱에 연결하는 중입니다.` : "데이터 그림을 앱으로 끌거나 눌러 보세요.";
-      return `${joined.map((i) => DATA[i]).join(", ")} 데이터를 앱에 연결했습니다. 데이터 거래 개편에서는 핵심 화면 ${SCREENS}개를 만들어 서버 API와 연결했습니다.`;
+      const names = scene.joined.map((i) => DATA[i]).join(", ");
+      const left = DATA.length - scene.joined.length;
+      if (!names) return "데이터 그림을 앱으로 끌거나 눌러 보세요.";
+      if (left) return `${names} 데이터를 앱에 연결했습니다. 남은 ${left}종도 앱에 넣어 보세요.`;
+      if (scene.screens < SCREENS) return `데이터 ${DATA.length}종을 모두 연결해 앱의 화면이 열리는 중입니다.`;
+      return `데이터 ${DATA.length}종을 모두 앱에 연결했습니다. 데이터 거래 개편에서는 핵심 화면 ${SCREENS}개를 만들어 서버 API와 연결했습니다.`;
     },
     update: () => {
       if (!scene.revive.over) return "앱을 켜는 중입니다.";
@@ -187,7 +189,10 @@ function app(): Panel {
         scene.drag(x, y, first);
         mark();
       },
-      release: () => scene.release(),
+      release() {
+        scene.release();
+        mark();
+      },
     },
     wire(element, host) {
       root = element;
@@ -197,9 +202,9 @@ function app(): Panel {
         mark();
         host.play();
       });
-      choose(root, "data", () => {
-        const data = Number(chosen(root, "data"));
-        scene.connect(data < 0 ? DATA.map((_, i) => i) : [data]);
+      choose(root, "data", (value) => {
+        scene.toggle(Number(value));
+        mark();
         host.play();
       });
       $<HTMLInputElement>("input[type=range]", root).addEventListener("input", (e) => {

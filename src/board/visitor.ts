@@ -21,5 +21,15 @@ export const remember = (name: Uint8Array) => {
   }
   dispatchEvent(new Event("visitor"));
 };
+/** The name is gone everywhere: from the store, and from every board that shows it. */
+export const forget = () => {
+  spoken = null;
+  try {
+    sessionStorage.removeItem(NAME);
+  } catch {
+    // Nothing was kept.
+  }
+  dispatchEvent(new Event("visitor"));
+};
 export const written = (text: string) =>
   textBits(text, (width, height) => Object.assign(document.createElement("canvas"), { width, height }), getComputedStyle(document.documentElement).getPropertyValue("--font-body"));

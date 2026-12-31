@@ -36,6 +36,7 @@ const { id } = Astro.props as { id: string };
         <p class="buttons">
           <button type="button" class="button" data-act="check">확인 받기</button>
           <button type="button" class="button quiet" data-act="clear">지우기</button>
+          <button type="button" class="button quiet" data-act="rejoin" hidden>휴대폰 다시 연결하기</button>
         </p>
       </div>
       <p class="try-only">체험용 장면이고, 실제 신분 확인이 아닙니다. 쓴 이름은 연결한 두 화면에만 보이고 서버에 저장하지 않으며, 탭을 닫으면 사라집니다.</p>
@@ -63,7 +64,7 @@ const { id } = Astro.props as { id: string };
   <>
     <Choice pairs name="chapter" legend="볼 장면" options={[{ value: "screens", label: "만든 화면과 데이터" }, { value: "update", label: "8시간 긴급 배포" }, { value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "세 기술이 섞인 앱" }]} />
     <div data-when="screens">
-      <Choice name="data" legend="연결할 데이터" options={[{ value: "-1", label: "모두" }, ...DATA.map((label, i) => ({ value: String(i), label }))]} />
+      <Choice many name="data" legend="앱에 연결할 데이터(여러 개 선택)" options={DATA.map((label, i) => ({ value: String(i), label }))} />
     </div>
     <label class="range" data-when="update">
       <span>앱이 네트워크를 확인하는 때</span>

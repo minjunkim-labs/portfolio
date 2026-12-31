@@ -21,7 +21,7 @@ export const TOKEN = new RegExp(`^[${LETTERS}]{${ROOM_LONG + CODE_LONG}}$`);
 export const secret = (length: number) => [...crypto.getRandomValues(new Uint8Array(length))].map((v) => LETTERS[v & 31]).join("");
 
 /** Why the server ended a connection. */
-export const ENDS = { late: 4001, cut: 4002, left: 4003, busy: 4004, time: 4005, bad: 4006 } as const;
+export const ENDS = { late: 4001, cut: 4002, left: 4003, time: 4005, bad: 4006 } as const;
 
 export type ToBoard = { t: "qr"; token: string } | { t: "in" } | { t: "draw"; name: string } | { t: "check"; name: string } | { t: "cut" } | { t: "out" };
 export type FromBoard = { t: "next" } | { t: "links"; links: Links } | { t: "done" } | { t: "drop" };
