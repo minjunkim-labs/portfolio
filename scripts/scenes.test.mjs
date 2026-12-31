@@ -305,7 +305,8 @@ test("이름: 읽을 수 있는 크기로 한 줄이나 두 줄에 놓이고, �
     const set = fit(name, width);
     assert.deepEqual([set.shown, set.lines.length], [name, lines]);
     assert.ok(set.size >= SMALLEST, name);
-    assert.equal(set.lines.join(""), name.replace(lines > 1 ? / / : /$^/, ""));
+    // Only the blank where the line breaks is gone.
+    assert.equal(set.lines.join(""), lines > 1 ? name.replace(" ", "") : name);
   }
   // Words stay whole where that costs little.
   assert.deepEqual(fit("하이헬로우 안녕?", width).lines, ["하이헬로우", "안녕?"]);
