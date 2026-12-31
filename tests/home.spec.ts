@@ -44,7 +44,9 @@ test("작업 15개가 첫 화면에서 모두 이어지고, 저마다 역할을 
   expect(new Set(links).size).toBe(15);
   // The order the owner chose: the widest responsibility first.
   expect(await page.locator(".scene[id]").evaluateAll((els) => els.map((e) => e.id))).toEqual(["tbn-app", "qr-session", "cs-answer", "myd-app"]);
-  await expect(page.locator(".scene[id] .role strong", { hasText: "한 일" })).toHaveCount(4);
+  const roles = page.locator(".scene[id] .role");
+  await expect(roles).toHaveCount(4);
+  for (const role of await roles.all()) await expect(role).not.toBeEmpty();
   // Five of the other works are in sight, the rest one press away.
   await expect(page.locator(".others li:visible")).toHaveCount(5);
   await page.getByText("다른 작업 6개 더 보기").click();
@@ -746,7 +748,7 @@ test("첫 화면에서 스크롤하지 않아도 직무, 이력서, 아래로 �
     await page.goto("/");
     const hero = page.locator("#hero");
     const nav = (await page.locator(".site-nav").boundingBox())!;
-    for (const part of [page.locator("h1"), hero.locator(".proof"), hero.getByRole("link", { name: "연락하기" }), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /조작해 보세요/ })]) {
+    for (const part of [page.locator("h1"), hero.locator(".proof"), hero.getByRole("link", { name: "연락하기" }), hero.getByRole("link", { name: "이력서 PDF" }), hero.getByRole("link", { name: /만져 보세요/ })]) {
       const box = (await part.boundingBox())!;
       expect(box.y, `${width}x${height}`).toBeGreaterThanOrEqual(nav.y + nav.height);
       // Its middle: on a phone with the browser bars open the last line may touch the edge.
@@ -818,7 +820,7 @@ test("창이 첫 화면보다 낮으면 끝까지 내려 본 뒤에 보드가 �
     expect(title.y + title.height, `${width}x${height}`).toBeLessThanOrEqual(height);
     const [proof, act] = [(await page.locator("#hero .proof").boundingBox())!, (await page.locator("#hero .act .button").first().boundingBox())!];
     expect(act.y, `${width}x${height}`).toBeGreaterThanOrEqual(proof.y + proof.height);
-    const cue = page.locator("#hero").getByRole("link", { name: /조작해 보세요/ });
+    const cue = page.locator("#hero").getByRole("link", { name: /만져 보세요/ });
     await page.evaluate(() => scrollTo(0, document.querySelector("#hero .pin")!.clientHeight - innerHeight));
     await expect(cue).toBeInViewport({ ratio: 1 });
     await expect(page.locator("#hero .act")).toHaveCSS("opacity", "1");
@@ -880,7 +882,7 @@ test("좁은 화면에서 초점이 고정된 보드 뒤에 숨지 않는다", a
   }
 });
 
-test("맡길 수 있는 일을 고르면 그 사례로 가고, 아래 길잡이가 지금 자리를 알려 준다", async ({ page }) => {
+test("대표 작업을 고르면 그 사례로 가고, 아래 길잡이가 지금 자리를 알려 준다", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#rail")).toBeHidden();
   await page.getByRole("link", { name: /고객 문의에 답하는 AI/ }).click();

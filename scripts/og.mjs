@@ -29,7 +29,7 @@ export function ogHtml({ tokens }, page, font = "") {
   div { position: absolute; left: 72px; bottom: 54px; }
   h1 { font-size: 62px; font-weight: 800; line-height: 1.15; letter-spacing: -0.04em; }
   p { margin-top: 14px; font-size: 27px; font-weight: 500; color: ${v("--board-muted")}; }
-</style><body><svg viewBox="-0.5 -0.5 ${frame.cols} ${frame.rows}">${line(v("--disc-off"), rows)}${line(v("--brand"), toPaths(frame).on)}</svg><div><h1>${headline}</h1><p>iOS·React Native 앱을 출시·운영하고, 그 배포와 서버까지 다뤄 온 엔지니어</p></div></body></html>`;
+</style><body><svg viewBox="-0.5 -0.5 ${frame.cols} ${frame.rows}">${line(v("--disc-off"), rows)}${line(v("--brand"), toPaths(frame).on)}</svg><div><h1>${headline}</h1><p>iOS·React Native 모바일 엔지니어</p></div></body></html>`;
 }
 
 const currentHtml = (font) => ogHtml(loadDesign(), readFileSync(at("src/pages/index.astro"), "utf8"), font);

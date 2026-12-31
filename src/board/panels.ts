@@ -155,7 +155,7 @@ function app(): Panel {
     range.setAttribute("aria-valuetext", opens(revive.looks) ? "신호가 온 뒤" : "신호가 오기 전");
   };
   const texts: Record<Chapter, () => string> = {
-    mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 함께 있습니다. 홈에서 뒤로 가기를 밀면 화면이 멈추던 문제는, 돌아갈 화면이 있을 때만 허용하게 고쳤습니다.",
+    mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 있습니다. Flutter 화면에서 돌아와 홈에서 뒤로 가기 스와이프를 하면 화면이 멈췄습니다. 돌아갈 화면이 있을 때만 받게 고쳤습니다.",
     screens: () => {
       const names = scene.joined.map((i) => DATA[i]).join(", ");
       const left = DATA.length - scene.joined.length;
@@ -169,7 +169,7 @@ function app(): Panel {
       if (scene.revive.open) return "앱이 열렸습니다. 고친 버전은 신호가 온 뒤에 초기화를 다시 실행합니다. 긴급 심사에 제출한 지 8시간 만에 배포했습니다.";
       return "새 iOS에서 앱이 시작 화면에 멈춘 모습입니다. 네트워크 신호가 오기 전에 확인했기 때문입니다. 확인하는 때를 신호 뒤로 옮겨 보세요.";
     },
-    image: () => "테스트 중에 공지 이미지 한 장이 앱을 종료시키는 것을 발견했습니다. 화면 크기에 맞춰 줄여서 읽게 고쳐, 필요한 메모리가 계산상 약 653MB에서 3MB로 줄었습니다.",
+    image: () => "테스트 중에 공지 이미지 한 장이 앱을 종료시키는 것을 발견해, 줄여 읽게 고쳤습니다. 메모리는 원본이면 약 653MB, 393pt·3배율 기기에서는 약 3MB입니다(계산값).",
   };
   return {
     scene,
