@@ -33,9 +33,9 @@ const shown = scene?.id ?? work.id;
       <Bench id={shown} scene={stills[shown] ?? dotsScene(work.id)}>
         {scene ? (
           <>
-            <Controls id={shown} more />
+            <Controls id={shown} notes={scene.notes} more />
             {scene.key && <p class="note"><strong>보드 보는 법.</strong> {scene.key}</p>}
-            <p class="note">{/* The mobile ID says it in its own words. */ MAIN.includes(work.id) && work.id !== "qr-session" && "보드의 장면은 시뮬레이션이고, 실제 앱 화면이 아닙니다. "}{[scene.note, scene.more].filter(Boolean).join(" ")}</p>
+            <p class="note">{/* The mobile ID says it in its own words. */ MAIN.includes(work.id) && work.id !== "qr-session" && "보드의 장면은 시뮬레이션이고, 실제 앱 화면이 아닙니다. "}{scene.note}</p>
           </>
         ) : <p class="note">{dots[work.id]!.caption}</p>}
       </Bench>
@@ -49,7 +49,7 @@ const shown = scene?.id ?? work.id;
         <p>{work.turn}</p>
         <h2>결과</h2>
         <p>{work.result}</p>
-        {work.more && <><h2>{work.more.title}</h2><p>{work.more.body}</p></>}
+        {work.more && <><h2>{work.more.title}</h2>{work.more.body.split("\n").map((p) => <p>{p}</p>)}</>}
         {work.note && <p class="where">{work.note}</p>}
         {work.link && <p><a class="button quiet" href={work.link.href}>{work.link.label}</a></p>}
       </div>

@@ -7,7 +7,7 @@ import { dots } from "../src/board/dots.ts";
 import { BUILT, SERVED } from "../src/board/hash.ts";
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS } from "../src/board/frame.ts";
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
-import { PLACES, REGIONS } from "../src/board/korea.ts";
+import { STOPS, REGIONS } from "../src/board/korea.ts";
 import { LARGEST, PAD, reach, size, wide } from "../src/board/labels.ts";
 import { answers, AnswerScene, AppScene, ashore, BorderScene, CHAPTERS, EXAM, EXAMPLES, IdScene, LocalScene, proves, regions, regionAt, stationFor, STEPS } from "../src/board/live.ts";
 import { FIRST, heroScenes, heroView, OfferScene, RIGHT, yearsScene } from "../src/board/story.ts";
@@ -251,10 +251,14 @@ test("끊긴 적 없는 작업이 없으면, 3번 끊어 보기가 새 작업을
 });
 
 test("교통방송: 천안에서는 가까운 방송국과 사는 지역이 다르고, 경계로 고르면 어디서나 자기 지역이 나온다", () => {
-  const name = (place, rule) => REGIONS[stationFor(...PLACES[place], rule)].name;
-  assert.equal(name("천안", "near"), "충북");
-  assert.notEqual(name("천안", "border"), "충북");
-  for (const place of Object.keys(PLACES)) assert.ok(stationFor(...PLACES[place], "border"));
+  const name = (place, rule) => REGIONS[stationFor(...STOPS[place], rule)].name;
+  assert.equal(name("C", "near"), "충북");
+  assert.notEqual(name("C", "border"), "충북");
+  // The car stops inside every region. Only in 천안 does the old rule find the neighbours.
+  for (const region of regions) {
+    assert.equal(stationFor(...STOPS[region], "border"), region);
+    assert.equal(stationFor(...STOPS[region], "near"), region === "C" ? "B" : region);
+  }
   assert.equal(Object.keys(REGIONS).length, 13);
 });
 
@@ -290,7 +294,7 @@ test("교통방송: 자동차가 가는 동안에도 어디에서 멈출지 말�
     scene.restart();
     scene.step(0.1);
     const here = () => [...(scene.here ?? scene.me)];
-    assert.deepEqual([...scene.goal], [...PLACES["천안"]]);
+    assert.deepEqual([...scene.goal], [...STOPS.C]);
     assert.notDeepEqual(here(), [...scene.goal]);
     settle(scene);
     assert.deepEqual(here(), [...scene.goal]);
@@ -322,7 +326,7 @@ test("교통방송: 자동차를 끄는 동안 경계를 넘는 그 자리에서
   const scene = new BorderScene();
   scene.restart();
   settle(scene);
-  assert.deepEqual([...scene.me], [...PLACES["천안"]]);
+  assert.deepEqual([...scene.me], [...STOPS.C]);
   // Down through the country and out to the sea, half a disc at a time. The map goes on under the hand.
   const drive = (rule) => {
     scene.restart();

@@ -60,7 +60,7 @@ export const MAP_SMALL = [
   ".##...........",
 ];
 
-/** The 13 regions of the radio, with the disc where each station is, roughly. */
+/** The 13 regions of the radio, named as in the App Store, with the disc where each station is, roughly. */
 export const REGIONS = {
   G: { name: "경인", at: [5, 9] },
   W: { name: "강원", at: [11, 9] },
@@ -78,10 +78,19 @@ export const REGIONS = {
 } as const satisfies Record<string, { name: string; at: readonly [number, number] }>;
 export type Region = keyof typeof REGIONS;
 
-export const PLACES = {
-  서울: [5, 8],
-  천안: [6, 14],
-  강릉: [17, 6],
-  광주: [4, 27],
-  부산: [18, 27],
-} as const satisfies Record<string, readonly [number, number]>;
+/** Where the car stops in each region. For 충남 it is 천안, where the nearest station belongs to the neighbours. */
+export const STOPS: Record<Region, readonly [number, number]> = {
+  G: [6, 8],
+  W: [13, 6],
+  B: [10, 14],
+  C: [6, 14],
+  D: [7, 16],
+  J: [6, 22],
+  K: [5, 28],
+  T: [16, 20],
+  N: [18, 15],
+  U: [20, 23],
+  S: [18, 26],
+  Y: [14, 26],
+  E: [5, 36],
+};

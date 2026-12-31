@@ -3,19 +3,20 @@
 import "./controls.css";
 import Choice from "./Choice.astro";
 import { BUILT, SERVED } from "../board/hash";
-import { PLACES } from "../board/korea";
-import { DATA, STEPS } from "../board/live";
+import { REGIONS } from "../board/korea";
+import { DATA } from "../board/live";
 import { LONGEST } from "../board/pad";
 import { HOURS, WAITS } from "../board/revive";
 import { BATCH, CUTS } from "../board/scenes";
 
 /** `more`: the page of the case also has the scenes that the home page leaves out. */
-const { id, more = false } = Astro.props as { id: string; more?: boolean };
+/** `notes`: what a part of the scene has to say about itself, by the value of the choice that brings it up. */
+const { id, more = false, notes = {} } = Astro.props as { id: string; more?: boolean; notes?: Record<string, string> };
 ---
 
 <div class="controls" data-controls data-for={id} hidden>
   {id === "tbn-border" && <Choice name="rule" legend="방송국을 고르는 방법" options={[{ value: "near", label: "가까운 방송국 (고치기 전)" }, { value: "border", label: "시도 경계 (고친 뒤)" }]} />}
-  {(id === "tbn-app" || id === "tbn-border") && <Choice name="place" legend="자동차를 보낼 곳" options={Object.keys(PLACES).map((value) => ({ value, label: value }))} />}
+  {(id === "tbn-app" || id === "tbn-border") && <Choice cells name="place" legend="자동차를 보낼 지역" options={Object.entries(REGIONS).map(([value, { name }]) => ({ value, label: name }))} />}
   {id === "qr-session" && (
     <div class="sign">
       <label class="file"><span>이름</span><input type="text" data-name maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" /></label>
@@ -27,10 +28,10 @@ const { id, more = false } = Astro.props as { id: string; more?: boolean };
   )}
   {id === "qr-phone" && (
   <>
-    <Choice name="id-part" legend="볼 장면" options={[{ value: "pass", label: "내 휴대폰으로 해 보기" }, { value: "issue", label: `발급 ${STEPS}단계` }, { value: "offline", label: "오프라인 확인" }]} />
+    <Choice name="id-part" legend="볼 장면" options={[{ value: "pass", label: "내 휴대폰으로 해 보기" }, { value: "issue", label: "발급되는 과정" }, { value: "offline", label: "오프라인 확인" }]} />
     <div data-when="pass">
-      <div data-where><Choice name="pass-on" legend="신분증이 될 화면" options={[{ value: "phone", label: "휴대폰" }, { value: "here", label: "이 화면" }]} /></div>
-      <Choice name="links" legend="확인하는 연결" options={[{ value: "each", label: "확인마다 따로 (고친 뒤)" }, { value: "one", label: "하나뿐 (고치기 전)" }]} />
+      <div data-where><Choice name="pass-on" legend="신분증으로 쓸 화면" options={[{ value: "phone", label: "휴대폰" }, { value: "here", label: "이 화면" }]} /></div>
+      <Choice name="links" legend="QR이 바뀔 때의 연결" options={[{ value: "each", label: "확인마다 따로 (고친 뒤)" }, { value: "one", label: "하나뿐 (고치기 전)" }]} />
       <p class="buttons" data-on="phone"><button type="button" class="button" data-act="qr">새 QR 띄우기</button></p>
       <div class="sign" data-on="here" hidden>
         <label class="file"><span>이름</span><input type="text" data-name maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" /></label>
@@ -44,13 +45,13 @@ const { id, more = false } = Astro.props as { id: string; more?: boolean };
     </div>
     <p class="buttons" data-when="issue"><button type="button" class="button" data-act="issue">처음부터 발급하기</button></p>
     <div data-when="offline">
-      <Choice name="proof" legend="QR에 담긴 증명" options={[{ value: "same", label: "만든 그대로" }, { value: "changed", label: "조금 바꿔서" }]} />
+      <Choice name="proof" legend="QR에 담긴 증명" options={[{ value: "same", label: "만든 그대로" }, { value: "changed", label: "도중에 바뀐 것" }]} />
     </div>
   </>
   )}
   {id === "cs-answer" && (
   <>
-    <Choice name="ai-part" legend="볼 장면" options={[{ value: "line", label: "조건 정하기" }, { value: "exam", label: "시험 질문 30개로 확인하기" }]} />
+    <Choice name="ai-part" legend="볼 장면" options={[{ value: "line", label: "답하는 기준 옮기기" }, { value: "exam", label: "운영 전 시험 결과" }]} />
     <p class="buttons" data-when="exam"><button type="button" class="button" data-act="exam">시험 결과 다시 보기</button></p>
     <div data-when="line">
     <label class="range">
@@ -63,7 +64,7 @@ const { id, more = false } = Astro.props as { id: string; more?: boolean };
   )}
   {id === "myd-app" && (
   <>
-    <Choice pairs={more} name="chapter" legend="볼 장면" options={[{ value: "trade", label: "데이터 거래" }, { value: "update", label: `${HOURS}시간 긴급 배포` }, ...(more ? [{ value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "세 기술이 섞인 앱" }] : [])]} />
+    <Choice pairs={more} name="chapter" legend="볼 장면" options={[{ value: "trade", label: "데이터 거래" }, { value: "update", label: "멈춘 앱 긴급 배포" }, ...(more ? [{ value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "세 기술이 섞인 앱" }] : [])]} />
     <div data-when="trade">
       <Choice many name="data" legend="기업에 제공할 데이터(여러 개 선택)" options={DATA.map((label, i) => ({ value: String(i), label }))} />
     </div>
@@ -130,4 +131,5 @@ const { id, more = false } = Astro.props as { id: string; more?: boolean };
   )}
   <output aria-live="off"></output>
   <p class="sr" data-done aria-live="polite"></p>
+  {/* The home page has no picture of the notice, so it says nothing about its size. */ Object.entries(notes).filter(([when]) => more || when !== "image").map(([when, text]) => <p class="note" data-when={when}>{text}</p>)}
 </div>

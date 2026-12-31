@@ -1,8 +1,8 @@
 // The controls and the result text of every scene, by the id of its case. The home page and the page of a case share them.
-import { AnswerScene, AppScene, BorderScene, DATA, EXAM, EXAMPLES, LocalScene, type AnswerPart, type Chapter, type Rule } from "./live.ts";
+import { AnswerScene, AppScene, BorderScene, DATA, EXAM, EXAMPLES, LocalScene, regionAt, type AnswerPart, type Chapter, type Rule } from "./live.ts";
 import { card } from "./card.ts";
 import { issue } from "./issue.ts";
-import { PLACES, REGIONS } from "./korea.ts";
+import { REGIONS, STOPS, type Region } from "./korea.ts";
 import { $, choose, chosen, part, type Host, type Panel } from "./panel.ts";
 import { HOURS } from "./revive.ts";
 import { GateScene, HashScene, QueueScene, SessionsScene, SplashScene, TASK_AT, launch } from "./scenes.ts";
@@ -34,15 +34,13 @@ function offer(): Panel {
   };
 }
 
-/** The name of a place that the controls know. */
-const placeAt = (at: readonly [number, number]) => Object.entries(PLACES).find(([, [x, y]]) => x === at[0] && y === at[1])?.[0];
-/** What both scenes with a car have in common: the places to drive to, and a hand on the car. */
+/** What both scenes with a car have in common: the regions to drive to, and a hand on the car. */
 function drive(scene: LocalScene | BorderScene, report: () => string, wire: (root: HTMLElement, host: Host) => void = () => {}): Panel {
   let root: HTMLElement;
   /** The controls say where the car is, or where it is driving to. */
   const mark = () => {
-    const name = placeAt(scene.goal);
-    for (const input of root.querySelectorAll<HTMLInputElement>("input[name=place]")) input.checked = input.value === name;
+    const region = regionAt(...scene.goal);
+    for (const input of root.querySelectorAll<HTMLInputElement>("input[name=place]")) input.checked = input.value === region;
   };
   return {
     scene,
@@ -51,7 +49,7 @@ function drive(scene: LocalScene | BorderScene, report: () => string, wire: (roo
       scene.restart();
       mark();
     },
-    // The browser may have brought back an older choice of the place.
+    // The browser may have brought back an older choice.
     rest: mark,
     press(x, y) {
       if (!scene.go(x, y)) return false;
@@ -74,7 +72,7 @@ function drive(scene: LocalScene | BorderScene, report: () => string, wire: (roo
       root = element;
       choose(root, "place", () => {
         scene.driven = true;
-        scene.drive(PLACES[chosen(root, "place") as keyof typeof PLACES]);
+        scene.drive(STOPS[chosen(root, "place") as Region]);
         host.play();
       });
       wire(root, host);
@@ -89,9 +87,11 @@ function border(): Panel {
   const scene = new BorderScene();
   const report = () => {
     const [real, heard] = [REGIONS[scene.home].name, REGIONS[scene.station].name];
-    const where = placeAt(scene.me);
-    if (scene.home === scene.station) return `${where ? `${where}에서` : `지금 ${real} 지역을 지납니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. 맞게 골랐습니다.`;
-    return `${where ? `${where}은 ${real}인데,` : `지금 ${real} 지역을 지나는데,`} ${heard} 방송이 나옵니다. 직선거리로는 ${heard} 방송국이 더 가깝기 때문입니다.`;
+    const [x, y] = scene.me;
+    // The one place that the page tells about.
+    const cheonan = x === STOPS.C[0] && y === STOPS.C[1];
+    if (scene.home !== scene.station) return `${cheonan ? "천안은 충남인데," : `지금 ${real} 지역인데,`} ${heard} 방송이 나옵니다. 직선거리로는 ${heard} 방송국이 더 가깝기 때문입니다.`;
+    return `${cheonan ? "천안에서" : `지금 ${real} 지역입니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. ${scene.rule === "border" ? "시도 경계로 찾아 맞게 골랐습니다." : "맞게 골랐습니다."}`;
   };
   return drive(scene, report, (root, host) => {
     scene.rule = chosen(root, "rule") as Rule;
@@ -117,7 +117,7 @@ function reply(): Panel {
     report() {
       if (scene.part === "exam") {
         const { all, outside } = EXAM;
-        return scene.tested < all ? `시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `샘플 FAQ로 만든 시험 질문 ${all}개에서 모두 기대한 검색 결과가 나왔고, FAQ에 없는 ${outside}개에는 답하지 않았습니다.`;
+        return scene.tested < all ? `운영하기 전에 시험한 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `운영하기 전에 질문 ${all}개로 시험한 결과입니다. 모두 기대한 검색 결과가 나왔고, FAQ에 답이 없는 ${outside}개에는 답하지 않았습니다.`;
       }
       const { answered, wrong, needless } = scene.split;
       if (!scene.over) return "예시 질문 30개가 들어오는 중입니다.";
@@ -166,7 +166,7 @@ function app(): Panel {
     range.setAttribute("aria-valuetext", `${revive.hour}시간, ${revive.open ? "앱이 열림" : "앱이 멈춰 있음"}`);
   };
   const texts: Record<Chapter, () => string> = {
-    mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 있습니다. Flutter 화면에서 돌아와 홈에서 뒤로 가기 스와이프를 하면 화면이 멈췄습니다. 돌아갈 화면이 있을 때만 받게 고쳤습니다.",
+    mix: () => "MyD는 Swift로 만든 앱에 Flutter와 React Native로 만든 화면이 섞여 있습니다. Flutter 화면을 보고 홈으로 돌아와 뒤로 가기로 밀면 화면이 멈추던 문제를 고쳤습니다.",
     trade: () => {
       const names = scene.given.map((i) => DATA[i]).join(", ");
       const left = DATA.length - scene.given.length;
@@ -178,11 +178,11 @@ function app(): Panel {
     },
     update: () => {
       const { hour, open } = scene.revive;
-      if (open) return `긴급 심사에 제출한 지 ${HOURS}시간 만에 고친 버전을 배포했습니다. 앱이 네트워크 신호보다 먼저 확인해 멈춘 것이라, 신호가 온 뒤에 초기화를 다시 실행하게 고쳤습니다.`;
+      if (open) return `긴급 심사에 제출한 지 ${HOURS}시간 만에 고친 버전을 배포했습니다. 네트워크 신호가 늦게 오면 멈추던 앱을, 신호가 온 뒤에 이어서 시작하게 고쳤습니다.`;
       const since = hour ? `고친 버전을 긴급 심사에 제출하고 ${hour}시간이 지났습니다.` : "고친 버전을 긴급 심사에 막 제출했습니다.";
-      return `${since} 새 iOS에서는 앱이 아직 시작 화면에 멈춰 있습니다. 시간을 ${HOURS}시간까지 옮겨 보세요.`;
+      return `iOS 26.4가 나온 뒤 앱이 시작 화면에서 멈췄습니다. ${since} 배포될 때까지 시간을 옮겨 보세요.`;
     },
-    image: () => "테스트 중에 공지 이미지 한 장이 앱을 종료시키는 것을 발견해, 줄여 읽게 고쳤습니다. 메모리는 원본이면 약 653MB, 393pt·3배율 기기에서는 약 3MB입니다(계산값).",
+    image: () => "크기가 너무 큰 공지 이미지 한 장이 앱을 강제 종료시켰습니다. 원본 그대로 읽으면 메모리가 약 653MB 필요했습니다. 화면에 맞춰 줄여 읽게 고쳐, 이제 약 3MB면 됩니다.",
   };
   return {
     scene,

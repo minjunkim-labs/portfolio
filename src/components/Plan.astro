@@ -7,7 +7,7 @@ const { plan } = Astro.props as { plan: Plan };
 
 <section class="plan" aria-labelledby="plan-title">
   <h2 id="plan-title">한눈에 보는 구조</h2>
-  <p class="where">{plan.note} 과정에 붙은 번호는 설계 질문의 번호입니다.</p>
+  <p class="where">{plan.note} 번호는 그 단계에서 정해야 했던 질문입니다.</p>
   <div class="both">
     <div class="map">
       {plan.steps.map(({ name, detail, ask }, i) => (

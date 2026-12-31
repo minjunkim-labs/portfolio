@@ -136,7 +136,7 @@ export function issue(): Panel {
       if (said) return said;
       if (scene.example) return `제 이름은 예시입니다. ${reach.hands ? "보드에 이름을 그리거나 " : ""}이름 칸에 적어 보세요.`;
       if (scene.empty) return "이름을 쓰면 신분증이 나옵니다.";
-      return `${STEPS}단계를 거쳐 신분증이 발급됐습니다. 이제 QR로 확인해 보세요.`;
+      return "신분증이 발급됐습니다. 이제 QR로 확인해 보세요.";
     },
     start: () => scene.restart(),
     press() {

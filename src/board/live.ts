@@ -1,6 +1,6 @@
 // The scenes of the main cases. As in scenes.ts, each rule (`stationFor`, `answers`) stands apart from its drawing.
 import { ALERT, Frame, OFF, ON, PAPER, type Face } from "./frame.ts";
-import { MAP, PLACES, REGIONS, type Region } from "./korea.ts";
+import { MAP, REGIONS, STOPS, type Region } from "./korea.ts";
 import { spell, SYLLABLE } from "./syllables.ts";
 import { reach, touch, type Label } from "./labels.ts";
 import { PassScene } from "./pass.ts";
@@ -54,7 +54,7 @@ const middle = ([x, y]: Spot): Spot => [x + 0.5, y + 0.5];
 /** A car on the map: it drives by itself, or a hand takes it along. */
 class Driver {
   /** Where the car is, in discs of the map. */
-  at: Spot = middle(PLACES.천안);
+  at: Spot = middle(STOPS.C);
   private from: Spot = this.at;
   private to: Spot = this.at;
   private trip = 0;
@@ -120,9 +120,9 @@ export class LocalScene implements Scene {
 
   /** The car drives over the first border by itself. */
   restart() {
-    this.car.put(middle(PLACES.서울));
+    this.car.put(middle(STOPS.G));
     this.since = TURNED;
-    this.car.drive(PLACES.천안, FIRST_TRIP);
+    this.car.drive(STOPS.C, FIRST_TRIP);
   }
   drive(to: Spot, seconds = 0.9) {
     this.driven = true;
@@ -235,8 +235,8 @@ export class BorderScene implements Scene {
   /** From the beginning: the car drives over the first border. */
   restart() {
     [this.heard, this.top, this.hand] = [0, 3, null];
-    this.wheel.put(middle(PLACES.서울));
-    this.wheel.drive(PLACES.천안, FIRST_TRIP);
+    this.wheel.put(middle(STOPS.G));
+    this.wheel.drive(STOPS.C, FIRST_TRIP);
   }
   /** The car drives to a disc of the map by itself. */
   drive(to: Spot, seconds = 1.1) {
@@ -397,9 +397,10 @@ function tiny(f: Frame, x: number, y: number, size: number, face: Face) {
   }
 }
 
-/** How many steps the card takes to be issued. */
-export const STEPS = 6;
-const STEP_TAKES = 0.55;
+/** The steps of the issue, in the order of the app. */
+export const STEP_NAMES = ["사진 등록", "디지털 신원(DID) 생성", "서명", "신분증 발급", "토큰 재발급", "신분증 정보 등록"] as const;
+export const STEPS = STEP_NAMES.length;
+const STEP_TAKES = 0.6;
 const ISSUED = STEPS * STEP_TAKES + 0.9;
 const CHECKED = 3.6;
 export type IdPart = "pass" | "issue" | "offline";
@@ -443,7 +444,7 @@ export class IdScene implements Scene {
   }
   labels(): Label[] {
     if (this.part === "pass") return this.pass.labels();
-    if (this.part === "issue") return [{ x: 30, y: 29, text: this.steps < STEPS ? `${this.steps + 1}단계` : "발급 완료" }];
+    if (this.part === "issue") return [{ x: 30, y: 29, text: this.steps < STEPS ? `${this.steps + 1}. ${STEP_NAMES[this.steps]}` : "발급 완료" }];
     return [
       { x: 30, y: 4, text: "신분증", to: [22, 4] },
       this.changed ? { x: 31, y: 12, text: "바뀐 증명", to: [14.5, 28.5] } : { x: 31, y: 12, text: "증명 담은 QR", to: [19.5, 17.5] },

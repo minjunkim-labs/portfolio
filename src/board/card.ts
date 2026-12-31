@@ -1,6 +1,6 @@
 // The controls of the mobile ID: the visitor's own pass with a phone or on this screen, the issue, and the offline check.
 import { survives, type Links, type ToBoard } from "./link.ts";
-import { IdScene, STEPS, type IdPart } from "./live.ts";
+import { IdScene, STEP_NAMES, STEPS, type IdPart } from "./live.ts";
 import { reach } from "./labels.ts";
 import { GRACE, meet, type Meeting } from "./meet.ts";
 import { blank, PAD_COLS, PAD_ROWS, remark, stroke, unpack } from "./pad.ts";
@@ -176,7 +176,7 @@ export function card(): Panel {
       case "check":
         return pass.renewed ? "확인하는 도중에 QR이 바뀌었습니다." : "이름을 확인하는 중입니다. 도중에 QR이 바뀝니다.";
       case "done":
-        return "확인이 끝났습니다. 도중에 QR이 바뀌었지만, 먼저 시작한 확인은 자기 연결에서 이어졌습니다. 고치기 전 규칙으로도 해 보세요.";
+        return "확인이 끝났습니다. 도중에 QR이 바뀌었지만, 먼저 시작한 확인은 자기 연결에서 이어졌습니다. 고치기 전에는 어땠는지도 해 보세요.";
       case "cut":
         return "QR이 바뀌자 연결이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다. 제가 Android에서 발견해 고친 문제입니다.";
     }
@@ -185,7 +185,7 @@ export function card(): Panel {
     scene,
     report() {
       if (scene.part === "issue") {
-        return scene.steps < STEPS ? `신분증을 발급하는 중입니다. ${STEPS}단계 중 ${scene.steps + 1}단계입니다.` : `${STEPS}단계를 모두 마쳐 신분증이 발급됐습니다. 이제 이 신분증으로 신분을 확인할 수 있습니다.`;
+        return scene.steps < STEPS ? `신분증을 발급하는 중입니다. ${STEPS}단계 중 ${scene.steps + 1}단계, ${STEP_NAMES[scene.steps]}입니다.` : `${STEP_NAMES.join(", ")}까지 ${STEPS}단계를 거쳐 신분증이 발급됐습니다.`;
       }
       if (scene.part === "offline") {
         if (!scene.checked) return "신분증으로 증명을 만들어 QR에 담고, 상대 기기가 읽는 중입니다.";
