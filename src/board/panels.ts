@@ -160,8 +160,10 @@ function app(): Panel {
       const names = scene.given.map((i) => DATA[i]).join(", ");
       const left = DATA.length - scene.given.length;
       if (!names) return "아직 제공한 데이터가 없습니다. 제공할 데이터를 골라 보세요.";
+      // The points are still on their way.
+      if (scene.paid < scene.given.length) return `${names} 데이터를 기업에 제공했습니다.`;
       if (left) return `${names} 데이터를 기업에 제공하고 포인트를 받았습니다. 남은 ${left}종도 골라 보세요.`;
-      return `${names} 데이터를 모두 제공하고 포인트를 받았습니다. 이렇게 데이터를 거래하는 핵심 화면 6개를 만들고 서버 API와 연결했습니다.`;
+      return `${names} 데이터를 모두 제공하고 포인트를 받았습니다. 실제 앱에서는 이 거래의 핵심 화면 6개를 만들고 서버 API와 연결했습니다.`;
     },
     update: () => {
       const { hour, open } = scene.revive;

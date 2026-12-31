@@ -714,11 +714,17 @@ export class AppScene implements Scene {
         return [{ x: 49, y: 10.5, text: "Swift" }, ...(this.clock > 0.9 ? [{ x: 49, y: 21.5, text: "Flutter" }] : []), ...(this.clock > 1.8 ? [{ x: 51, y: 32, text: "React Native" }] : [])];
     }
   }
+  /** Where a picture is on its way to the company. The one below goes up first, past the points and along the arrow. */
+  private route(i: number, way: number): Spot {
+    const [from, to] = [card(i), place(i)];
+    return [from.x + (to.x - from.x) * way, from.y + (to.y - from.y) * way - (i === 2 ? 17 * Math.sin(Math.PI * way) : 0)];
+  }
   private drawTrade(f: Frame) {
     const { held, flight, paid } = this;
+    const near = held && held.x > FIRM.x - 3;
     const points = this.since.flatMap((t, i) => (t !== null && t > PAYS && t < PAID ? [{ i, way: (t - PAYS) / (PAID - PAYS) }] : []));
     f.box(APP.x, APP.y, APP.w, APP.h, PAPER);
-    f.box(FIRM.x, FIRM.y, FIRM.w, FIRM.h, this.given.length || (held && held.x > FIRM.x - 3) ? ON : PAPER);
+    f.box(FIRM.x, FIRM.y, FIRM.w, FIRM.h, this.given.length || near ? ON : PAPER);
     f.art(32, 10, ARROW, flight || held ? ON : PAPER);
     f.art(32, 24, BACK, points.length ? ON : PAPER);
     ICONS.forEach((icon, i) => {
@@ -729,6 +735,8 @@ export class AppScene implements Scene {
       f.art(from.x - 4, from.y - 4, icon, face);
       if (face === ON) f.art(to.x - 4, to.y - 4, icon, ON);
       else for (const [c, r] of [[0, 0], [7, 0], [0, 7], [7, 7]] as const) f.set(to.x - 4 + c, to.y - 4 + r, PAPER);
+      // It can be let go here.
+      if (near && held.i === i) f.box(to.x - 6, to.y - 5, 12, 10, ON);
     });
     // Beside the letter one bar for each kind of data that was paid for, from the bottom.
     f.box(POINTS.x - 6, POINTS.y - 6, CARD.w, CARD.h, paid ? ON : PAPER);
@@ -744,7 +752,7 @@ export class AppScene implements Scene {
     for (const { i, way } of points) over(place(i).x + (POINTS.x - place(i).x) * way, place(i).y + (POINTS.y - place(i).y) * way, COIN);
     const way = flight ? Math.max(0, flight.t / FLIGHT) ** 2 : 0;
     if (held) over(held.x, held.y, ICONS[held.i]!);
-    else if (flight) over(card(flight.i).x + (place(flight.i).x - card(flight.i).x) * way, card(flight.i).y + (place(flight.i).y - card(flight.i).y) * way, ICONS[flight.i]!);
+    else if (flight) over(...this.route(flight.i, way), ICONS[flight.i]!);
   }
   draw(f: Frame) {
     if (this.chapter === "update") return this.revive.draw(f);

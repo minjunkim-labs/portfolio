@@ -166,7 +166,7 @@ async function tryOtherScenes(page: Page, moving: boolean) {
   const myd = await work(page, "myd-app");
   await expect(myd.output).toContainText("남은 2종", { timeout: 10_000 });
   await release(myd);
-  for (const [name, text] of [["공지 이미지 한 장", "653MB"], ["세 기술이 섞인 앱", "Swift"], ["데이터 연동", "앱에 들어왔습니다"]] as const) {
+  for (const [name, text] of [["공지 이미지 한 장", "653MB"], ["세 기술이 섞인 앱", "Swift"], ["데이터 거래", "포인트를 받았습니다"]] as const) {
     await myd.root.getByRole("radio", { name }).check();
     await expect(myd.output).toContainText(text, { timeout: 10_000 });
   }
