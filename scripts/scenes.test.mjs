@@ -251,7 +251,7 @@ test("끊긴 적 없는 작업이 없으면, 3번 끊어 보기가 새 작업을
   assert.equal(Math.max(...[...scene.queue.done, ...scene.queue.failed].map((job) => job.cuts)), 3);
 });
 
-test("라디오: 천안에서는 가까운 방송국과 사는 지역이 다르고, 경계로 고르면 어디서나 자기 지역이 나온다", () => {
+test("교통방송: 천안에서는 가까운 방송국과 사는 지역이 다르고, 경계로 고르면 어디서나 자기 지역이 나온다", () => {
   const name = (place, rule) => REGIONS[stationFor(...PLACES[place], rule)].name;
   assert.equal(name("천안", "near"), "충북");
   assert.notEqual(name("천안", "border"), "충북");
@@ -259,7 +259,7 @@ test("라디오: 천안에서는 가까운 방송국과 사는 지역이 다르�
   assert.equal(Object.keys(REGIONS).length, 13);
 });
 
-test("라디오: 자동차가 어느 지역에 있든 그 지역만 켜지고, 세 가지가 모두 그 지역으로 바뀐다", () => {
+test("교통방송: 자동차가 어느 지역에 있든 그 지역만 켜지고, 세 가지가 모두 그 지역으로 바뀐다", () => {
   assert.equal(regions.length, 13);
   const names = new Set();
   for (const region of regions) {
@@ -286,7 +286,7 @@ test("라디오: 자동차가 어느 지역에 있든 그 지역만 켜지고, �
   assert.equal(names.size, 13);
 });
 
-test("라디오: 자동차가 가는 동안에도 어디에서 멈출지 말할 수 있다", () => {
+test("교통방송: 자동차가 가는 동안에도 어디에서 멈출지 말할 수 있다", () => {
   for (const scene of [new LocalScene(), new BorderScene()]) {
     scene.restart();
     scene.step(0.1);
@@ -318,7 +318,7 @@ test("이름: 읽을 수 있는 크기로 한 줄이나 두 줄에 놓이고, �
   assert.equal(letters("7번 #1"), "7번 #1");
 });
 
-test("라디오: 자동차를 끄는 동안 경계를 넘는 그 자리에서 방송이 바뀌고, 바다로 끌어도 땅에 남는다", () => {
+test("교통방송: 자동차를 끄는 동안 경계를 넘는 그 자리에서 방송이 바뀌고, 바다로 끌어도 땅에 남는다", () => {
   const scene = new BorderScene();
   scene.restart();
   settle(scene);
@@ -710,7 +710,7 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
     });
   }
   // The car drives on, or rests anywhere, before a hand has touched it.
-  for (const region of regions) add(`라디오 ${region}`, () => {
+  for (const region of regions) add(`교통방송 ${region}`, () => {
     const scene = new LocalScene();
     scene.drag(REGIONS[region].at[0] + 1.5, REGIONS[region].at[1] + 1.5);
     return Object.assign(scene, { driven: false });

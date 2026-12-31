@@ -367,7 +367,7 @@ test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘�
   const poke = page.getByRole("button", { name: "보드를 눌러 보세요" });
   await page.waitForTimeout(5500);
   await poke.press("Enter");
-  await expect(page.locator("#hero .poke [role=status]")).toHaveText("라디오 앱");
+  await expect(page.locator("#hero .poke [role=status]")).toHaveText("교통방송 앱");
   await expect(page.locator("#hero .proof .now")).toContainText("tbn교통방송");
   await poke.press("Enter");
   await expect(page.locator("#hero .proof .now")).toContainText("장병e음");
@@ -391,7 +391,7 @@ test("첫 화면의 안내는 한 번 보이고, 키보드로도 그림을 넘�
   await page.waitForTimeout(5500);
   await poke.scrollIntoViewIfNeeded();
   await poke.click();
-  await expect(page.locator("#hero .poke [role=status]")).toHaveText("라디오 앱");
+  await expect(page.locator("#hero .poke [role=status]")).toHaveText("교통방송 앱");
 });
 
 test("작업 페이지의 보드에서도 조작이 결과 글로 이어진다", async ({ page }) => {

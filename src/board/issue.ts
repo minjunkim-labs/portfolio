@@ -134,7 +134,7 @@ export function issue(): Panel {
       if (scene.phase === "done") return "확인이 끝났습니다. 상대 기기는 인터넷 없이, QR에 담긴 증명만으로 신분증을 확인했습니다.";
       if (missing) return "먼저 이름을 써 주세요.";
       if (said) return said;
-      if (scene.example) return `제 이름은 예시입니다. ${reach.hands ? "보드에 이름을 그리거나" : "이름을"} 아래 칸에 적어 보세요.`;
+      if (scene.example) return `제 이름은 예시입니다. ${reach.hands ? "보드에 이름을 그리거나 " : ""}이름 칸에 적어 보세요.`;
       if (scene.empty) return "이름을 쓰면 신분증이 나옵니다.";
       return `${STEPS}단계를 거쳐 신분증이 발급됐습니다. 이제 QR로 확인해 보세요.`;
     },
