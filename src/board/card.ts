@@ -172,7 +172,7 @@ export function card(): Panel {
         if (missing) return "먼저 이름을 써 주세요.";
         if (said) return said;
         if (!pass.here) return "휴대폰이 연결됐습니다. 휴대폰에 이름을 쓰면 이 보드에 함께 나타납니다.";
-        return `${alone ? "휴대폰을 연결할 수 없어 이 화면에서 합니다. " : ""}${pass.example ? "제 이름은 예시입니다. " : ""}${reach.hands ? "보드에 이름을 그리거나" : "이름을"} 이름 칸에 적고, 확인 받기를 눌러 보세요.`;
+        return `${alone ? "휴대폰을 연결할 수 없어 이 화면에서 합니다. " : ""}${pass.example ? "제 이름은 예시입니다. " : ""}${reach.hands ? "보드에 이름을 그리거나 " : ""}이름 칸에 적고, 확인 받기를 눌러 보세요.`;
       case "check":
         return pass.renewed ? "확인하는 도중에 QR이 바뀌었습니다." : "이름을 확인하는 중입니다. 도중에 QR이 바뀝니다.";
       case "done":
