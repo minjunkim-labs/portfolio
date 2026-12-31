@@ -236,8 +236,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   }
   /* Words below the picture instead of beside it. src/board/stage.ts looks which picture is here. */
   @media (max-aspect-ratio: 83/100), (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
-    #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: max(43.2rem, 60vw + 28.2rem); }
-    .live #hero .pin { top: min(0px, 100vh - max(43.2rem, 60vw + 28.2rem)); top: min(0px, 100svh - max(43.2rem, 60vw + 28.2rem)); }
+    #hero .pin { grid-template-rows: minmax(0, 1fr) auto; min-height: max(42.2rem, 60vw + 27.2rem); }
+    .live #hero .pin { top: min(0px, 100vh - max(42.2rem, 60vw + 27.2rem)); top: min(0px, 100svh - max(42.2rem, 60vw + 27.2rem)); }
     #hero-face .hero-fade { padding-bottom: 1.1rem; }
     #hero-face .hero-fade > * { max-width: 38rem; }
     #hero .act { padding-block: 0.6rem 0.5rem; }
@@ -253,11 +253,13 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   @media (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
     #hero-face .brief { font-size: var(--fs-small); }
   }
-  /* One more line of words. The button above the title keeps its place. */
-  @media (max-width: 24rem) and (max-aspect-ratio: 83/100) {
-    #hero .pin { min-height: 44.6rem; }
-    .live #hero .pin { top: min(0px, 100vh - 44.6rem); top: min(0px, 100svh - 44.6rem); }
+  /* Here the words take one more line, and the title would come up to the button above it. */
+  @media (max-width: 23.4rem) and (max-aspect-ratio: 83/100) {
+    #hero .pin { min-height: 45.4rem; }
+    .live #hero .pin { top: min(0px, 100vh - 45.4rem); top: min(0px, 100svh - 45.4rem); }
   }
+  /* No room for it at all. The keyboard still finds it. */
+  @media (max-width: 21rem) { .poke button:not(:focus-visible) { opacity: 0; pointer-events: none; } }
   @media (min-width: 40rem) and (max-aspect-ratio: 83/100) {
     #hero .pin { min-height: calc(60vw + 30rem); }
     .live #hero .pin { top: min(0px, 100vh - (60vw + 30rem)); top: min(0px, 100svh - (60vw + 30rem)); }
