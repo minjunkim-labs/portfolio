@@ -67,11 +67,11 @@ async function scene(page: Page, id: string) {
   return { root, output: root.locator("output") };
 }
 
-/** Up into the words above the controls. The bar stays away while it would lie on the controls. */
+/** Up into the words above the button and the controls. The bar stays away while it would lie on one of them. */
 const upToWords = (page: Page) =>
   page.evaluate(() => {
-    // The last controls that have come into the window belong to the case that is being read.
-    const tops = [...document.querySelectorAll("#work .controls")].map((e) => e.getBoundingClientRect().top);
+    // The last button that has come into the window belongs to the case that is being read.
+    const tops = [...document.querySelectorAll("#work .detail")].map((e) => e.getBoundingClientRect().top);
     scrollBy(0, tops.filter((top) => top < innerHeight).at(-1)! - innerHeight - 20);
   });
 
@@ -144,7 +144,7 @@ async function tryOtherScenes(page: Page, moving: boolean) {
   // The old rule plays the station of the neighbours. Its story is on the page of the work.
   const border = await work(page, "tbn-app");
   await expect(border.output).toContainText("천안은 충남인데, 충북 방송이 나옵니다", { timeout: 10_000 });
-  await border.root.getByRole("radio", { name: /시·도 경계/ }).check();
+  await border.root.getByRole("radio", { name: /도 경계/ }).check();
   await expect(border.output).toContainText("시·도 경계로 찾아 맞게 골랐습니다");
   await expect(border.root.locator("input[name=place]")).toHaveCount(13);
   await border.root.getByRole("radio", { name: "강원" }).check();
@@ -754,7 +754,7 @@ test("사례가 움직이는 동안 연락으로 건너뛰어도 그 결과를 �
   await page.locator("#cs-answer").getByRole("radio", { name: "운영 전 시험 결과" }).dispatchEvent("click");
   await page.locator('#rail a[href="#contact"]').dispatchEvent("click");
   await expect(page.locator("#contact h2")).toBeInViewport();
-  await expect(page.locator("#cs-answer [data-done]")).toContainText("FAQ에 답이 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
+  await expect(page.locator("#cs-answer [data-done]")).toContainText("답이 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 });
 
 test("사례를 누르면 보드와 바탕색, 길잡이의 자리가 함께 그 사례로 넘어간다", async ({ page }) => {
@@ -799,7 +799,7 @@ test("보드가 넘어오기 전에 누른 것도 그대로 이어진다", async
   await page.locator("#cs-answer").getByRole("radio", { name: "운영 전 시험 결과" }).dispatchEvent("click");
   const answer = await scene(page, "cs-answer");
   await expect(answer.root.getByRole("radio", { name: "운영 전 시험 결과" })).toBeChecked();
-  await expect(answer.output).toContainText("FAQ에 답이 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
+  await expect(answer.output).toContainText("답이 없는 3개에는 답하지 않았습니다", { timeout: 10_000 });
 });
 
 test("움직임 줄이기에서는 보드 대신 멈춘 그림이 나오고 조작은 그대로 된다", async ({ page }) => {

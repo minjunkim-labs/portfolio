@@ -39,7 +39,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
             <p class="motto">교통방송 앱을 출시하고, <span>국방부 앱의 모바일 신분증을 만들었습니다.</span></p>
             <p class="brief">경력은 4년 4개월이고, 새로 합류할 팀을 찾고 있습니다.</p>
             <ul class="proof">
-              <li data-picture="1">tbn교통방송<span class="roomy">, 13개 지역의 방송과 교통 제보</span>: 주력 개발자로 동료와 함께 개발·출시</li>
+              <li data-picture="1">tbn교통방송<span class="roomy">, 13개 지역의 방송과 교통 제보</span>: 주력 개발자로 <span class="roomy">동료와 </span>함께 개발·출시</li>
               <li data-picture="2">장병e음 신분증: 발급부터 오프라인 확인까지 iOS 개발</li>
               <li data-picture="4">MyD: 데이터 거래의 핵심 화면 6개 개발<span class="roomy">, 데이터 연동과 iOS 앱 심사·배포·운영</span></li>
             </ul>
@@ -297,6 +297,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 62vh) * 0.68 + 2rem) 0; }
   }
 
+  /* On a phone the button to the page of the case is in sight below the board when a jump stops at the case. */
+  @media (max-width: 39.99rem) { .live .scene { gap: 0.8rem; } }
   @media (min-width: 40rem) and (max-width: 61.99rem) {
     /* A tablet has the width for a board that would leave little room below it. */
     .live #slot { max-width: 54vh; }

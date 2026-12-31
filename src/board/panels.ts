@@ -94,7 +94,7 @@ function border(): Panel {
     // The one place that the page tells about.
     const cheonan = x === STOPS.C[0] && y === STOPS.C[1];
     if (scene.home !== scene.station) return `${cheonan ? "천안은 충남인데," : `지금 ${real} 지역인데,`} ${heard} 방송이 나옵니다. 직선거리로는 ${heard} 방송국이 더 가깝기 때문입니다.`;
-    return `${cheonan ? "천안에서" : `지금 ${real} 지역입니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. ${scene.rule === "border" ? "시·도 경계로 찾아 맞게 골랐습니다." : "여기서는 가장 가까운 방송국이 이 지역 방송국입니다."}`;
+    return `${cheonan ? "천안에서" : `지금 ${real} 지역입니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. ${scene.rule === "border" ? "시·도 경계로 찾아 맞게 골랐습니다." : "가장 가까운 방송국이 이 지역에 있어서 맞게 나옵니다."}`;
   };
   return drive(scene, report, (root, host) => {
     scene.rule = chosen(root, "rule") as Rule;
@@ -120,7 +120,7 @@ function reply(): Panel {
     report() {
       if (scene.part === "exam") {
         const { all, outside } = EXAM;
-        return scene.tested < all ? `운영 전 시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `운영하기 전에 질문 ${all}개로 시험했습니다. FAQ에 답이 있는 ${all - outside}개는 맞는 FAQ를 찾았고, 답이 없는 ${outside}개에는 답하지 않았습니다.`;
+        return scene.tested < all ? `운영 전 시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `시험 질문 ${all}개 중 FAQ에 답이 있는 ${all - outside}개는 맞는 FAQ를 찾았고, 답이 없는 ${outside}개에는 답하지 않았습니다.`;
       }
       const { answered, wrong, needless } = scene.split;
       if (!scene.over) return "예시 질문 30개가 들어오는 중입니다.";
