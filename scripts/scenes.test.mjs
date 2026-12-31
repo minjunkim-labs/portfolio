@@ -264,16 +264,18 @@ test("라디오: 자동차가 어느 지역에 있든 그 지역만 켜지고, �
   for (const region of regions) {
     const scene = new LocalScene();
     settle(scene);
-    // A hand takes the car to the station of the region.
-    const [x, y] = REGIONS[region].at;
+    // A hand takes the car to the place in the region that is nearest to its station.
+    const land = Array.from({ length: 23 * 38 }, (_, i) => [i % 23, Math.floor(i / 23)]).filter((at) => regionAt(...at) === region);
+    const far = ([x, y]) => Math.hypot(x - REGIONS[region].at[0], y - REGIONS[region].at[1]);
+    const [x, y] = land.sort((a, b) => far(a) - far(b))[0];
     scene.drag(x + 1.5, y + 1.5);
     assert.equal(scene.region, region);
     settle(scene);
     const frame = new Frame();
     scene.draw(frame);
-    const [land, name] = frame.fine;
-    assert.ok(count(land, ON) > 0, region);
-    for (let r = 0; r < land.rows; r += 1) for (let c = 0; c < land.cols; c += 1) if (land.data[r * land.cols + c] === ON) assert.equal(regionAt(Math.floor(c / 2), Math.floor(r / 2)), region);
+    const [country, name] = frame.fine;
+    assert.ok(count(country, ON) > 0, region);
+    for (let r = 0; r < country.rows; r += 1) for (let c = 0; c < country.cols; c += 1) if (country.data[r * country.cols + c] === ON && Math.hypot(c - 2 * x - 1, r - 2 * y - 1) > 9) assert.equal(regionAt(Math.floor(c / 2), Math.floor(r / 2)), region);
     names.add(name.data.join(""));
     // The three signs are all lit.
     for (const at of [34, 43, 52]) assert.ok(Array.from({ length: 64 }, (_, i) => frame.get(at - 4 + (i % 8), 23 + Math.floor(i / 8))).every((face) => face === ON || face === OFF), region);

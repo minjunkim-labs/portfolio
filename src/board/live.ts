@@ -172,14 +172,17 @@ export class LocalScene implements Scene {
   draw(f: Frame) {
     const { region } = this;
     // The country in small discs, so that every border shows. The region of the car is lit.
-    const land = new Frame(MAP_W * 2, MAP_H * 2);
+    const land = new Frame(MAP_W * 2 + 4, MAP_H * 2);
     for (let r = 0; r < land.rows; r += 1) for (let c = 0; c < land.cols; c += 1) {
       const at = (dx: number, dy: number) => regionAt(Math.floor((c + dx) / 2), Math.floor((r + dy) / 2));
       const real = at(0, 0);
       if (real && (real === region || at(1, 0) !== real || at(0, 1) !== real || !at(-1, 0) || !at(0, -1))) land.set(c, r, real === region ? ON : PAPER);
     }
     const [cx, cy] = this.car.at.map((v) => Math.round(v * 2)) as [number, number];
-    land.rect(cx - 6, cy - 4, 11, 7, OFF);
+    // A lit ring says what to take hold of, and stands for the region where the car hides all of it.
+    land.rect(cx - 6, cy - 6, 11, 11, ON);
+    land.rect(cx - 7, cy - 5, 13, 9, ON);
+    land.rect(cx - 6, cy - 5, 11, 9, OFF);
     land.art(cx - 5, cy - 3, CAR, PAPER);
 
     const { x, y, w, h } = SCREEN;
@@ -194,7 +197,7 @@ export class LocalScene implements Scene {
     const [cx, cy] = this.spot;
     return [
       ...SERVICES.map((text, i) => ({ x: SIGN_AT[i]! - 0.5, y: 34, text })),
-      ...(this.driven || !reach.hands ? [] : [{ x: Math.max(9, Math.min(17, cx)), y: cy + 4.2, text: "자동차를 끌어 보세요" }]),
+      ...(this.driven || !reach.hands ? [] : [{ x: Math.max(9, Math.min(17, cx)), y: cy < 9 ? cy + 4.2 : cy - 4, text: "자동차를 끌어 보세요" }]),
     ];
   }
 }

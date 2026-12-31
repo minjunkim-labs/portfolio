@@ -124,6 +124,7 @@ export class Renderer {
   private ctx: CanvasRenderingContext2D;
   private ratio = 1;
   private faces: HTMLCanvasElement[][] = [];
+  private flat: string[] = [];
   private hole: HTMLCanvasElement | null = null;
   private panel: Rgb = [0, 0, 0];
   private edge: Rgb = [0, 0, 0];
@@ -147,6 +148,7 @@ export class Renderer {
     this.paper = rgb(colors.paper);
     [this.ink, this.font] = [colors.ink, colors.font];
     this.hole = sprite(this.panel, 0.55);
+    this.flat = [colors.off, colors.on, colors.alert, colors.paper].map((c) => css(rgb(c), 1));
     // A failure is also a different shape, a ring, for eyes that do not tell the two colors apart.
     this.faces = [colors.off, colors.on, colors.alert, colors.paper].map((c, face) =>
       Array.from({ length: SHADES }, (_, i) => sprite(rgb(c), 0.62 + (i / (SHADES - 1)) * 0.52, face === ALERT ? this.panel : undefined)),
@@ -292,7 +294,17 @@ export class Renderer {
         loose.push(i);
       } else one(i, false);
     }
-    fine?.each((x, y, turned, face) => chip(x + 0.5 - to.cols / 2, y + 0.5 - to.rows / 2, 0, turned * Math.PI, face, 0.5));
+    // Below three pixels a round disc turns to noise. Whole pixels without a gap still show the letters and the map.
+    if (fine && cell * ratio < 6) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      fine.each((x, y, _, face) => {
+        if (face === OFF) return;
+        const [left, top] = project(x + 0.25 - to.cols / 2, y + 0.25 - to.rows / 2, 0).map(Math.round) as [number, number];
+        const [right, bottom] = project(x + 0.75 - to.cols / 2, y + 0.75 - to.rows / 2, 0).map(Math.round) as [number, number];
+        ctx.fillStyle = this.flat[face]!;
+        ctx.fillRect(left, top, Math.max(1, right - left), Math.max(1, bottom - top));
+      });
+    } else fine?.each((x, y, turned, face) => chip(x + 0.5 - to.cols / 2, y + 0.5 - to.rows / 2, 0, turned * Math.PI, face, 0.5));
     // Discs off the board go on top, the highest last.
     if (fly < 0.02) loose.sort((a, b) => state[a * 4 + 3]! - state[b * 4 + 3]!);
     for (const i of loose) one(i, false);
