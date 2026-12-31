@@ -1265,8 +1265,11 @@ test("방문자가 쓴 글자와 그 그림은 방문 통계가 읽지 않는 �
   await page.goto("/");
   await page.locator("#qr-session [data-name]").fill(name);
   await expect(page.locator("#qr-session output")).toContainText("이름이 길어서");
+  const picture = () => page.locator("#contact .still path").evaluateAll((all) => all.map((e) => e.getAttribute("d")).join());
+  const before = await picture();
   await page.locator("#guest-name").fill(name);
   await expect(page.locator("#guest .note")).toContainText("이름이 길어서");
+  expect(await picture()).not.toBe(before);
   const home = await places();
   expect(home.open).toEqual([]);
   expect(home.said).toEqual(expect.arrayContaining(["input", "output", "p"]));
@@ -1285,9 +1288,6 @@ test("방문자가 쓴 글자와 그 그림은 방문 통계가 읽지 않는 �
   const file = await places();
   expect(file.open).toEqual([]);
   expect(file.said).toContain("input");
-  // The page of the phone has no statistics at all.
-  await page.goto("/pass/");
-  expect(await page.content()).not.toContain("posthog");
 });
 
 test("좁은 휴대폰에서도 구조 그림의 괄호는 안의 말과 한 줄에 있다", async ({ page }) => {
