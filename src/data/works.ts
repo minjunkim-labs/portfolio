@@ -12,6 +12,22 @@ export type Plan = {
   asks: { question: string; answer: string }[];
 };
 
+/** One thing measured at growing amounts of work (Loads.astro). `waits` are seconds, one for each time it was measured. */
+export type Loads = {
+  title: string;
+  body: string[];
+  /** What the graph shows, in one sentence. */
+  finding: string;
+  caption: string;
+  keys: { kept: string; over: string; goal: string };
+  columns: { load: string; wait: string; kept: string };
+  goal: number;
+  max: number;
+  ticks: number[];
+  rows: { load: number; waits: number[] }[];
+  note: string;
+};
+
 export type Work = {
   id: string;
   /** The background of its product (--tone-* in DESIGN.md). Without one it stays aqua. */
@@ -49,6 +65,7 @@ export type Work = {
   note?: string;
   link?: { href: string; label: string };
   plan?: Plan;
+  loads?: Loads;
 };
 
 /** The cases on the home page, the widest responsibility first. */
@@ -395,7 +412,7 @@ export const works: Work[] = [
     role: "범위·목표와 주요 선택은 제가 정하고 검토·병합했습니다. 설계안 작성·구현·측정은 AI 코딩 에이전트가 했습니다.",
     scene: {
       key: "맨 위가 대기열, 가운데가 워커, 그 아래가 완료, 오른쪽 맨 아래가 실패 큐입니다. 두 색인 작업은 한 번이라도 끊겼던 작업입니다. 큰 보드에서는 워커 상자를 눌러도 꺼집니다.",
-      note: "화면은 시뮬레이션입니다. 글의 수치는 모의 LLM으로 컴퓨터 한 대에서 쟀습니다(초당 작업 5개).",
+      note: "화면은 시뮬레이션입니다. 글의 수치는 모의 LLM으로 컴퓨터 한 대에서 쟀습니다(초당 작업 5개, 아래 그래프는 최대 5.5개).",
     },
     problem:
       "LLM 호출처럼 오래 걸리는 작업(mock 기준 중앙값 8초, p95 30초)을 요청 안에서 기다리면, 접수 응답이 그 지연과 같아집니다. 5 jobs/s에서 동기 처리의 접수 응답 p95는 26.9~31.9초였습니다.",
@@ -403,7 +420,33 @@ export const works: Work[] = [
       "접수 API는 작업을 Redis Streams에 넣고 바로 응답하고, 처리는 워커가 따로 하게 나눴습니다. 그다음 단계마다 일부러 깨뜨렸습니다. Idempotency-Key 50개로 같은 요청을 여러 번씩 동시에 보내자, 확인과 저장을 따로 하던 코드에서는 41~48개 키에서 작업이 중복으로 만들어졌습니다. 두 동작을 Lua 스크립트 하나로 묶은 뒤에는 중복이 0이 됐습니다. 워커를 kill -9로 죽이면 처음 설정(전달 횟수 제한 3)은 정상 작업의 2.6~4.1%를 실패 큐로 보냈고, 제한을 10으로 올렸습니다.",
     result:
       "접수 응답 p95는 0.97~1.16ms입니다(5분 5회). 워커 kill 5회(작업 1,000개)에서 접수한 작업 유실은 0이었고, Redis를 kill -9한 뒤 100만 개 데이터에서 처리를 다시 시작하기까지 최대 3.25초였습니다. Redis Streams·RabbitMQ·Postgres를 같은 시나리오로 비교했더니 이 부하에서는 셋 모두 목표를 만족해, Redis 유지를 제안했습니다(시나리오당 1~3회).",
-    note: "LLM은 mock이고 모두 컴퓨터 한 대에서 쟀습니다(5 jobs/s). 전원 손실은 재지 않았습니다.",
+    note: "LLM은 mock이고 모두 컴퓨터 한 대에서 쟀습니다(5 jobs/s, 위 그래프는 최대 5.5 jobs/s). 전원 손실은 재지 않았습니다.",
+    loads: {
+      title: "작업이 얼마나 몰리면 2초 넘게 기다릴까",
+      body: [
+        "작업이 몰리면 줄이 길어져, 처리를 시작하기까지 더 오래 기다립니다. 어디까지 괜찮은지 알아보려고, 들어오는 작업을 워커가 처리할 수 있는 최대치의 25%에서 95%까지 일곱 가지로 나눠 작업량마다 다섯 번씩 쟀습니다. 목표는 작업 100개 중 95개가 2초 안에 처리를 시작하는 것입니다. 실제 AI는 부르지 않고, 늦게 오는 응답을 흉내 낸 모의 LLM을 썼습니다.",
+        "최대치의 85%(초당 4.92개)까지는 다섯 번 모두 목표를 지켰습니다. 90%에서는 두 번만 지켰고, 95%에서는 한 번도 지키지 못했습니다.",
+        "2초라는 목표는 제가 정했고, 작업량별로 나눠 재는 것은 AI와 상의해 정했습니다. 측정은 AI 코딩 에이전트가 했습니다.",
+      ],
+      finding: "작업량 85%까지는 잴 때마다 목표를 지켰습니다",
+      caption: "점 하나가 한 번 잰 값입니다. 작업 100개 중 95개는 이 시간 안에 처리를 시작했습니다.",
+      keys: { kept: "2초 안에 든 측정", over: "2초를 넘긴 측정", goal: "목표 2초" },
+      columns: { load: "작업량", wait: "기다린 시간", kept: "지킨 횟수" },
+      goal: 2,
+      max: 12,
+      ticks: [0, 2, 6, 12],
+      // From the measurement records of queue-lab, in the order they were taken.
+      rows: [
+        { load: 25, waits: [0.001, 0.001, 0.001, 0.001, 0.001] },
+        { load: 50, waits: [0.001, 0.001, 0.001, 0.001, 0.001] },
+        { load: 75, waits: [0.001, 0.001, 0.001, 0.026, 0.342] },
+        { load: 80, waits: [0.002, 0.106, 0.001, 1.154, 0.001] },
+        { load: 85, waits: [0.71, 0.409, 0.971, 0.336, 0.648] },
+        { load: 90, waits: [1.916, 0.526, 3.408, 2.052, 4.682] },
+        { load: 95, waits: [11.436, 2.09, 6.439, 10.879, 3.627] },
+      ],
+      note: "컴퓨터 한 대에서 여러 작업량을 동시에 돌려 한 번에 15분씩 쟀고, 처음 5분은 뺐습니다. 작업은 무작위 간격으로 보냈고, 최대치(100%)는 직접 잰 값이 아니라 계산한 값입니다. 85%만 따로 한 번 다시 재니 1.34초로, 목표 안이지만 위의 다섯 값보다 길었습니다.",
+    },
   },
   {
     id: "sdk-flaky",

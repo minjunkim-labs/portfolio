@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { chromium, expect, test, type Locator, type Page } from "@playwright/test";
 import { loadDesign } from "../design.mjs";
+import { works } from "../src/data/works.ts";
 
 test("PC 너비에서도 제목이 글자 하나씩 세로로 꺾이지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1033,6 +1034,59 @@ test("구조도의 과정과 질문은 같은 번호로 이어지고, 어느 너
       if (width < 640) expect(Math.abs(last.y + last.height - part.y - part.height), `${path} ${width}`).toBeLessThan(2);
       else expect(part.x + part.width, `${path} ${width}`).toBeGreaterThan(last.x + last.width - 2);
     }
+  }
+});
+
+test("작업량마다 잰 값이 모두 그려지고, 어느 너비에서도 칸을 넘치지 않는다", async ({ page }) => {
+  for (const width of [320, 375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/work/queue-lab/");
+    // A screen reader gets every value and the counts from the table itself, and the meanings of the marks one by one.
+    const table = page.getByRole("table", { name: "작업량 85%까지는 잴 때마다 목표를 지켰습니다" });
+    await expect(table.getByRole("row", { name: "90% 1.92초, 0.53초, 3.41초, 2.05초, 4.68초 5번 중 2번", exact: true })).toBeVisible();
+    await expect(page.locator(".loads").getByRole("list").getByRole("listitem")).toHaveText(["2초 안에 든 측정", "2초를 넘긴 측정", "목표 2초"]);
+    const found = await table.evaluate((el) => {
+      const outer = el.closest("figure")!.getBoundingClientRect();
+      const ticks = [...el.querySelectorAll(".axis text")].map((t) => t.getBoundingClientRect());
+      const [zero, twelve] = [ticks[0]!, ticks.at(-1)!].map((t) => t.x + t.width / 2) as [number, number];
+      const words = (cell: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return [...range.getClientRects()];
+      };
+      const rows = [...el.querySelectorAll("tbody tr")].map((row) => {
+        const goal = row.querySelector(".goal")!.getBoundingClientRect();
+        const middle = (c: Element) => c.getBoundingClientRect().x + c.getBoundingClientRect().width / 2;
+        return {
+          discs: row.querySelectorAll("circle").length,
+          over: row.querySelectorAll(".over").length,
+          // A disc lies on the side of the line that its shape tells.
+          right: [...row.querySelectorAll("circle")].every((c) => c.matches(".over") === middle(c) > goal.x),
+          count: row.querySelector("td:last-child")!.getBoundingClientRect(),
+          lines: new Set(words(row.querySelector("td:last-child")!).map((box) => box.top)).size,
+          at: [...row.querySelectorAll("circle")].map((c) => ((middle(c) - zero) / (twelve - zero)) * 12),
+          last: Math.max(...[...row.querySelectorAll("circle")].map((c) => c.getBoundingClientRect().right)),
+        };
+      });
+      const edges = [...el.querySelectorAll("thead th:last-child, tbody td:last-child")].map((cell) => Math.max(...words(cell).map((box) => box.right)));
+      return {
+        discs: rows.map((r) => r.discs),
+        over: rows.map((r) => r.over),
+        right: rows.every((r) => r.right),
+        clear: rows.every((r) => r.last <= r.count.x + 1 && r.count.right <= outer.right),
+        oneLine: rows.every((r) => r.lines === 1),
+        // The counts end below the end of their heading.
+        even: Math.max(...edges) - Math.min(...edges) < 1,
+        at: rows.map((r) => r.at),
+        ticks: ticks.every((t, i) => t.right <= outer.right && (i === 0 || t.x > ticks[i - 1]!.right + 4)),
+        page: document.documentElement.scrollWidth <= innerWidth,
+      };
+    });
+    // A disc stands where the scale below says its seconds are.
+    const { at, ...rest } = found;
+    const { rows } = works.find(({ id }) => id === "queue-lab")!.loads!;
+    rows.forEach(({ load, waits }, row) => waits.forEach((seconds, i) => expect(Math.abs(at[row]![i]! - seconds), `${width}: ${load}% ${seconds}`).toBeLessThan(0.1)));
+    expect(rest, `${width}`).toEqual({ discs: [5, 5, 5, 5, 5, 5, 5], over: [0, 0, 0, 0, 0, 3, 5], right: true, clear: true, oneLine: true, even: true, ticks: true, page: true });
   }
 });
 
