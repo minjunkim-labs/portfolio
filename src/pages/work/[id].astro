@@ -3,6 +3,7 @@ import { dots, dotsScene } from "../../board/dots";
 import { stills } from "../../board/still";
 import Bench from "../../components/Bench.astro";
 import Controls from "../../components/Controls.astro";
+import Loads from "../../components/Loads.astro";
 import Plan from "../../components/Plan.astro";
 import { MAIN, works, type Work } from "../../data/works";
 import Base from "../../layouts/Base.astro";
@@ -50,6 +51,7 @@ const shown = scene?.id ?? work.id;
         <h2>결과</h2>
         <p>{work.result}</p>
         {work.more && <><h2>{work.more.title}</h2>{work.more.body.split("\n").map((p) => <p>{p}</p>)}</>}
+        {work.loads && <Loads loads={work.loads} />}
         {work.note && <p class="where">{work.note}</p>}
         {work.link && <p><a class="button quiet" href={work.link.href}>{work.link.label}</a></p>}
       </div>

@@ -1036,6 +1036,55 @@ test("구조도의 과정과 질문은 같은 번호로 이어지고, 어느 너
   }
 });
 
+test("작업량마다 잰 값이 모두 그려지고, 어느 너비에서도 칸을 넘치지 않는다", async ({ page }) => {
+  for (const width of [320, 375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/work/queue-lab/");
+    const table = page.locator(".loads table");
+    // A screen reader gets the amounts and the counts from the table itself.
+    await expect(table.getByRole("row", { name: /^85% .*5번 중 5번$/ })).toBeVisible();
+    await expect(table.getByRole("row", { name: /^90% 0\.53초에서 4\.68초 5번 중 2번$/ })).toBeVisible();
+    const found = await table.evaluate((el) => {
+      const outer = el.closest("figure")!.getBoundingClientRect();
+      const ticks = [...el.querySelectorAll(".axis text")].map((t) => t.getBoundingClientRect());
+      const [zero, twelve] = [ticks[0]!, ticks.at(-1)!].map((t) => t.x + t.width / 2) as [number, number];
+      const words = (cell: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return [...range.getClientRects()];
+      };
+      const rows = [...el.querySelectorAll("tbody tr")].map((row) => {
+        const goal = row.querySelector(".goal")!.getBoundingClientRect();
+        const middle = (c: Element) => c.getBoundingClientRect().x + c.getBoundingClientRect().width / 2;
+        return {
+          discs: row.querySelectorAll("circle").length,
+          over: row.querySelectorAll(".over").length,
+          // A disc lies on the side of the line that its shape tells.
+          right: [...row.querySelectorAll("circle")].every((c) => c.matches(".over") === middle(c) > goal.x),
+          count: row.querySelector("td:last-child")!.getBoundingClientRect(),
+          lines: new Set(words(row.querySelector("td:last-child")!).map((box) => box.top)).size,
+          at: [...row.querySelectorAll("circle")].map((c) => ((middle(c) - zero) / (twelve - zero)) * 12),
+          last: Math.max(...[...row.querySelectorAll("circle")].map((c) => c.getBoundingClientRect().right)),
+        };
+      });
+      return {
+        discs: rows.map((r) => r.discs),
+        over: rows.map((r) => r.over),
+        right: rows.every((r) => r.right),
+        clear: rows.every((r) => r.last <= r.count.x + 1 && r.count.right <= outer.right),
+        oneLine: rows.every((r) => r.lines === 1),
+        last: rows.at(-1)!.at,
+        ticks: ticks.every((t, i) => t.right <= outer.right && (i === 0 || t.x > ticks[i - 1]!.right)),
+        page: document.documentElement.scrollWidth <= innerWidth,
+      };
+    });
+    // A disc stands where the scale below says its seconds are.
+    const { last, ...rest } = found;
+    [11.436, 2.09, 6.439, 10.879, 3.627].forEach((seconds, i) => expect(Math.abs(last[i]! - seconds), `${width}: ${seconds}`).toBeLessThan(0.1));
+    expect(rest, `${width}`).toEqual({ discs: [5, 5, 5, 5, 5, 5, 5], over: [0, 0, 0, 0, 0, 3, 5], right: true, clear: true, oneLine: true, ticks: true, page: true });
+  }
+});
+
 test("보는 중에 움직임 줄이기를 켜면 보드가 멈추고 그림으로 바뀐다", async ({ page }) => {
   await page.goto("/");
   const { root, output } = await scene(page, "cs-answer");
