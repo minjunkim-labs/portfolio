@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { chromium, expect, test, type Locator, type Page } from "@playwright/test";
 import { loadDesign } from "../design.mjs";
+import { works } from "../src/data/works.ts";
 
 test("PC 너비에서도 제목이 글자 하나씩 세로로 꺾이지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1040,10 +1041,10 @@ test("작업량마다 잰 값이 모두 그려지고, 어느 너비에서도 칸
   for (const width of [320, 375, 768, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/work/queue-lab/");
-    const table = page.locator(".loads table");
-    // A screen reader gets the amounts and the counts from the table itself.
-    await expect(table.getByRole("row", { name: /^85% .*5번 중 5번$/ })).toBeVisible();
-    await expect(table.getByRole("row", { name: /^90% 0\.53초에서 4\.68초 5번 중 2번$/ })).toBeVisible();
+    // A screen reader gets every value and the counts from the table itself, and the meanings of the marks one by one.
+    const table = page.getByRole("table", { name: "작업량 85%까지는 잴 때마다 목표를 지켰습니다" });
+    await expect(table.getByRole("row", { name: "90% 1.92초, 0.53초, 3.41초, 2.05초, 4.68초 5번 중 2번", exact: true })).toBeVisible();
+    await expect(page.locator(".loads").getByRole("list").getByRole("listitem")).toHaveText(["2초 안에 든 측정", "2초를 넘긴 측정", "목표 2초"]);
     const found = await table.evaluate((el) => {
       const outer = el.closest("figure")!.getBoundingClientRect();
       const ticks = [...el.querySelectorAll(".axis text")].map((t) => t.getBoundingClientRect());
@@ -1067,21 +1068,25 @@ test("작업량마다 잰 값이 모두 그려지고, 어느 너비에서도 칸
           last: Math.max(...[...row.querySelectorAll("circle")].map((c) => c.getBoundingClientRect().right)),
         };
       });
+      const edges = [...el.querySelectorAll("thead th:last-child, tbody td:last-child")].map((cell) => Math.max(...words(cell).map((box) => box.right)));
       return {
         discs: rows.map((r) => r.discs),
         over: rows.map((r) => r.over),
         right: rows.every((r) => r.right),
         clear: rows.every((r) => r.last <= r.count.x + 1 && r.count.right <= outer.right),
         oneLine: rows.every((r) => r.lines === 1),
-        last: rows.at(-1)!.at,
-        ticks: ticks.every((t, i) => t.right <= outer.right && (i === 0 || t.x > ticks[i - 1]!.right)),
+        // The counts end below the end of their heading.
+        even: Math.max(...edges) - Math.min(...edges) < 1,
+        at: rows.map((r) => r.at),
+        ticks: ticks.every((t, i) => t.right <= outer.right && (i === 0 || t.x > ticks[i - 1]!.right + 4)),
         page: document.documentElement.scrollWidth <= innerWidth,
       };
     });
     // A disc stands where the scale below says its seconds are.
-    const { last, ...rest } = found;
-    [11.436, 2.09, 6.439, 10.879, 3.627].forEach((seconds, i) => expect(Math.abs(last[i]! - seconds), `${width}: ${seconds}`).toBeLessThan(0.1));
-    expect(rest, `${width}`).toEqual({ discs: [5, 5, 5, 5, 5, 5, 5], over: [0, 0, 0, 0, 0, 3, 5], right: true, clear: true, oneLine: true, ticks: true, page: true });
+    const { at, ...rest } = found;
+    const { rows } = works.find(({ id }) => id === "queue-lab")!.loads!;
+    rows.forEach(({ load, waits }, row) => waits.forEach((seconds, i) => expect(Math.abs(at[row]![i]! - seconds), `${width}: ${load}% ${seconds}`).toBeLessThan(0.1)));
+    expect(rest, `${width}`).toEqual({ discs: [5, 5, 5, 5, 5, 5, 5], over: [0, 0, 0, 0, 0, 3, 5], right: true, clear: true, oneLine: true, even: true, ticks: true, page: true });
   }
 });
 

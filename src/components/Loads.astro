@@ -6,7 +6,7 @@ import type { Loads } from "../data/works";
 const { loads } = Astro.props as { loads: Loads };
 const { goal, max, ticks, rows } = loads;
 const at = (seconds: number) => `${((seconds / max) * 100).toFixed(2)}%`;
-const shown = rows.map(({ load, waits }) => ({ load, waits, least: Math.min(...waits), most: Math.max(...waits), kept: waits.filter((s) => s <= goal).length }));
+const shown = rows.map(({ load, waits }) => ({ load, waits, kept: waits.filter((s) => s <= goal).length }));
 /** The largest amount up to which every time kept the goal. */
 const limit = shown.filter((_, i) => shown.slice(0, i + 1).every(({ kept, waits }) => kept === waits.length)).at(-1)?.load;
 const round = (seconds: number) => (seconds < 0.01 ? seconds.toFixed(3) : seconds.toFixed(2));
@@ -17,20 +17,21 @@ const round = (seconds: number) => (seconds < 0.01 ? seconds.toFixed(3) : second
   {loads.body.map((p) => <p>{p}</p>)}
   <figure>
     <figcaption>
-      <strong>{loads.finding}</strong>
+      <strong id="loads-finding">{loads.finding}</strong>
       <span class="what">{loads.caption}</span>
-      <span class="key">
-        <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle class="kept" cx="6" cy="6" r="3.5"></circle></svg>{loads.keys.kept}</span>
-        <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle class="over" cx="6" cy="6" r="2.75"></circle></svg>{loads.keys.over}</span>
-        <span><svg viewBox="0 0 12 12" aria-hidden="true"><line class="goal" x1="6" x2="6" y1="0" y2="12"></line></svg>{loads.keys.goal}</span>
-      </span>
     </figcaption>
-    <table>
+    {/* Safari drops the list from a list without marks, so the role says it again. */}
+    <ul class="key" role="list">
+      <li><svg viewBox="0 0 12 12" aria-hidden="true"><circle class="kept" cx="6" cy="6" r="3.5"></circle></svg>{loads.keys.kept}</li>
+      <li><svg viewBox="0 0 12 12" aria-hidden="true"><circle class="over" cx="6" cy="6" r="2.75"></circle></svg>{loads.keys.over}</li>
+      <li><svg viewBox="0 0 12 12" aria-hidden="true"><line class="goal" x1="6" x2="6" y1="0" y2="12"></line></svg>{loads.keys.goal}</li>
+    </ul>
+    <table aria-labelledby="loads-finding">
       <thead>
         <tr><th scope="col">{loads.columns.load}</th><th scope="col">{loads.columns.wait}</th><th scope="col">{loads.columns.kept}</th></tr>
       </thead>
       <tbody>
-        {shown.map(({ load, waits, least, most, kept }) => (
+        {shown.map(({ load, waits, kept }) => (
           <tr class:list={{ limit: load === limit }}>
             <th scope="row">{load}%</th>
             <td>
@@ -39,7 +40,7 @@ const round = (seconds: number) => (seconds < 0.01 ? seconds.toFixed(3) : second
                 {/* Each time has a height of its own, so that equal values do not hide each other. */}
                 {waits.map((s, i) => <circle class={s <= goal ? "kept" : "over"} cx={at(s)} cy={`${((i + 1) / (waits.length + 1)) * 100}%`} r={s <= goal ? 3.5 : 2.75}></circle>)}
               </svg>
-              <span class="sr">{least === most ? `${round(least)}초` : `${round(least)}초에서 ${round(most)}초`}</span>
+              <span class="sr">{waits.map((s) => `${round(s)}초`).join(", ")}</span>
             </td>
             <td>{waits.length}번 중 {kept}번</td>
           </tr>
@@ -60,16 +61,15 @@ const round = (seconds: number) => (seconds < 0.01 ? seconds.toFixed(3) : second
   figure { margin-block: 1.4rem 0.9rem; padding: 1.2rem clamp(0.8rem, 3vw, 1.4rem) 0.7rem; color: var(--on-board); background: var(--board); border-radius: var(--radius-board); box-shadow: inset 0 0 0 1px var(--board-edge); }
   figcaption { display: grid; gap: 0.3rem; line-height: 1.5; }
   .what, .key { font-size: var(--fs-small); color: var(--board-muted); }
-  .key { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
-  .key > span { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .key { display: flex; flex-wrap: wrap; gap: 0 1.1rem; margin-top: 0.3rem; line-height: 1.5; }
+  .key li { display: inline-flex; align-items: center; gap: 0.45rem; }
   .key svg { flex: none; width: 0.75rem; height: 0.75rem; }
   table { width: 100%; margin-top: 0.8rem; border-collapse: collapse; table-layout: fixed; font-size: var(--fs-small); line-height: 1.35; }
   th, td { padding: 0; text-align: left; }
   thead th { padding-block: 0.3rem; font-weight: 420; color: var(--board-muted); vertical-align: bottom; }
   th:first-child { width: 4.4rem; padding-left: 0.5rem; }
   th:last-child { width: 5.6rem; }
-  td:last-child { text-align: right; padding-right: 0.5rem; }
-  thead th:last-child { text-align: right; padding-right: 0.5rem; }
+  :is(th, td):last-child { text-align: right; padding-right: 0.5rem; }
   tbody tr { height: 3rem; }
   tbody tr:not(:first-child) > * { border-top: 1px solid var(--board-edge); }
   tbody th { font-weight: 640; }
@@ -87,8 +87,14 @@ const round = (seconds: number) => (seconds < 0.01 ? seconds.toFixed(3) : second
   /* On a phone the count takes less room, so that the discs keep theirs. */
   @media (max-width: 30rem) {
     th:first-child { width: 3.3rem; padding-left: 0.3rem; }
-    th:last-child { width: 4.9rem; padding-right: 0.3rem; }
-    td:last-child { padding-right: 0.3rem; }
+    th:last-child { width: 4.9rem; }
+    :is(th, td):last-child { padding-right: 0.3rem; }
     td:nth-child(2) { padding-inline: 0.4rem 0.6rem; }
+  }
+  /* The narrowest phones need the room between the marks of 0 and 2 seconds. */
+  @media (max-width: 22rem) {
+    figure { padding-inline: 0.5rem; }
+    th:first-child { width: 2.9rem; }
+    td:nth-child(2) { padding-inline: 0.4rem; }
   }
 </style>
