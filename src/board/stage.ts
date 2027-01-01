@@ -3,13 +3,12 @@
 import { drawEnding, endingLabel, endingView, heart, inField } from "./ending.ts";
 import { COLS, COUNT, Frame, OFF, ON, PAPER, ROWS, type Face } from "./frame.ts";
 import { blank, stroke, type Bits } from "./pad.ts";
-import { MOST, Renderer, type Layout, type Pose } from "./renderer.ts";
+import { MOST, Renderer, Small, type Layout } from "./renderer.ts";
 import type { Scene } from "./scenes.ts";
-import { drawYears, heroScenes, heroView, yearsView } from "./story.ts";
+import { heroScenes, heroView } from "./story.ts";
 import { flights, places } from "./swarm.ts";
 import { wireTouch, type Grip } from "./touch.ts";
 import { Waves } from "./waves.ts";
-import { MONTHS } from "../data/career.ts";
 
 const GRID: Layout = { cols: COLS, rows: ROWS };
 const TALL: Layout = { cols: 40, rows: 60 };
@@ -48,8 +47,6 @@ export type StageParts = {
   slot: HTMLElement;
   /** The introduction first, then one block per scene, in page order. */
   blocks: HTMLElement[];
-  /** The pinned section where scrolling moves through the months. */
-  years: HTMLElement;
   /** The last section. The board fills it, and the visitor can write on it. */
   mail: HTMLElement;
   /** The place for both names on it. */
@@ -57,8 +54,6 @@ export type StageParts = {
   /** The words on the last section. */
   mailText: HTMLElement[];
   scenes: Scene[];
-  /** The months where the texts of the years change, the first one 0. */
-  stops: number[];
   /** Another scene is on the board, or -1: none of them. */
   onScene(index: number): void;
   /** After every step of the scene on show. `done` when it has come to rest. */
@@ -66,8 +61,6 @@ export type StageParts = {
   onCell(index: number, x: number, y: number): void;
   /** What a hand can take on the scene. */
   grip(index: number): Grip | undefined;
-  /** The month the visitor has scrolled to, 0.. */
-  onMonth(month: number): void;
   /** The visitor wrote on the last board and let go. */
   onWrite(name: Bits): void;
   /** Another picture is on the first screen, 0 for the name. `pressed` when the visitor asked for it. */
@@ -89,7 +82,7 @@ function sweeps(count: number) {
 export function mountStage(parts: StageParts) {
   const renderer = Renderer.create(parts.canvas);
   if (!renderer) return null;
-  const { canvas, hero, slot, blocks, years, mail, scenes } = parts;
+  const { canvas, hero, slot, blocks, mail, scenes } = parts;
 
   const drawn = ({ cols, rows }: Layout) =>
     heroScenes.map((scene) => {
@@ -99,11 +92,8 @@ export function mountStage(parts: StageParts) {
     });
   const heroes = { wide: drawn(GRID), tall: drawn(TALL) };
   const frames = scenes.map(() => new Frame());
-  const yearsFrame = new Frame();
-  // One more than the scenes: the years come after the last one.
-  const order = sweeps(blocks.length + 1);
+  const order = sweeps(blocks.length);
 
-  const poke = new Float64Array(COUNT);
   const from = new Uint8Array(MOST);
   const to = new Uint8Array(MOST);
   const turn = new Float32Array(MOST).fill(1);
@@ -124,8 +114,6 @@ export function mountStage(parts: StageParts) {
   const sharp = Math.min(devicePixelRatio || 1, 2);
   let [width, height, ratio] = [0, 0, sharp];
   let heroLayout = GRID;
-  /** Whether the months need more width than the window has. The words then stand below them (#years in index.astro). */
-  const narrow = matchMedia("(max-aspect-ratio: 7/5)");
   /** How far down the window a jump to a case stops, in pixels: below the pinned board, or 0 where the board is beside the words. */
   let jumpTop = 0;
   /** The case that a press brought up, or -1, and where the page was then. */
@@ -141,6 +129,7 @@ export function mountStage(parts: StageParts) {
   let told: typeof tap = null;
   let tap: { x: number; y: number; at: number; from: number; to: number } | null = null;
   const waves = new Waves();
+  const small = new Small();
   /** How many pictures of the show have sent their ring. */
   let rung = 0;
   /** The discs of the name on their way to the phone, and the picture that they were sent to. */
@@ -158,7 +147,6 @@ export function mountStage(parts: StageParts) {
   /** The show of the first screen: when it began, and whether a scroll ended it. */
   let began = 0;
   let ended = false;
-  let month = -1;
   /** How far the first screen scrolls before it is pinned, when it is taller than the window. */
   let over = 0;
   let stopped = false;
@@ -240,36 +228,6 @@ export function mountStage(parts: StageParts) {
       };
     }
     const flat = { ...base, from: GRID, morph: 1, t: 1 };
-    const yearsBox = years.getBoundingClientRect();
-    if (yearsBox.top < height && yearsBox.bottom > 0) {
-      // From its place beside the words the board grows until it fills the window.
-      // It waits until the words of the last case have nearly left, so that it does not lie on them.
-      // It fills the window a little before the section does. A jump stops there, sometimes half a pixel short, and the last discs would stay in the air.
-      const t = smooth(clamp((height * 0.46 - yearsBox.top) / (height * 0.44)));
-      // Every text gets the same way to scroll, however many months it stands for. The last month stays for a while.
-      const { stops } = parts;
-      const share = clamp(-yearsBox.top / (yearsBox.height - height)) * stops.length;
-      const text = Math.min(stops.length - 1, Math.floor(share));
-      const at = mix(stops[text]!, stops[text + 1] ?? MONTHS - 1, Math.min(1, share - text));
-      const { cell, middle } = yearsView(width, height, narrow.matches, at);
-      const small = slotBox.width / (COLS + 1.4);
-      const swing = Math.sin(t * Math.PI);
-      return {
-        ...flat,
-        zone: "years" as const,
-        t,
-        month: at,
-        left: middle - width / cell / 2,
-        x: mix(slotBox.left + slotBox.width / 2, width / 2 - (middle - COLS / 2) * cell, t),
-        y: mix(slotBox.top + slotBox.height / 2, (ROWS / 2) * cell + Math.min(0, yearsBox.bottom - height), t),
-        cell: small * (cell / small) ** t,
-        // The section has the color of the board, so its edge would only be a line behind the words.
-        rim: 1 - t,
-        more: { rows: Math.max(0, Math.floor(height / cell + 1e-6) - ROWS), alpha: clamp(t * 4 - 3) },
-        tiltX: swing * 0.3 + light.y * 0.03,
-        tiltY: swing * 0.45 + light.x * 0.04,
-      };
-    }
     if (slotBox.bottom > -40 && slotBox.top < height + 40) {
       return {
         ...flat,
@@ -322,6 +280,8 @@ export function mountStage(parts: StageParts) {
     const at = place();
     pose = at;
     let busy = Math.abs(light.tx - light.x) + Math.abs(light.ty - light.y) > 0.01;
+    // Below the cases none of them is on the board. One that is still running after a jump to the letter comes to its end there first.
+    if (active >= 0 && (!at || (at.zone === "mail" && !moving))) parts.onScene((active = -1));
     if (!at) {
       renderer!.clear();
       last = 0;
@@ -331,15 +291,8 @@ export function mountStage(parts: StageParts) {
     // Scene changes: `change` counts finished ones, its fraction is the one under way.
     let index = 0;
     let part = 1;
-    const inYears = at.zone === "years";
-    if (inYears) {
-      [index, part] = [blocks.length, at.t];
-      drawYears(yearsFrame.clear(), at.month, { left: at.left, small: narrow.matches });
-      const now = Math.floor(at.month);
-      if (now !== month) parts.onMonth((month = now));
-    }
     if (at.zone !== "mail") {
-      if (!inYears) blocks.forEach((block, i) => {
+      blocks.forEach((block, i) => {
         if (i === 0) return;
         // Complete at the latest where a jump to the case, or to the whole section, stops, or two pictures would stand mixed.
         const { top } = block.getBoundingClientRect();
@@ -358,7 +311,7 @@ export function mountStage(parts: StageParts) {
         if (arrived || at.zone !== "stage" || box.bottom < 0 || box.top > height) held = -1;
         else [index, part] = [held + 1, 1];
       }
-      const swing = inYears || index < 2 ? 0 : Math.sin(part * Math.PI) * (index % 2 ? 1 : -1);
+      const swing = index < 2 ? 0 : Math.sin(part * Math.PI) * (index % 2 ? 1 : -1);
       // It follows the scroll at once, and a press, which jumps, with a short move.
       const jump = swing - lean;
       lean = Math.abs(jump) < 0.15 ? swing : lean + jump * Math.min(1, dt * 9);
@@ -366,8 +319,8 @@ export function mountStage(parts: StageParts) {
       at.tiltY += lean * 0.34;
       at.tiltX += Math.abs(lean) * 0.16;
       const showing = Math.max(-1, index > 0 && part > 0.55 ? index - 1 : index - 2);
-      if (showing !== active && !(showing >= scenes.length && active < 0)) {
-        active = showing < scenes.length ? showing : -1;
+      if (showing !== active) {
+        active = showing;
         parts.onScene(active);
         if (active >= 0) moving = true;
         words = 0;
@@ -382,7 +335,7 @@ export function mountStage(parts: StageParts) {
 
     // The name lands as the first picture, so there is nothing to turn over between the two.
     const before = frames[Math.max(0, index - 2)]!;
-    const after = index < 1 ? before : (frames[index - 1] ?? yearsFrame);
+    const after = index < 1 ? before : frames[index - 1]!;
     // The last screen: a ring runs out between the two names as the section comes up, and leaves them behind.
     const mailing = at.zone === "mail";
     const { layout: closing, place: names } = ending;
@@ -449,18 +402,13 @@ export function mountStage(parts: StageParts) {
     if (!waves.still) busy = true;
     const under = !waves.still && (first || mailing) ? beneath(at, mailing ? parts.mailText : parts.heroText) : null;
     const { cols: across } = mailing ? closing : heroLayout;
-    // The months are already in the window while the board still shows the last case.
-    const still = (at.zone === "stage" && part === 1 && index === active + 1) || (inYears && at.t === 0);
+    const still = at.zone === "stage" && part === 1 && index === active + 1;
     const sweep = order[index]!;
     const hurry = still && active >= 0 && scenes[active]!.quick ? 2.2 : 1;
     for (let i = 0; i < cells; i += 1) {
-      let face = mailing ? lastFace(i) : ((first ? opening(i) : (part > sweep[i]! ? after : before).data[i]) as Face);
+      const face = mailing ? lastFace(i) : ((first ? opening(i) : (part > sweep[i]! ? after : before).data[i]) as Face);
       // A disc that flies off, or lands, is not turned over.
       if (first && flown > 0) [from[i], to[i], turn[i]] = [face, face, 1];
-      if (!mailing && poke[i]! > now) {
-        face = face === OFF ? ON : OFF;
-        busy = true;
-      }
       if (turn[i]! >= 1 && to[i] !== face) {
         from[i] = to[i]!;
         to[i] = face;
@@ -487,12 +435,15 @@ export function mountStage(parts: StageParts) {
         }
       }
     }
+    // The name of a visitor. On the last board it comes up behind the ring, and a wave runs through it as well.
+    const fine = mailing ? closingFrame.fine : still && active >= 0 ? frames[active]!.fine : [];
+    if (small.step(fine, dt, mailing ? { on: (x, y) => Math.hypot(x - middle.x, y - middle.y) <= reach - 2, wave: under ? (x, y) => waves.height[y * closing.cols + x]! : undefined } : {})) busy = true;
     const hint = mailing && at.t > 0.9 && !guest;
     const labels = hint ? [endingLabel(names, finger && !armed ? "눌러서 이름 쓰기" : "여기에 이름을 써 보세요")] : still && active >= 0 ? scenes[active]!.labels?.() : undefined;
     words = labels ? Math.min(1, words + dt * 4) : 0;
     if (labels && words < 1) busy = true;
     const lit = labels && !hint && scenes[active]!.lit?.();
-    renderer!.draw({ ...at, swarm: flown > 0 && flown < 1 ? swarm!.at(flown) : undefined, lit: lit ? { ...lit, alpha: words } : undefined, words: { labels: labels ?? [], alpha: words } }, width, height);
+    renderer!.draw({ ...at, fine: small, swarm: flown > 0 && flown < 1 ? swarm!.at(flown) : undefined, lit: lit ? { ...lit, alpha: words } : undefined, words: { labels: labels ?? [], alpha: words } }, width, height);
     if (busy || moving) wake();
     else last = 0;
   }
@@ -529,17 +480,6 @@ export function mountStage(parts: StageParts) {
       const p = pointAt(e.clientX, e.clientY);
       // The faster the hand, the higher the wave.
       if (p) waves.push(p.x, p.y, Math.min(0.3, Math.hypot(e.movementX, e.movementY) / pose.cell * 0.12), 1.5);
-    } else if (pose?.zone === "years") {
-      const c = cellAt(e.clientX, e.clientY);
-      if (c) {
-        const until = performance.now() + 700;
-        for (let dy = -2; dy <= 2; dy += 1) {
-          for (let dx = -2; dx <= 2; dx += 1) {
-            const [x, y] = [c.x + dx, c.y + dy];
-            if (dx * dx + dy * dy <= 5 && x >= 0 && y >= 0 && x < c.grid.cols && y < c.grid.rows) poke[y * c.grid.cols + x] = until + (dx + dy) * 30;
-          }
-        }
-      }
     }
     if (pose) wake();
   }, { passive: true });
@@ -571,8 +511,9 @@ export function mountStage(parts: StageParts) {
 
   wireTouch(slot, (x, y) => (active >= 0 && pose?.zone === "stage" ? pointAt(x, y) : null), () => parts.grip(active), (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && parts.onCell(active, x, y));
 
-  // The words fade out but stay reachable. Moving the focus to them brings the first screen back.
-  for (const text of parts.heroText) text.addEventListener("focusin", () => !stopped && scrollY > over + height * 0.1 && scrollTo(0, over));
+  // The words fade out but stay reachable. Moving the focus to them with the keyboard brings the first screen back.
+  // A mouse also moves the focus. The page must not run away under it, or the press would miss the link.
+  for (const text of parts.heroText) text.addEventListener("focusin", (e) => !stopped && (e.target as Element).matches(":focus-visible") && scrollY > over + height * 0.1 && scrollTo(0, over));
 
   // Writing on the last board. A press anywhere else makes a wave, as on the first screen.
   let trail: readonly [number, number] | null = null;
@@ -641,6 +582,7 @@ export function mountStage(parts: StageParts) {
     /** For good: the page shows still pictures from here on. */
     stop() {
       stopped = true;
+      moved.disconnect();
       cancelAnimationFrame(queued);
       renderer!.clear();
       for (const text of parts.heroText) text.removeAttribute("style");

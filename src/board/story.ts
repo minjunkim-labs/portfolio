@@ -1,5 +1,5 @@
-// What the board shows between the cases: the first screen, the offer, the years, and the letter at the end.
-import { END, MONTHS, monthsFrom, products, START } from "../data/career.ts";
+// What the board shows before the cases, and the years on the page of the career.
+import { END, MONTHS, monthsFrom, products } from "../data/career.ts";
 import { COLS, ROWS, Frame, NAME_THIN, OFF, ON, PAPER } from "./frame.ts";
 import { MAP_SMALL } from "./korea.ts";
 import type { Scene } from "./scenes.ts";
@@ -107,32 +107,10 @@ export class OfferScene implements Scene {
 export const FIRST = 3;
 const spans = products.map((p) => [monthsFrom(p.from), monthsFrom(p.to)] as const);
 
-/** The rows that the years need on a wide board. The words lie in the empty corner under the short lines. */
-export const YEARS_ROWS = 28.5;
-/**
- * How large a disc of the years is and which column stands in the middle of the window, `at` months in.
- * A window without room for all the months sees a part of the board, which moves along with them.
- */
-export function yearsView(width: number, height: number, narrow: boolean, at: number) {
-  if (!narrow) return { cell: Math.min(Math.max(width / COLS, height / ROWS) * 1.02, height / YEARS_ROWS), middle: COLS / 2 };
-  const cell = Math.max(Math.min((height * 0.5) / 23, width / 25), width / COLS);
-  const half = width / cell / 2;
-  return { cell, middle: Math.min(COLS - half, Math.max(half, FIRST + at + 1 - half * 0.4)) };
-}
-/** A column per month, a line per product. `month` 0.. is how far the visitor has come. */
-export function drawYears(f: Frame, month: number, view: { left: number; small: boolean; down?: number }) {
-  const { left, small, down = 0 } = view;
-  const m = Math.min(MONTHS - 1, Math.max(0, Math.floor(month)));
-  // On a phone the board passes under the window. The year and the lines keep the same distance from its edge.
-  const edge = small ? Math.ceil(left - 1e-6) + 1 : 0;
-  const year = START[0] + Math.floor((START[1] - 1 + m) / 12);
-  if (small) f.text(edge, 2, String(year), ON);
-  else f.text(FIRST, 1 + down, String(year), ON, 2);
-  const top = small ? 12 : 17 + down;
+/** A column per month, a line per product, up to the last month. */
+export const yearsScene: Scene = still((f) => {
+  f.text(FIRST, 7, String(END[0]), ON, 2);
   spans.forEach(([from, to], lane) => {
-    for (let i = Math.max(from, edge - FIRST); i <= Math.min(to, m); i += 1) f.rect(FIRST + i, top + lane * 3, 1, 2, i === m ? PAPER : ON);
+    for (let i = from; i <= to; i += 1) f.rect(FIRST + i, 23 + lane * 3, 1, 2, i === MONTHS - 1 ? PAPER : ON);
   });
-  // The months to come, so that the end is in sight.
-  for (let i = m + 1; i < MONTHS; i += 1) if (i % 3 === 0) f.set(FIRST + i, top, PAPER);
-}
-export const yearsScene: Scene = still((f) => drawYears(f, monthsFrom(END), { left: 0, small: false, down: 6 }));
+});

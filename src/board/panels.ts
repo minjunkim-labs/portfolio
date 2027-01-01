@@ -1,9 +1,10 @@
 // The controls and the result text of every scene, by the id of its case. The home page and the page of a case share them.
-import { AnswerScene, AppScene, DATA, EXAM, EXAMPLES, MapScene, regions, SCREENS, type AnswerPart, type Chapter, type Rule, type Tuning } from "./live.ts";
+import { AnswerScene, AppScene, BorderScene, DATA, EXAM, EXAMPLES, LocalScene, regionAt, type AnswerPart, type Chapter, type Rule } from "./live.ts";
 import { card } from "./card.ts";
-import { PLACES, REGIONS, type Region } from "./korea.ts";
-import { $, choose, chosen, part, type Panel } from "./panel.ts";
-import { opens } from "./revive.ts";
+import { issue } from "./issue.ts";
+import { REGIONS, STOPS, type Region } from "./korea.ts";
+import { $, choose, chosen, part, type Host, type Panel } from "./panel.ts";
+import { HOURS } from "./revive.ts";
 import { GateScene, HashScene, QueueScene, SessionsScene, SplashScene, TASK_AT, launch } from "./scenes.ts";
 import { sha256, wireSiteCheck } from "./site.ts";
 import { OfferScene } from "./story.ts";
@@ -33,30 +34,25 @@ function offer(): Panel {
   };
 }
 
-function region(): Panel {
-  const scene = new MapScene();
-  const spot = (here = scene.me) => Object.entries(PLACES).find(([, at]) => at[0] === here[0] && at[1] === here[1])?.[0];
+/** 「제주로」, 「충남으로」: the ending depends on the last letter of the name. */
+const toward = (name: string) => `${name}${[0, 8].includes((name.charCodeAt(name.length - 1) - 0xac00) % 28) ? "로" : "으로"}`;
+
+/** What both scenes with a car have in common: the regions to drive to, and a hand on the car. `report` tells where it stands. */
+function drive(scene: LocalScene | BorderScene, report: () => string, wire: (root: HTMLElement, host: Host) => void = () => {}): Panel {
   let root: HTMLElement;
-  /** The controls say what the board shows, or where the car is driving to. */
+  /** The controls say where the car is, or where it is driving to. */
   const mark = () => {
-    const [name, value] = scene.tuning === "pick" ? ["region", scene.picked] : ["place", spot(scene.goal)];
-    for (const input of root.querySelectorAll<HTMLInputElement>(`input[name=${name}]`)) input.checked = input.value === value;
+    const region = regionAt(...scene.goal);
+    for (const input of root.querySelectorAll<HTMLInputElement>("input[name=place]")) input.checked = input.value === region;
   };
   return {
     scene,
-    report() {
-      const [real, heard] = [REGIONS[scene.home].name, REGIONS[scene.station].name];
-      if (scene.opening) return `${regions.length}개 지역을 차례로 켜는 중입니다.`;
-      if (scene.tuning === "pick") return scene.arrived ? `${heard} 방송이 나옵니다. 앱에서는 이렇게 ${regions.length}개 지역의 방송을 골라 듣습니다.` : `${heard} 방송을 켜는 중입니다.`;
-      const where = spot();
-      if (scene.home === scene.station) return `${where ? `${where}에서` : `지금 ${real} 지역을 지납니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. 맞게 골랐습니다.`;
-      return `${where ? `${where}은 ${real}인데,` : `지금 ${real} 지역을 지나는데,`} ${heard} 방송이 나옵니다. 직선거리로는 ${heard} 방송국이 더 가깝기 때문입니다.`;
-    },
+    report: () => (scene.drives ? `${toward(REGIONS[regionAt(...scene.goal)!].name)} 이동하는 중입니다.` : report()),
     start() {
       scene.restart();
       mark();
     },
-    // The browser may have brought back an older choice of the place.
+    // The browser may have brought back an older choice.
     rest: mark,
     press(x, y) {
       if (!scene.go(x, y)) return false;
@@ -70,26 +66,44 @@ function region(): Panel {
         mark();
       },
       release() {
-        scene.release();
+        if (scene instanceof BorderScene) scene.release();
         // The map may have gone on under a hand that rested.
         mark();
       },
     },
     wire(element, host) {
       root = element;
-      const read = () => {
-        scene.tuning = part(root, "radio-part") as Tuning;
-        scene.picked = chosen(root, "region") as Region;
-        scene.rule = chosen(root, "rule") as Rule;
-      };
-      // Only the first look and a return to one of the two parts begin with their opening.
-      choose(root, "radio-part", () => (read(), scene.restart(), mark(), host.play()));
-      choose(root, "region", () => (read(), scene.restart(false), host.play()));
-      choose(root, "rule", () => (read(), scene.change(), host.play()));
-      choose(root, "place", () => ((scene.driven = true), scene.drive(PLACES[chosen(root, "place") as keyof typeof PLACES]), host.play()));
-      read();
+      choose(root, "place", () => {
+        scene.driven = true;
+        scene.drive(STOPS[chosen(root, "place") as Region]);
+        host.play();
+      });
+      wire(root, host);
     },
   };
+}
+function local(): Panel {
+  const scene = new LocalScene();
+  return drive(scene, () => `지금은 ${REGIONS[scene.region].name} 지역입니다. 기본 방송국, 푸시 알림, 제보 전화가 모두 ${REGIONS[scene.region].name}에 맞춰졌습니다.`);
+}
+function border(): Panel {
+  const scene = new BorderScene();
+  const report = () => {
+    const [real, heard] = [REGIONS[scene.home].name, REGIONS[scene.station].name];
+    const [x, y] = scene.me;
+    // The one place that the page tells about.
+    const cheonan = x === STOPS.C[0] && y === STOPS.C[1];
+    if (scene.home !== scene.station) return `${cheonan ? "천안은 충남인데," : `지금 ${real} 지역인데,`} ${heard} 방송이 나옵니다. 직선거리로는 ${heard} 방송국이 더 가깝기 때문입니다.`;
+    return `${cheonan ? "천안에서" : `지금 ${real} 지역입니다. 여기서`} 앱을 켜면 ${heard} 방송이 나옵니다. ${scene.rule === "border" ? "시·도 경계로 찾아 맞게 골랐습니다." : "가장 가까운 방송국이 이 지역에 있어서 맞게 나옵니다."}`;
+  };
+  return drive(scene, report, (root, host) => {
+    scene.rule = chosen(root, "rule") as Rule;
+    choose(root, "rule", (value) => {
+      scene.rule = value as Rule;
+      scene.change();
+      host.play();
+    });
+  });
 }
 
 function reply(): Panel {
@@ -106,7 +120,7 @@ function reply(): Panel {
     report() {
       if (scene.part === "exam") {
         const { all, outside } = EXAM;
-        return scene.tested < all ? `시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `샘플 FAQ로 만든 시험 질문 ${all}개에서 모두 기대한 검색 결과가 나왔고, FAQ에 없는 ${outside}개에는 답하지 않았습니다.`;
+        return scene.tested < all ? `운영 전 시험 질문 ${all}개 중 ${scene.tested}개를 넣었습니다.` : `시험 질문 ${all}개 중 FAQ에 답이 있는 ${all - outside}개는 맞는 FAQ를 찾았고, 답이 없는 ${outside}개에는 답하지 않았습니다.`;
       }
       const { answered, wrong, needless } = scene.split;
       if (!scene.over) return "예시 질문 30개가 들어오는 중입니다.";
@@ -151,25 +165,27 @@ function app(): Panel {
     const { revive } = scene;
     for (const input of root.querySelectorAll<HTMLInputElement>("input[name=data]")) input.checked = scene.has(Number(input.value));
     const range = $<HTMLInputElement>("input[type=range]", root);
-    range.value = String(revive.looks);
-    range.setAttribute("aria-valuetext", opens(revive.looks) ? "신호가 온 뒤" : "신호가 오기 전");
+    range.value = String(revive.hour);
+    range.setAttribute("aria-valuetext", `${revive.hour}시간, ${revive.open ? "앱이 열림" : "앱이 멈춰 있음"}`);
   };
   const texts: Record<Chapter, () => string> = {
-    mix: () => "Swift 앱 안에 Flutter와 React Native 화면이 있습니다. Flutter 화면에서 돌아와 홈에서 뒤로 가기 스와이프를 하면 화면이 멈췄습니다. 돌아갈 화면이 있을 때만 받게 고쳤습니다.",
-    screens: () => {
-      const names = scene.joined.map((i) => DATA[i]).join(", ");
-      const left = DATA.length - scene.joined.length;
-      if (!names) return "데이터 그림을 앱으로 끌거나 눌러 보세요.";
-      if (left) return `${names} 데이터를 앱에 연결했습니다. 남은 ${left}종도 앱에 넣어 보세요.`;
-      if (scene.screens < SCREENS) return `데이터 ${DATA.length}종을 모두 연결해 앱의 화면이 열리는 중입니다.`;
-      return `데이터 ${DATA.length}종을 모두 앱에 연결했습니다. 데이터 거래 개편에서는 핵심 화면 ${SCREENS}개를 만들어 서버 API와 연결했습니다.`;
+    trade: () => {
+      if (scene.sent !== null) return `${DATA[scene.sent]} 데이터를 기업에 보내는 중입니다.`;
+      const names = scene.given.map((i) => DATA[i]).join(", ");
+      const left = DATA.length - scene.given.length;
+      if (!names) return "아직 제공한 데이터가 없습니다. 제공할 데이터를 골라 보세요.";
+      // The points are still on their way.
+      if (scene.paid < scene.given.length) return `${names} 데이터를 기업에 제공했습니다. 포인트가 들어오는 중입니다.`;
+      if (left) return `${names} 데이터를 기업에 제공하고 포인트를 받았습니다. 남은 ${left}종도 골라 보세요.`;
+      return `${names} 데이터를 모두 제공하고 포인트를 받았습니다. 실제 앱에서는 이 거래의 핵심 화면 6개를 만들고 서버 API와 연결했습니다.`;
     },
     update: () => {
-      if (!scene.revive.over) return "앱을 켜는 중입니다.";
-      if (scene.revive.open) return "앱이 열렸습니다. 고친 버전은 신호가 온 뒤에 초기화를 다시 실행합니다. 긴급 심사에 제출한 지 8시간 만에 배포했습니다.";
-      return "새 iOS에서 앱이 시작 화면에 멈춘 모습입니다. 네트워크 신호가 오기 전에 확인했기 때문입니다. 확인하는 때를 신호 뒤로 옮겨 보세요.";
+      const { hour, open } = scene.revive;
+      if (open) return `긴급 심사에 제출한 지 ${HOURS}시간 만에 고친 버전을 배포했습니다. 네트워크 신호가 늦게 오면 멈추던 앱을, 신호가 온 뒤에 이어서 시작하게 고쳤습니다.`;
+      const since = hour ? `고친 버전을 긴급 심사에 제출하고 ${hour}시간이 지났습니다.` : "고친 버전을 긴급 심사에 막 제출했습니다.";
+      return `iOS 26.4가 나온 뒤 앱이 시작 화면에서 멈췄습니다. ${since} 배포될 때까지 시간을 옮겨 보세요.`;
     },
-    image: () => "테스트 중에 공지 이미지 한 장이 앱을 종료시키는 것을 발견해, 줄여 읽게 고쳤습니다. 메모리는 원본이면 약 653MB, 393pt·3배율 기기에서는 약 3MB입니다(계산값).",
+    image: () => "크기가 너무 큰 공지 이미지 한 장이 앱을 강제 종료시켰습니다. 원본 그대로 읽으면 메모리가 약 653MB 필요했습니다. 화면에 맞춰 줄여 읽게 고쳐, 이제 약 3MB면 됩니다.",
   };
   return {
     scene,
@@ -178,9 +194,10 @@ function app(): Panel {
       scene.restart();
       mark();
     },
+    // Without motion the visitor starts from the same picture: one kind of data was provided, the others wait.
     rest() {
-      if (scene.chapter !== "screens") return;
-      scene.connect(DATA.map((_, i) => i));
+      if (scene.chapter !== "trade") return;
+      scene.give([0]);
       mark();
     },
     press(x, y) {
@@ -218,7 +235,7 @@ function app(): Panel {
         host.play();
       });
       scene.chapter = part(root, "chapter") as Chapter;
-      scene.onJoin = mark;
+      scene.onLand = scene.revive.onHour = mark;
       mark();
     },
   };
@@ -405,8 +422,10 @@ function sessions(): Panel {
 
 export const panels: Record<string, () => Panel> = {
   offer,
-  "tbn-app": region,
-  "qr-session": card,
+  "tbn-app": local,
+  "tbn-border": border,
+  "qr-session": issue,
+  "qr-phone": card,
   "cs-answer": reply,
   "myd-app": app,
   "ios-26-4": splash,

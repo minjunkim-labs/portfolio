@@ -1,13 +1,16 @@
 // The controls of the mobile ID: the visitor's own pass with a phone or on this screen, the issue, and the offline check.
 import { survives, type Links, type ToBoard } from "./link.ts";
-import { IdScene, STEPS, type IdPart } from "./live.ts";
+import { IdScene, STEP_NAMES, STEPS, type IdPart } from "./live.ts";
 import { reach } from "./labels.ts";
 import { GRACE, meet, type Meeting } from "./meet.ts";
-import { blank, PAD_COLS, PAD_ROWS, stroke, unpack } from "./pad.ts";
+import { PAD_COLS, PAD_ROWS, remark, stroke, unpack } from "./pad.ts";
 import { $, choose, chosen, part, type Host, type Panel } from "./panel.ts";
 import { CHECK_ENDS, FIELD } from "./pass.ts";
 import { qrCode } from "./qr.ts";
-import { forget, remember, written } from "./visitor.ts";
+import { forget, onForget, remember, written } from "./visitor.ts";
+
+/** A phone, upright or on its side, but no tablet: it cannot scan its own screen. */
+const PHONE = "(pointer: coarse) and (max-width: 47.99rem), (pointer: coarse) and (max-height: 30rem)";
 
 export function card(): Panel {
   const scene = new IdScene();
@@ -21,6 +24,10 @@ export function card(): Panel {
   /** This screen took over because no phone could be connected. */
   let alone = false;
   let missing = false;
+  /** What the visitor has to know about the typed name. */
+  let said = "";
+  /** The other way was chosen while a phone was connected: its connection is over, and it has to scan again. */
+  let switched = false;
   /** The visitor asked for a QR, and hears what comes of it. */
   let asked = false;
   let last: readonly [number, number] | null = null;
@@ -71,6 +78,7 @@ export function card(): Panel {
         else pass.turn += 1;
         return answer();
       case "in":
+        switched = false;
         pass.own();
         pass.show("write");
         break;
@@ -79,7 +87,7 @@ export function card(): Panel {
         if (pass.phase !== "write") return;
         pass.own(unpack(message.name) ?? pass.name);
         // Wiped on the phone: the name of an earlier round goes as well.
-        if (pass.empty) forget();
+        if (pass.empty) forget(pass);
         if (message.t !== "check") return show();
         pass.show("check");
         clearTimeout(guard);
@@ -126,6 +134,7 @@ export function card(): Panel {
   /** A new round: with a phone a new QR, on this screen the example. */
   const again = () => {
     missing = false;
+    said = "";
     pass.begin();
     field().value = "";
     if (pass.here) {
@@ -151,34 +160,35 @@ export function card(): Panel {
   };
   pass.onDone = () => {
     if (!pass.here) meeting?.say({ t: "done" });
-    if (!pass.example) remember(pass.name);
+    if (!pass.example && !pass.empty) remember(pass.name);
   };
 
   const texts = () => {
     switch (pass.phase) {
       case "idle":
-        return pass.here ? `${reach.hands ? "보드를 누르거나 " : ""}아래 칸에 이름을 적어 보세요.` : "새 QR을 띄우면 휴대폰과 연결할 수 있습니다.";
+        return pass.here ? `${reach.hands ? "보드를 누르거나 " : ""}이름 칸에 적어 보세요.` : "새 QR을 띄우면 휴대폰과 연결할 수 있습니다.";
       case "opening":
         return "QR을 만드는 중입니다.";
       case "qr":
-        return "휴대폰 카메라로 보드의 QR을 찍어 보세요. 찍은 휴대폰이 신분증이 됩니다.";
+        return switched ? "방식을 바꿔서 앞의 연결을 끝냈습니다. 휴대폰 카메라로 새 QR을 다시 찍어 주세요." : "휴대폰 카메라로 보드의 QR을 찍어 보세요. 찍은 휴대폰이 신분증이 됩니다.";
       case "write":
         if (missing) return "먼저 이름을 써 주세요.";
+        if (said) return said;
         if (!pass.here) return "휴대폰이 연결됐습니다. 휴대폰에 이름을 쓰면 이 보드에 함께 나타납니다.";
-        return `${alone ? "휴대폰을 연결할 수 없어 이 화면에서 합니다. " : ""}${pass.example ? "제 이름은 예시입니다. " : ""}${reach.hands ? "보드에 이름을 그리거나" : "이름을"} 아래 칸에 적고, 확인 받기를 눌러 보세요.`;
+        return `${alone ? "휴대폰을 연결할 수 없어 이 화면에서 합니다. " : ""}${pass.example ? "제 이름은 예시입니다. " : ""}${reach.hands ? "보드에 이름을 그리거나 " : ""}이름 칸에 적고, 확인 받기를 눌러 보세요.`;
       case "check":
         return pass.renewed ? "확인하는 도중에 QR이 바뀌었습니다." : "이름을 확인하는 중입니다. 도중에 QR이 바뀝니다.";
       case "done":
-        return "확인이 끝났습니다. 도중에 QR이 바뀌었지만, 먼저 시작한 확인은 자기 연결에서 이어졌습니다. 고치기 전 규칙으로도 해 보세요.";
+        return `확인이 끝났습니다. 확인마다 연결을 따로 만들어, 도중에 QR이 바뀌어도 이어졌습니다. 고치기 전 방식도 골라 비교해 보세요.${pass.here ? "" : " 새 QR을 한 번 더 찍으면 됩니다."}`;
       case "cut":
-        return "QR이 바뀌자 연결이 끊겼습니다. 하나뿐인 연결을 새 QR이 차지했기 때문입니다. 제가 Android에서 발견해 고친 문제입니다.";
+        return "QR이 바뀌자 확인이 끊겼습니다. 연결이 하나뿐이라 새 QR이 그 연결을 차지했기 때문입니다. 제가 Android에서 발견해 고친 문제입니다.";
     }
   };
   return {
     scene,
     report() {
       if (scene.part === "issue") {
-        return scene.steps < STEPS ? `신분증을 발급하는 중입니다. ${STEPS}단계 중 ${scene.steps + 1}단계입니다.` : `${STEPS}단계를 모두 마쳐 신분증이 발급됐습니다. 이제 이 신분증으로 신분을 확인할 수 있습니다.`;
+        return scene.steps < STEPS ? `신분증을 발급하는 중입니다. ${STEPS}단계 중 ${scene.steps + 1}단계, ${STEP_NAMES[scene.steps]}입니다.` : `${STEP_NAMES.join(", ")}까지 ${STEPS}단계를 거쳐 신분증이 발급됐습니다.`;
       }
       if (scene.part === "offline") {
         if (!scene.checked) return "신분증으로 증명을 만들어 QR에 담고, 상대 기기가 읽는 중입니다.";
@@ -220,6 +230,7 @@ export function card(): Panel {
         const at = [x - FIELD.x, y - FIELD.y] as const;
         if (first) {
           missing = false;
+          said = "";
           // A drawing begins on an empty field, not on typed letters.
           if (pass.example || field().value) pass.own();
           field().value = "";
@@ -232,9 +243,7 @@ export function card(): Panel {
     wire(element, h) {
       [root, host] = [element, h];
       pass.finger = matchMedia("(pointer: coarse)").matches;
-      const small = matchMedia("(pointer: coarse) and (max-width: 47.99rem)").matches;
-      // A phone cannot scan its own screen.
-      if (small) {
+      if (matchMedia(PHONE).matches) {
         $<HTMLInputElement>("input[name=pass-on][value=here]", root).checked = true;
         $("[data-where]", root).hidden = true;
       }
@@ -254,11 +263,12 @@ export function card(): Panel {
       });
       for (const [name, run] of [["proof", () => scene.restart()], ["links", () => {
         meeting?.say({ t: "links", links: pass.links });
+        switched ||= !pass.here && ["write", "check", "done", "cut"].includes(pass.phase);
         if (!pass.here || pass.phase === "idle") return again();
         // The other rule for the same name.
         missing = false;
         pass.show("write");
-      }], ["pass-on", () => ((alone = false), pass.here || close(), again())]] as const) choose(root, name, () => {
+      }], ["pass-on", () => ((alone = switched = false), pass.here || close(), again())]] as const) choose(root, name, () => {
         read();
         run();
         show();
@@ -274,6 +284,7 @@ export function card(): Panel {
       });
       act("qr", () => {
         asked = true;
+        switched = false;
         again();
       });
       act("rejoin", () => {
@@ -288,7 +299,7 @@ export function card(): Panel {
         again();
         pass.own();
         // Also on the last board, and in what this tab keeps.
-        forget();
+        forget(pass);
         show();
       });
       act("check", () => {
@@ -300,11 +311,22 @@ export function card(): Panel {
       field().addEventListener("input", () => {
         if (pass.phase !== "write") pass.show("write");
         missing = false;
-        pass.own(field().value.trim() ? written(field().value) : blank());
-        if (pass.empty) forget();
+        const text = written(field().value);
+        said = remark(field().value, text);
+        pass.own(text.name);
+        if (pass.empty) forget(pass);
         host.play();
       });
       field().addEventListener("keydown", (e) => e.key === "Enter" && !e.isComposing && $("[data-act=check]", root).click());
+      // Wiped off on the home page, and then back here.
+      onForget(pass, () => {
+        if (pass.example) return;
+        [said, missing] = ["", false];
+        field().value = "";
+        pass.own();
+        if (pass.here && pass.phase !== "idle") pass.show("write");
+        show();
+      });
       read();
       mark();
     },

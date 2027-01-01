@@ -9,16 +9,20 @@ interface Props {
   id: string;
 }
 const work = works.find((w) => w.id === Astro.props.id)!;
-const { home, scene } = { home: work.home!, scene: work.scene! };
+const home = work.home!;
+// A case whose page shows another scene has its own note here, or none.
+const scene = { note: home.note ?? work.scene!.note };
 ---
 
 <article class="scene" id={work.id} data-block data-tone={work.tone} aria-labelledby={`${work.id}-title`}>
   <h2 id={`${work.id}-title`}>{home.title}</h2>
   <p class="where">{work.context}</p>
-  <p class="lead">{home.lead}{home.hands && <> <span class="on-computer">{home.hands.computer}</span><span class="on-phone">{home.hands.phone}</span></>}</p>
+  <p class="lead">{home.lead}</p>
+  <p class="detail"><a class="button" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
   <Still scene={stills[work.id]!} />
-  <Controls id={work.id} />
-  <p class="note">{scene.key && <><strong>보드 보는 법.</strong> {scene.key} </>}{scene.note}</p>
+  <p class="lead">{home.hint}</p>
+  <Controls id={work.id} notes={work.scene!.id ? undefined : work.scene!.notes} />
+  {scene.note && <p class="note">{scene.note}</p>}
   <div class:list={["mine", { product: work.shot }]}>
     {work.shot && (
       <figure>
@@ -26,9 +30,6 @@ const { home, scene } = { home: work.home!, scene: work.scene! };
         <figcaption>App Store <br />공개 화면</figcaption>
       </figure>
     )}
-    <div>
-      <p class="role">{home.role}</p>
-      <p><a class="more" href={`/work/${work.id}/`}>원인과 결과 자세히 보기<span class="sr">: {work.title}</span></a></p>
-    </div>
+    <p class="role">{home.role}</p>
   </div>
 </article>

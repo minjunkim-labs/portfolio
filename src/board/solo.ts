@@ -1,6 +1,6 @@
 // One board in its own place, for the pages of the cases. It turns the picture up when the page opens and runs the scene of its panel.
 import { COLS, COUNT, Frame, ROWS, type Face } from "./frame.ts";
-import { Renderer } from "./renderer.ts";
+import { Renderer, Small } from "./renderer.ts";
 import type { Scene } from "./scenes.ts";
 import { wireTouch, type Grip } from "./touch.ts";
 
@@ -19,6 +19,7 @@ export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(do
   const light = { x: -0.4, y: -0.7, tx: -0.4, ty: -0.7 };
   let [width, height, cell] = [0, 0, 1];
   let [queued, last, born] = [0, 0, 0];
+  const small = new Small();
   let moving = true;
   let stopped = false;
 
@@ -63,9 +64,10 @@ export function mountSolo(canvas: HTMLCanvasElement, scene: Scene, on: { step(do
       renderer!.state[i * 4 + 2] = to[i]!;
       renderer!.state[i * 4 + 3] = Math.sin(turn[i]! * Math.PI) * 0.35;
     }
+    if (small.step(frame.fine, calm ? 1 : dt, { on: (x) => x / grid.cols < shown }) && !calm) busy = true;
     const alpha = Math.min(1, Math.max(0, shown * 3 - 2.6));
     const lit = scene.lit?.();
-    renderer!.draw({ x: width / 2, y: height / 2, cell, from: grid, to: grid, morph: 1, tiltX: light.y * 0.035, tiltY: light.x * 0.05, lightX: light.x, lightY: light.y, lit: lit ? { ...lit, alpha } : undefined, words: { labels: scene.labels?.() ?? [], alpha } }, width, height);
+    renderer!.draw({ x: width / 2, y: height / 2, cell, from: grid, to: grid, morph: 1, tiltX: light.y * 0.035, tiltY: light.x * 0.05, lightX: light.x, lightY: light.y, fine: small, lit: lit ? { ...lit, alpha } : undefined, words: { labels: scene.labels?.() ?? [], alpha } }, width, height);
     if (busy || moving) wake();
     else last = 0;
   }

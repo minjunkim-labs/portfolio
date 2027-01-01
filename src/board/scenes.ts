@@ -1,7 +1,7 @@
 // The scenes of the works below the main cases, and the big name. The main cases are in live.ts.
 // Their rules and numbers follow the facts in src/data/works.ts.
 import type { Label } from "./labels.ts";
-import { ALERT, COUNT, Frame, NAME, OFF, ON, PAPER, type Face } from "./frame.ts";
+import { ALERT, COUNT, Frame, NAME, ON, PAPER, type Face } from "./frame.ts";
 
 export interface Scene {
   /** Advances the clock. Returns false once nothing moves any more. */

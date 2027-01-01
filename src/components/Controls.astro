@@ -3,36 +3,38 @@
 import "./controls.css";
 import Choice from "./Choice.astro";
 import { BUILT, SERVED } from "../board/hash";
-import { PLACES, REGIONS } from "../board/korea";
-import { DATA, STEPS } from "../board/live";
+import { REGIONS } from "../board/korea";
+import { DATA } from "../board/live";
 import { LONGEST } from "../board/pad";
+import { HOURS, WAITS } from "../board/revive";
 import { BATCH, CUTS } from "../board/scenes";
 
-const { id } = Astro.props as { id: string };
+/** `more`: the page of the case also has the scenes that the home page leaves out. */
+/** `notes`: what a part of the scene has to say about itself, by the value of the choice that brings it up. */
+const { id, more = false, notes = {} } = Astro.props as { id: string; more?: boolean; notes?: Record<string, string> };
 ---
 
 <div class="controls" data-controls data-for={id} hidden>
-  {id === "tbn-app" && (
-  <>
-    <Choice name="radio-part" legend="볼 장면" options={[{ value: "here", label: "내 위치로 찾기" }, { value: "pick", label: "지역 골라 듣기" }]} />
-    <div data-when="pick">
-      <Choice cells name="region" legend="들을 지역" options={Object.entries(REGIONS).map(([value, { name }]) => ({ value, label: name }))} />
-    </div>
-    <div data-when="here">
-    <Choice name="rule" legend="방송국을 고르는 방법" options={[{ value: "near", label: "가까운 방송국 (고치기 전)" }, { value: "border", label: "시도 경계 (고친 뒤)" }]} />
-    <Choice name="place" legend="지금 있는 곳" options={Object.keys(PLACES).map((value) => ({ value, label: value }))} />
-    </div>
-  </>
-  )}
+  {id === "tbn-border" && <Choice name="rule" legend="방송국을 고르는 방법" options={[{ value: "near", label: "가까운 방송국 (고치기 전)" }, { value: "border", label: "시·도 경계 (고친 뒤)" }]} />}
+  {(id === "tbn-app" || id === "tbn-border") && <Choice cells name="place" legend="자동차를 보낼 지역" options={Object.entries(REGIONS).map(([value, { name }]) => ({ value, label: name }))} />}
   {id === "qr-session" && (
+    <div class="sign">
+      <label class="file"><span>이름</span><input class="ph-no-capture" type="text" data-name maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" /></label>
+      <p class="buttons">
+        <button type="button" class="button" data-act="check">QR로 확인하기</button>
+        <button type="button" class="button quiet" data-act="clear">지우기</button>
+      </p>
+    </div>
+  )}
+  {id === "qr-phone" && (
   <>
-    <Choice name="id-part" legend="볼 장면" options={[{ value: "pass", label: "내 휴대폰으로 해 보기" }, { value: "issue", label: `발급 ${STEPS}단계` }, { value: "offline", label: "오프라인 확인" }]} />
+    <Choice name="id-part" legend="볼 장면" options={[{ value: "pass", label: "내 휴대폰으로 해 보기" }, { value: "issue", label: "발급되는 과정" }, { value: "offline", label: "오프라인 확인" }]} />
     <div data-when="pass">
-      <div data-where><Choice name="pass-on" legend="신분증이 될 화면" options={[{ value: "phone", label: "휴대폰" }, { value: "here", label: "이 화면" }]} /></div>
-      <Choice name="links" legend="확인하는 연결" options={[{ value: "each", label: "확인마다 따로 (고친 뒤)" }, { value: "one", label: "하나뿐 (고치기 전)" }]} />
+      <div data-where><Choice name="pass-on" legend="신분증으로 쓸 화면" options={[{ value: "phone", label: "휴대폰" }, { value: "here", label: "이 화면" }]} /></div>
+      <Choice name="links" legend="확인하는 도중에 QR이 바뀌면" options={[{ value: "each", label: "확인이 이어짐 (고친 뒤)" }, { value: "one", label: "확인이 끊김 (고치기 전)" }]} />
       <p class="buttons" data-on="phone"><button type="button" class="button" data-act="qr">새 QR 띄우기</button></p>
       <div class="sign" data-on="here" hidden>
-        <label class="file"><span>이름</span><input type="text" data-name maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" /></label>
+        <label class="file"><span>이름</span><input class="ph-no-capture" type="text" data-name maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" /></label>
         <p class="buttons">
           <button type="button" class="button" data-act="check">확인 받기</button>
           <button type="button" class="button quiet" data-act="clear">지우기</button>
@@ -43,18 +45,18 @@ const { id } = Astro.props as { id: string };
     </div>
     <p class="buttons" data-when="issue"><button type="button" class="button" data-act="issue">처음부터 발급하기</button></p>
     <div data-when="offline">
-      <Choice name="proof" legend="QR에 담긴 증명" options={[{ value: "same", label: "만든 그대로" }, { value: "changed", label: "조금 바꿔서" }]} />
+      <Choice name="proof" legend="QR에 담긴 증명" options={[{ value: "same", label: "만든 그대로" }, { value: "changed", label: "도중에 바뀐 것" }]} />
     </div>
   </>
   )}
   {id === "cs-answer" && (
   <>
-    <Choice name="ai-part" legend="볼 장면" options={[{ value: "line", label: "조건 정하기" }, { value: "exam", label: "시험 질문 30개로 확인하기" }]} />
+    <Choice name="ai-part" legend="볼 장면" options={[{ value: "line", label: "AI가 답할 기준 정하기" }, { value: "exam", label: "운영 전 시험 결과" }]} />
     <p class="buttons" data-when="exam"><button type="button" class="button" data-act="exam">시험 결과 다시 보기</button></p>
     <div data-when="line">
     <label class="range">
-      <span>답하는 기준</span>
-      <input type="range" min="1" max="9" step="0.5" value="3" />
+      <span>AI가 답할 기준 점수</span>
+      <input type="range" min="1" max="9" step="0.5" value="3" autocomplete="off" />
       <span class="ends" aria-hidden="true"><span>낮게: 거의 모두 답변</span><span>높게: 거의 모두 사람에게</span></span>
     </label>
     </div>
@@ -62,14 +64,14 @@ const { id } = Astro.props as { id: string };
   )}
   {id === "myd-app" && (
   <>
-    <Choice pairs name="chapter" legend="볼 장면" options={[{ value: "screens", label: "만든 화면과 데이터" }, { value: "update", label: "8시간 긴급 배포" }, { value: "image", label: "공지 이미지 한 장" }, { value: "mix", label: "세 기술이 섞인 앱" }]} />
-    <div data-when="screens">
-      <Choice many name="data" legend="앱에 연결할 데이터(여러 개 선택)" options={DATA.map((label, i) => ({ value: String(i), label }))} />
+    <Choice name="chapter" legend="볼 장면" options={[{ value: "trade", label: "데이터 거래" }, { value: "update", label: "멈춘 앱 긴급 배포" }, ...(more ? [{ value: "image", label: "공지 이미지 한 장" }] : [])]} />
+    <div data-when="trade">
+      <Choice many name="data" legend="기업에 제공할 데이터(여러 개 선택)" options={DATA.map((label, i) => ({ value: String(i), label }))} />
     </div>
     <label class="range" data-when="update">
-      <span>앱이 네트워크를 확인하는 때</span>
-      <input type="range" min="0.5" max="9.5" step="0.5" value="3" />
-      <span class="ends" aria-hidden="true"><span>신호가 오기 전</span><span>신호가 온 뒤</span></span>
+      <span>고친 버전을 제출한 뒤의 시간</span>
+      <input type="range" min="0" max={HOURS} step="1" value={WAITS} autocomplete="off" />
+      <span class="ends" aria-hidden="true"><span>긴급 심사 제출</span><span>{HOURS}시간 뒤 배포</span></span>
     </label>
   </>
   )}
@@ -77,7 +79,7 @@ const { id } = Astro.props as { id: string };
   <>
     <label class="range">
       <span>첫 네트워크 신호가 오는 때</span>
-      <input type="range" min="1" max="9" step="1" value="7" />
+      <input type="range" min="1" max="9" step="1" value="7" autocomplete="off" />
       <span class="ends" aria-hidden="true"><span>시작 화면이 확인하기 전</span><span>확인한 뒤</span></span>
     </label>
     <Choice name="splash-code" legend="앱의 코드" options={[{ value: "before", label: "고치기 전" }, { value: "fixed", label: "고친 뒤" }]} />
@@ -93,7 +95,7 @@ const { id } = Astro.props as { id: string };
   {id === "web-deploy" && (
   <>
     <p class="file"><span>빌드한 파일</span><code data-built>{BUILT}</code></p>
-    <label class="file"><span>사용자가 받은 파일. 고쳐 보세요</span><input type="text" value={SERVED} spellcheck="false" autocomplete="off" autocapitalize="off" /></label>
+    <label class="file"><span>사용자가 받은 파일. 고쳐 보세요</span><input class="ph-no-capture" type="text" value={SERVED} spellcheck="false" autocomplete="off" autocapitalize="off" /></label>
     <p class="buttons">
       <button type="button" class="button" data-act="same">빌드한 파일과 같게 하기</button>
       <button type="button" class="button quiet" data-act="site">지금 보는 이 사이트 검사하기</button>
@@ -127,6 +129,7 @@ const { id } = Astro.props as { id: string };
     </fieldset>
   </>
   )}
-  <output aria-live="off"></output>
-  <p class="sr" data-done aria-live="polite"></p>
+  <output class="ph-no-capture" aria-live="off"></output>
+  <p class="sr ph-no-capture" data-done aria-live="polite"></p>
+  {/* The home page has no picture of the notice, so it says nothing about its size. */ Object.entries(notes).filter(([when]) => more || when !== "image").map(([when, text]) => <p class="note" data-when={when}>{text}</p>)}
 </div>

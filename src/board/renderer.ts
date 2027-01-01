@@ -1,7 +1,7 @@
 // Draws the board on a 2D canvas: a panel and 2,400 discs, each placed in space, turned, lit and projected here.
 // Not WebGL on purpose: a flat disc under perspective is one affine image, so the plain canvas draws the same picture,
 // also on machines whose browser has the GPU switched off.
-import { ALERT, COUNT, PAPER } from "./frame.ts";
+import { ALERT, COUNT, OFF, ON, PAPER, type Fine } from "./frame.ts";
 import { PAD, size, wide, type Label } from "./labels.ts";
 
 export type Layout = { cols: number; rows: number };
@@ -27,6 +27,8 @@ export type Pose = {
   lit?: { x: number; y: number; cols: number; rows: number; alpha: number } | undefined;
   /** Discs that have left their places: where each is, how high, and how far it has turned (radians). */
   swarm?: { x: number; y: number; lift: number; angle: number; face: number }[] | undefined;
+  /** The parts of the board with discs of half the size. */
+  fine?: Small | undefined;
   /** The words on the board, and how clearly they show, 0..1. */
   words?: { labels: Label[]; alpha: number };
 };
@@ -71,6 +73,50 @@ function sprite(color: Rgb, light: number, hole?: Rgb) {
   return image;
 }
 
+const smooth = (v: number) => v * v * (3 - 2 * v);
+type Part = { place: Fine; from: Uint8Array; to: Uint8Array; turn: Float32Array; lean: Float32Array };
+/** The small discs of a board: which parts of it have them, and how far each is through its turn. */
+export class Small {
+  private parts: Part[] = [];
+
+  /** Turns every disc on towards the picture. `on`: whether a place of the board has come up yet. `wave`: how high a wave is there. Returns whether a disc still turns. */
+  step(places: Fine[], seconds: number, { on, wave }: { on?(x: number, y: number): boolean; wave?: ((x: number, y: number) => number) | undefined } = {}) {
+    let busy = false;
+    this.parts = places.map((place, n): Part => {
+      const old = this.parts[n];
+      const count = place.cols * place.rows;
+      const same = old && old.place.x === place.x && old.place.y === place.y && old.turn.length === count;
+      const part = same ? { ...old, place } : { place, from: new Uint8Array(count), to: new Uint8Array(count), turn: new Float32Array(count).fill(1), lean: new Float32Array(count) };
+      const { from, to, turn, lean } = part;
+      for (let i = 0; i < count; i += 1) {
+        const [x, y] = [place.x + (i % place.cols) / 2, place.y + Math.floor(i / place.cols) / 2];
+        const face = !on || on(x, y) ? place.data[i]! : OFF;
+        if (turn[i]! >= 1 && to[i] !== face) [from[i], to[i], turn[i]] = [to[i]!, face, 0];
+        if (turn[i]! < 1) {
+          turn[i] = Math.min(1, turn[i]! + seconds * (7 + (i % 7) * 0.5));
+          busy = true;
+        }
+        // Where a wave passes, a disc leans over and shows its other side.
+        lean[i] = wave ? Math.min(1, Math.abs(wave(Math.floor(x), Math.floor(y))) * 1.5) : 0;
+      }
+      return part;
+    });
+    return busy;
+  }
+  covers(x: number, y: number) {
+    return this.parts.some(({ place }) => x >= place.x && y >= place.y && x < place.x + place.cols / 2 && y < place.y + place.rows / 2);
+  }
+  /** Every disc: its place on the board, how far it is through its turn, and which face shows. */
+  each(draw: (x: number, y: number, turned: number, face: number) => void) {
+    for (const { place, turn, from, to, lean } of this.parts) for (let i = 0; i < turn.length; i += 1) {
+      const done = turn[i]! >= 1;
+      const t = done ? lean[i]! : smooth(turn[i]!);
+      const [a, b] = done ? [to[i]!, to[i] === OFF ? ON : OFF] : [from[i]!, to[i]!];
+      draw(place.x - 0.25 + (i % place.cols) / 2, place.y - 0.25 + Math.floor(i / place.cols) / 2, t, t < 0.5 ? a : b);
+    }
+  }
+}
+
 export class Renderer {
   /** Per disc: turn 0..1, face before, face after, lift in cells. The spare ones stay 0: blank and at rest. */
   readonly state = new Float32Array((COUNT + SPARE) * 4);
@@ -78,6 +124,7 @@ export class Renderer {
   private ctx: CanvasRenderingContext2D;
   private ratio = 1;
   private faces: HTMLCanvasElement[][] = [];
+  private flat: string[] = [];
   private hole: HTMLCanvasElement | null = null;
   private panel: Rgb = [0, 0, 0];
   private edge: Rgb = [0, 0, 0];
@@ -101,6 +148,7 @@ export class Renderer {
     this.paper = rgb(colors.paper);
     [this.ink, this.font] = [colors.ink, colors.font];
     this.hole = sprite(this.panel, 0.55);
+    this.flat = [colors.off, colors.on, colors.alert, colors.paper].map((c) => css(rgb(c), 1));
     // A failure is also a different shape, a ring, for eyes that do not tell the two colors apart.
     this.faces = [colors.off, colors.on, colors.alert, colors.paper].map((c, face) =>
       Array.from({ length: SHADES }, (_, i) => sprite(rgb(c), 0.62 + (i / (SHADES - 1)) * 0.52, face === ALERT ? this.panel : undefined)),
@@ -195,7 +243,7 @@ export class Renderer {
     const [lx, ly] = [pose.lightX * 0.8, pose.lightY * 0.8];
     const margin = cell * 2 * ratio;
     /** One disc at a place of the board, `angle` radians through its turn. A hole has no face. */
-    const chip = (gx: number, gy: number, lift: number, angle: number, face: number | null) => {
+    const chip = (gx: number, gy: number, lift: number, angle: number, face: number | null, part = 1) => {
       const [x, y] = project(gx, gy, lift);
       if (x < -margin || y < -margin || x > this.canvas.width + margin || y > this.canvas.height + margin) return;
 
@@ -205,10 +253,10 @@ export class Renderer {
       const az0 = ay * sa;
       const bz0 = by * sa + bz * ca;
       const k = far / (far - lift * cell);
-      const m = scale * k;
+      const m = scale * k * part;
       const [a1, a2] = [(ax * cb + az0 * sb) * m, ay * ca * m];
       const [b1, b2] = [(bx * cb + bz0 * sb) * m, (by * ca - bz * sa) * m];
-      if (Math.abs(a1 * b2 - a2 * b1) < scale * scale * 0.02) return;
+      if (Math.abs(a1 * b2 - a2 * b1) < m * m * 0.02) return;
 
       let image = this.hole!;
       if (face !== null) {
@@ -238,12 +286,25 @@ export class Renderer {
     }
     const loose: number[] = [];
     const count = Math.min(MOST, to.cols * to.rows);
+    const { fine } = pose;
     for (let i = 0; i < count; i += 1) {
+      if (fine?.covers(i % to.cols, Math.floor(i / to.cols))) continue;
       if (fly > 0.02 || state[i * 4 + 3]! > 0.05 || state[i * 4]! < 1) {
         if (fly < 0.02) one(i, true);
         loose.push(i);
       } else one(i, false);
     }
+    // Below three pixels a round disc turns to noise. Whole pixels without a gap still show the letters and the map.
+    if (fine && cell * ratio < 6) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      fine.each((x, y, _, face) => {
+        if (face === OFF) return;
+        const [left, top] = project(x + 0.25 - to.cols / 2, y + 0.25 - to.rows / 2, 0).map(Math.round) as [number, number];
+        const [right, bottom] = project(x + 0.75 - to.cols / 2, y + 0.75 - to.rows / 2, 0).map(Math.round) as [number, number];
+        ctx.fillStyle = this.flat[face]!;
+        ctx.fillRect(left, top, Math.max(1, right - left), Math.max(1, bottom - top));
+      });
+    } else fine?.each((x, y, turned, face) => chip(x + 0.5 - to.cols / 2, y + 0.5 - to.rows / 2, 0, turned * Math.PI, face, 0.5));
     // Discs off the board go on top, the highest last.
     if (fly < 0.02) loose.sort((a, b) => state[a * 4 + 3]! - state[b * 4 + 3]!);
     for (const i of loose) one(i, false);

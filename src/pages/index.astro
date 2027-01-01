@@ -7,7 +7,7 @@ import Email from "../components/Email.astro";
 import Item from "../components/Item.astro";
 import Scene from "../components/Scene.astro";
 import Still from "../components/Still.astro";
-import { monthsFrom } from "../data/career";
+import { END, period, START } from "../data/career";
 import { links } from "../data/links";
 import { LISTED, MAIN, works } from "../data/works";
 import Base from "../layouts/Base.astro";
@@ -18,20 +18,11 @@ const resume = links.find((l) => l.href.endsWith(".pdf"))!;
 
 /** The four cases: what each one is, and what I did there. */
 const offers: Record<string, { title: string; proof: string; short: string }> = {
-  "tbn-app": { title: "13개 지역의 교통방송을 듣는 앱", proof: "tbn교통방송을 React Native로 함께 다시 만들어 출시했습니다", short: "라디오 앱" },
+  "tbn-app": { title: "13개 지역의 방송과 교통 제보를 담은 앱", proof: "tbn교통방송을 React Native로 함께 다시 만들어 출시했습니다", short: "교통방송 앱" },
   "qr-session": { title: "국방부 앱에 들어간 모바일 신분증", proof: "장병e음 신분증의 iOS 코드를 직접 만들었습니다", short: "신분증" },
-  "cs-answer": { title: "고객 문의에 답하는 AI", proof: "근거가 약하면 답하지 않고 넘기는 서버를 운영에 연결했습니다", short: "AI 답변" },
-  "myd-app": { title: "데이터를 제공하고 포인트를 받는 앱", proof: "MyD의 iOS 기능을 만들고 출시와 운영을 맡았습니다", short: "MyD" },
+  "cs-answer": { title: "고객 문의에 답하는 AI", proof: "답할 근거가 약하면 사람에게 넘기는 서버를 실제 운영에 적용했습니다", short: "AI 답변" },
+  "myd-app": { title: "데이터를 제공하고 포인트를 받는 앱", proof: "MyD에서 데이터를 거래하는 화면을 만들고 출시와 운영을 맡았습니다", short: "MyD" },
 };
-/** What the board of the years says, from which month on. */
-const years = [
-  { at: [2022, 6], title: "2022년 6월부터 MyD를 개발했습니다", body: "데이터를 기업에 제공하고 포인트를 받는 앱의 iOS 기능을 만들었습니다." },
-  { at: [2024, 11], title: "국방부 앱에 들어갈 모바일 신분증을 iOS로 개발했습니다", body: "신분증 발급과 온라인·오프라인 확인을 만들어 장병e음 앱에 통합했습니다." },
-  { at: [2025, 9], title: "tbn교통방송 앱을 다시 만들기 시작했습니다", body: "동료와 함께 React Native로 개발했고, 주력 개발자를 맡았습니다." },
-  { at: [2026, 5], title: "tbn교통방송을 iOS·Android에 출시했습니다", body: "앱 서명과 스토어 심사도 제가 진행했습니다." },
-  { at: [2026, 6], title: "2026년 6월부터 AI 답변 서버, 사내 배포, SDK를 차례로 맡았습니다", body: "답변 서버를 운영에 연결하고, 고객사 앱에 넣는 SDK와 인증 서버를 설계했습니다(SDK는 전달 전에 중단). 구현은 AI 코딩 에이전트 위주로 했습니다." },
-  { at: [2026, 10], title: "새로 합류할 팀을 찾고 있습니다", body: "2022년 6월에 입사해 2026년 10월까지 일했습니다." },
-] as const;
 const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"]];
 ---
 
@@ -45,12 +36,12 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           <Still scene={heroScenes[0]!} cover cols={40} rows={60} class="tall" />
           <div class="wrap hero-fade">
             <h1>iOS·React Native <br />모바일 엔지니어</h1>
-            <p class="motto">출시한 뒤에도 앱을 점검했습니다.</p>
-            <p class="brief">4년 4개월 동안 모바일 앱의 개발과 출시, 운영을 맡았습니다. 지금은 새로 합류할 팀을 찾고 있습니다.</p>
+            <p class="motto">교통방송 앱을 출시하고, <span>국방부 앱의 모바일 신분증을 만들었습니다.</span></p>
+            <p class="brief">경력은 4년 4개월이고, 새로 합류할 팀을 찾고 있습니다.</p>
             <ul class="proof">
-              <li data-picture="1">tbn교통방송<span class="roomy">, 13개 지역의 라디오 앱</span>: 공동 개발에서 주력 개발을 맡아 정식 출시</li>
-              <li data-picture="2">장병e음: 국방부 앱 모바일 신분증의 iOS 개발<span class="roomy">, 발급부터 오프라인 확인까지</span></li>
-              <li data-picture="4">MyD: 데이터 연동과 핵심 화면 6개 개발<span class="roomy">, 2022년부터 2026년까지 iOS 개발·운영</span></li>
+              <li data-picture="1">tbn교통방송<span class="roomy">, 13개 지역의 방송과 교통 제보</span>: 주력 개발자로 <span class="roomy">동료와 </span>함께 개발·출시</li>
+              <li data-picture="2">장병e음 신분증: 발급부터 오프라인 확인까지 iOS 개발</li>
+              <li data-picture="4">MyD: 데이터 거래의 핵심 화면 6개 개발<span class="roomy">, 데이터 연동과 iOS 앱 심사·배포·운영</span></li>
             </ul>
           </div>
           <div class="hero-fade poke" data-names={["이름", ...MAIN.map((id) => offers[id]!.short)].join()}>
@@ -63,7 +54,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
           <a class="button quiet" href={resume.href}>{resume.label}</a>
           <a class="cue" href="#work">
             <svg viewBox="-0.5 -0.5 7 8" aria-hidden="true">{["M0 0h.01M6 0h.01M1 1h.01M5 1h.01M2 2h.01M4 2h.01M3 3h.01", "M0 4h.01M6 4h.01M1 5h.01M5 5h.01M2 6h.01M4 6h.01M3 7h.01"].map((d) => <path d={d}></path>)}</svg>
-            <span>아래로 내려 네 가지 사례를 만져 보세요</span>
+            <span>아래로 내려 네 가지 사례를 직접 해 보세요</span>
           </a>
         </p>
       </div>
@@ -88,24 +79,12 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
       <div class="side"><div id="slot"></div></div>
     </section>
 
-    <section id="years" aria-hidden="true">
-      <div class="pin">
-        <div class="wrap words">
-          {years.map((y) => (
-            <div data-from={monthsFrom([...y.at])}>
-              <p class="title">{y.title}</p>
-              <p>{y.body}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-
     <div class="paper">
       <section class="wrap band" id="career" aria-labelledby="career-title">
         <div class="opening">
-          <h2 id="career-title">4년 4개월 동안 한 일</h2>
-          <p>Personal AI(구 SNPLAB) 개발팀에서 선임연구원으로 일했습니다. 앱을 주로 만들었고, 2026년에는 서버와 SDK, 사내 배포도 맡았습니다.</p>
+          <h2 id="career-title">경력 4년 4개월</h2>
+          <p class="company"><strong>Personal AI(구 SNPLAB)</strong> <span>개발팀(구 앱팀) 선임연구원, 정규직</span> <span>{period({ from: START, to: END })}</span></p>
+          <p>주로 앱을 만들었고, 2026년에는 서버와 SDK, 사내 배포 일도 했습니다.</p>
         </div>
         <Career />
         <p class="school">세종대학교 데이터사이언스학과를 소프트웨어융합대학 수석으로 졸업했습니다(2018.03 – 2022.02, 학점 4.42/4.5).</p>
@@ -138,9 +117,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
         </div>
         <div id="guest" hidden>
           <label for="guest-name">이름</label>
-          <input id="guest-name" type="text" maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" />
+          <input id="guest-name" class="ph-no-capture" type="text" maxlength={LONGEST} autocomplete="off" spellcheck="false" enterkeyhint="done" />
           <button type="button" class="button quiet">지우기</button>
-          <p class="note">이름을 쓰면 보드에 제 이름과 나란히 나옵니다. 이 브라우저에서만 쓰고, 탭을 닫으면 사라집니다.</p>
+          <p class="note ph-no-capture">이름을 쓰면 보드에 제 이름과 나란히 나옵니다. 이 브라우저에서만 쓰고, 탭을 닫으면 사라집니다.</p>
         </div>
       </div>
     </section>
@@ -196,7 +175,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   #hero h1 { font-size: var(--fs-title); font-weight: 800; line-height: 1.12; letter-spacing: -0.04em; }
   #hero-face .hero-fade > * { max-width: min(38rem, max(46vw, 21rem)); }
   #hero-face p { margin-top: 0.7rem; font-size: var(--fs-heading); line-height: 1.6; }
-  #hero-face .motto { margin-top: 1rem; font-weight: 700; }
+  #hero-face .motto { margin-top: 1rem; font-weight: 700; text-wrap: balance; }
+  /* Where one line is too short it breaks after the first app. A narrow phone has no room for the second one in a line. */
+  @media (min-width: 23.4rem) { #hero-face .motto span { display: inline-block; } }
   #hero-face .proof { display: grid; gap: 0.15rem; margin-top: 0.9rem; font-size: var(--fs-body); font-weight: 580; line-height: 1.6; }
   #hero-face .proof li { width: fit-content; transition: color 0.2s; }
   /* The line whose picture is on the board. */
@@ -252,15 +233,16 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     .poke.busy button:not(:focus-visible) { opacity: 0; pointer-events: none; }
   }
   @media (max-width: 39.99rem) and (max-aspect-ratio: 1/1) {
+    #hero-face .motto { margin-top: 0.6rem; }
     #hero-face .brief { font-size: var(--fs-small); }
   }
   /* Here the words take one more line, and the title would come up to the button above it. */
-  @media (max-width: 23.4rem) and (max-aspect-ratio: 83/100) {
+  @media (max-width: 23.4rem) and (max-aspect-ratio: 1/1) {
     #hero .pin { min-height: 45.4rem; }
     .live #hero .pin { top: min(0px, 100vh - 45.4rem); top: min(0px, 100svh - 45.4rem); }
   }
   /* And here one more. */
-  @media (max-width: 21rem) and (max-aspect-ratio: 83/100) {
+  @media (max-width: 21rem) and (max-aspect-ratio: 1/1) {
     #hero .pin { min-height: 48.6rem; }
     .live #hero .pin { top: min(0px, 100vh - 48.6rem); top: min(0px, 100svh - 48.6rem); }
   }
@@ -278,11 +260,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .scene .where { margin-top: -0.6rem; font-size: var(--fs-small); color: var(--muted); }
   .lead { max-width: var(--measure); }
   /* The same phones for which src/board/card.ts begins on this screen. */
-  .on-phone { display: none; }
-  @media (pointer: coarse) and (max-width: 47.99rem) { .on-computer { display: none; } .on-phone { display: inline; } }
   .scene .note, .scene .role { max-width: var(--measure); font-size: var(--fs-small); }
   .scene .note { color: var(--muted); }
-  .mine > div { display: grid; gap: 0.4rem; align-content: start; }
+  .detail .button { min-width: min(100%, 17rem); font-size: var(--fs-body); }
   /* The released app beside what I did in it. */
   .product { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 1.4rem; max-width: var(--measure); }
   .product img { display: block; width: 100%; height: auto; border: 2px solid var(--text); border-radius: var(--radius-shot); }
@@ -317,6 +297,8 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
     .live [data-block], .live .scene :is(a, button, input) { scroll-margin-block: calc(min(100vw, 62vh) * 0.68 + 2rem) 0; }
   }
 
+  /* On a phone the button to the page of the case is in sight below the board when a jump stops at the case. */
+  @media (max-width: 39.99rem) { .live .scene { gap: 0.8rem; } }
   @media (min-width: 40rem) and (max-width: 61.99rem) {
     /* A tablet has the width for a board that would leave little room below it. */
     .live #slot { max-width: 54vh; }
@@ -341,16 +323,6 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .offer span { font-size: var(--fs-small); color: var(--muted); }
   @media (hover: hover) { .offer a:hover { padding-left: 0.7rem; background: var(--bg-hover); } .offer a:hover span { color: var(--text); } }
 
-  /* The months. The board fills the window behind the words; the full text of the career follows below, so this part is only for the eye. */
-  #years { display: none; }
-  .live #years { display: block; height: 250vh; color: var(--on-board); background: var(--board); }
-  #years .pin { position: sticky; z-index: 4; top: 0; display: grid; align-items: end; height: 100vh; height: 100svh; pointer-events: none; }
-  #years .words { display: grid; padding-bottom: clamp(5.2rem, 11vh, 7rem); }
-  #years .words > div { grid-area: 1 / 1; align-self: end; max-width: min(46rem, 47vw); opacity: 0; transform: translateY(0.8rem); transition: opacity 0.2s, transform 0.3s; }
-  #years .words > .now { opacity: 1; transform: none; transition-delay: 0.12s; }
-  #years .title { font-size: var(--fs-scene); font-weight: 760; line-height: 1.24; letter-spacing: -0.028em; }
-  #years .title + p { margin-top: 0.4rem; font-size: var(--fs-heading); line-height: 1.55; }
-
   /* The way through the page, from the end of the first screen to the letter. */
   html { scroll-padding-bottom: 5.5rem; }
   #rail { position: fixed; z-index: 6; left: 50%; bottom: 0.9rem; display: flex; align-items: center; gap: 0.1rem; padding: 0.25rem; color: var(--on-board); background: var(--board); border: 2px solid var(--board-edge); border-radius: var(--radius-board); transform: translate(-50%, 150%); visibility: hidden; transition: transform 0.28s ease-in, visibility 0.28s; }
@@ -362,9 +334,6 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   #rail a[aria-current]::before { background: var(--brand); box-shadow: none; }
   #rail a[href="#contact"]::before { content: none; }
   @media (hover: hover) { #rail a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; } }
-  @media (max-aspect-ratio: 7/5) {
-    #years .words > div { max-width: none; }
-  }
   @media (max-width: 61.99rem) {
     #rail.on.tucked:not(:has(:focus-visible)) { transform: translate(-50%, 150%); }
   }
@@ -383,7 +352,7 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   }
 
   /* Reading part. */
-  /* Over the board: that of the months is higher than a wide window and would lie on the first heading here. */
+  /* Over the board, which is fixed to the window. */
   .paper { position: relative; z-index: 4; background: var(--paper); }
   .band { padding-block: clamp(4rem, 9vw, 8rem) 0; }
   .band:last-child { padding-bottom: clamp(4rem, 9vw, 8rem); }
@@ -412,6 +381,9 @@ const stops = [...MAIN.map((id) => [id, offers[id]!.short]), ["career", "경력"
   .others .where { font-size: var(--fs-small); color: var(--paper-muted); }
   .opening { max-width: 46rem; margin-bottom: 2.4rem; }
   .opening p { margin-top: 0.9rem; }
+  /* The employer, the position and the dates: what a recruiter looks for first. */
+  .company { display: flex; flex-wrap: wrap; gap: 0.1rem 1.2rem; align-items: baseline; font-variant-numeric: tabular-nums; }
+  .company strong { font-size: var(--fs-heading); font-weight: 720; }
   .school { margin-block: 1.6rem 0.4rem; max-width: 46rem; }
 
   /* The last screen. As on the first one, the board fills it and the words lie on it. */

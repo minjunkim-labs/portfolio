@@ -7,22 +7,22 @@ import { dots } from "../src/board/dots.ts";
 import { BUILT, SERVED } from "../src/board/hash.ts";
 import { ALERT, COLS, COUNT, Frame, OFF, ON, PAPER, ROWS } from "../src/board/frame.ts";
 import { admit, GateScene, HashScene, launch, Queue, QueueScene, SessionsScene, settle, SplashScene, TASK_AT } from "../src/board/scenes.ts";
-import { PLACES, REGIONS } from "../src/board/korea.ts";
+import { STOPS, REGIONS } from "../src/board/korea.ts";
 import { LARGEST, PAD, reach, size, wide } from "../src/board/labels.ts";
-import { answers, AnswerScene, AppScene, ashore, CHAPTERS, EXAM, EXAMPLES, IdScene, MapScene, proves, regions, SCREENS, stationFor, STEPS } from "../src/board/live.ts";
-import { drawYears, FIRST, heroScenes, heroView, OfferScene, RIGHT, yearsScene, yearsView } from "../src/board/story.ts";
+import { answers, AnswerScene, AppScene, ashore, BorderScene, CHAPTERS, EXAM, EXAMPLES, IdScene, LocalScene, proves, regions, regionAt, stationFor, STEPS } from "../src/board/live.ts";
+import { FIRST, heroScenes, heroView, OfferScene, RIGHT, yearsScene } from "../src/board/story.ts";
 import { survives, TOKEN, secret, ROOM_LONG, CODE_LONG } from "../src/board/link.ts";
-import { blank, pack, PACKED, stroke, unpack } from "../src/board/pad.ts";
-import { codePlace, PassScene } from "../src/board/pass.ts";
+import { blank, fit, letters, onBoard, pack, PACKED, SMALLEST, stroke, unpack } from "../src/board/pad.ts";
+import { IssueScene } from "../src/board/issue.ts";
+import { codePlace } from "../src/board/pass.ts";
 import { qrCode } from "../src/board/qr.ts";
 import { flights, places } from "../src/board/swarm.ts";
 import { Waves } from "../src/board/waves.ts";
 import { drawEnding, ENDING_ROWS, EndingScene, endingView, inField } from "../src/board/ending.ts";
 import { MOST } from "../src/board/renderer.ts";
-import { SIGNAL_AT } from "../src/board/revive.ts";
+import { HOURS, WAITS } from "../src/board/revive.ts";
 import { wireTouch } from "../src/board/touch.ts";
 import { STARTS, TURN_UP } from "../src/board/solo.ts";
-import { MONTHS } from "../src/data/career.ts";
 import { LISTED, MAIN, works } from "../src/data/works.ts";
 
 const run = (queue, seconds) => {
@@ -213,7 +213,7 @@ test("테스트 2,400번: 고치기 전은 15번, 고친 뒤는 0번 실패한�
 });
 
 test("저절로 움직이는 장면은 5초 안에 멈춘다", () => {
-  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), new MapScene(), Object.assign(new MapScene(), { tuning: "pick" }), ...["qr", "write", "check", "done", "cut"].map((phase) => pass(phase)), new IdScene(), Object.assign(new IdScene(), { part: "offline" }), new AnswerScene(), Object.assign(new AnswerScene(), { part: "exam" }), ...CHAPTERS.map((chapter) => {
+  for (const scene of [new SplashScene(), new GateScene(), new QueueScene(), new SessionsScene(), new OfferScene(), ...[new LocalScene(), new BorderScene()].map((scene) => (scene.restart(), scene)), ...["qr", "write", "check", "done", "cut"].map((phase) => pass(phase)), issued("write"), issued("check"), new IdScene(), Object.assign(new IdScene(), { part: "offline" }), new AnswerScene(), Object.assign(new AnswerScene(), { part: "exam" }), ...CHAPTERS.map((chapter) => {
     const scene = Object.assign(new AppScene(), { chapter });
     scene.restart();
     return scene;
@@ -250,44 +250,83 @@ test("끊긴 적 없는 작업이 없으면, 3번 끊어 보기가 새 작업을
   assert.equal(Math.max(...[...scene.queue.done, ...scene.queue.failed].map((job) => job.cuts)), 3);
 });
 
-test("라디오: 천안에서는 가까운 방송국과 사는 지역이 다르고, 경계로 고르면 어디서나 자기 지역이 나온다", () => {
-  const name = (place, rule) => REGIONS[stationFor(...PLACES[place], rule)].name;
-  assert.equal(name("천안", "near"), "충북");
-  assert.notEqual(name("천안", "border"), "충북");
-  for (const place of Object.keys(PLACES)) assert.ok(stationFor(...PLACES[place], "border"));
+test("교통방송: 천안에서는 가까운 방송국과 사는 지역이 다르고, 경계로 고르면 어디서나 자기 지역이 나온다", () => {
+  const name = (place, rule) => REGIONS[stationFor(...STOPS[place], rule)].name;
+  assert.equal(name("C", "near"), "충북");
+  assert.notEqual(name("C", "border"), "충북");
+  // The car stops inside every region. Only in 천안 does the old rule find the neighbours.
+  for (const region of regions) {
+    assert.equal(stationFor(...STOPS[region], "border"), region);
+    assert.equal(stationFor(...STOPS[region], "near"), region === "C" ? "B" : region);
+  }
   assert.equal(Object.keys(REGIONS).length, 13);
 });
 
-test("라디오: 13개 지역을 어느 것을 골라도 그 지역의 방송만 켜진다", () => {
+test("교통방송: 자동차가 어느 지역에 있든 그 지역만 켜지고, 세 가지가 모두 그 지역으로 바뀐다", () => {
   assert.equal(regions.length, 13);
-  const scene = Object.assign(new MapScene(), { tuning: "pick" });
-  const lit = regions.map((region) => {
-    scene.picked = region;
-    scene.restart(false);
+  const names = new Set();
+  for (const region of regions) {
+    const scene = new LocalScene();
     settle(scene);
-    assert.equal(scene.station, region);
+    // A hand takes the car to the place in the region that is nearest to its station.
+    const land = Array.from({ length: 23 * 38 }, (_, i) => [i % 23, Math.floor(i / 23)]).filter((at) => regionAt(...at) === region);
+    const far = ([x, y]) => Math.hypot(x - REGIONS[region].at[0], y - REGIONS[region].at[1]);
+    const [x, y] = land.sort((a, b) => far(a) - far(b))[0];
+    scene.drag(x + 1.5, y + 1.5);
+    assert.equal(scene.region, region);
+    settle(scene);
     const frame = new Frame();
     scene.draw(frame);
-    assert.equal(count(frame, ALERT), 0);
-    return count(frame, ON);
-  });
-  assert.ok(Math.min(...lit) > 60);
+    const [country, name] = frame.fine;
+    assert.ok(count(country, ON) > 0, region);
+    for (let r = 0; r < country.rows; r += 1) for (let c = 0; c < country.cols; c += 1) if (country.data[r * country.cols + c] === ON && Math.hypot(c - 2 * x - 1, r - 2 * y - 1) > 9) assert.equal(regionAt(Math.floor(c / 2), Math.floor(r / 2)), region);
+    names.add(name.data.join(""));
+    // The three signs are all lit.
+    for (const at of [34, 43, 52]) assert.ok(Array.from({ length: 64 }, (_, i) => frame.get(at - 4 + (i % 8), 23 + Math.floor(i / 8))).every((face) => face === ON || face === OFF), region);
+    assert.equal(scene.grabs(x + 1.5, y + 1.5), true);
+  }
+  // Every region has its own name in the phone.
+  assert.equal(names.size, 13);
 });
 
-test("라디오: 자동차가 가는 동안에도 어디에서 멈출지 말할 수 있다", () => {
-  const scene = new MapScene();
+test("교통방송: 자동차가 가는 동안에도 어디에서 멈출지 말할 수 있다", () => {
+  for (const scene of [new LocalScene(), new BorderScene()]) {
+    scene.restart();
+    scene.step(0.1);
+    const here = () => [...(scene.here ?? scene.me)];
+    assert.deepEqual([...scene.goal], [...STOPS.C]);
+    assert.notDeepEqual(here(), [...scene.goal]);
+    settle(scene);
+    assert.deepEqual(here(), [...scene.goal]);
+  }
+});
+
+test("이름: 읽을 수 있는 크기로 한 줄이나 두 줄에 놓이고, 넘치는 것은 줄이지 않고 남긴다", () => {
+  // About as wide as the letters of the font.
+  const width = (text) => [...text].reduce((sum, c) => sum + (c === " " ? 0.23 : /[가-힣ㄱ-ㅎ]/.test(c) ? 0.92 : /[A-Z]/.test(c) ? 0.68 : 0.56), 0);
+  for (const [name, lines] of [["김", 1], ["홍길동", 1], ["남궁민수", 1], ["채용담당자", 1], ["하이헬로우 안녕?", 2], ["Alexander Kim", 2], ["채용담당자입니다반가워요", 2]]) {
+    const set = fit(name, width);
+    assert.deepEqual([set.shown, set.lines.length], [name, lines]);
+    assert.ok(set.size >= SMALLEST, name);
+    // Only the blank where the line breaks is gone.
+    assert.equal(set.lines.join(""), lines > 1 ? name.replace(" ", "") : name);
+  }
+  // Words stay whole where that costs little.
+  assert.deepEqual(fit("하이헬로우 안녕?", width).lines, ["하이헬로우", "안녕?"]);
+  const long = fit("가나다라마바사아자차카타파하", width);
+  assert.ok(long.size >= SMALLEST && long.shown.length < 14 && "가나다라마바사아자차카타파하".startsWith(long.shown));
+  assert.equal(fit("Alexander Kim Montgomery Fitzgerald", width).shown.endsWith(" "), false);
+  assert.equal(letters("  민준 😀 👨‍👩‍👧 ❤️  Kim  "), "민준 Kim");
+  assert.equal(letters("민준".normalize("NFD")), "민준");
+  assert.equal(letters("🇰🇷👍🏽"), "");
+  assert.equal(letters("7번 #1"), "7번 #1");
+});
+
+test("교통방송: 자동차를 끄는 동안 경계를 넘는 그 자리에서 방송이 바뀌고, 바다로 끌어도 땅에 남는다", () => {
+  const scene = new BorderScene();
   scene.restart();
-  scene.step(0.1);
-  assert.deepEqual(scene.goal, [...PLACES["천안"]]);
-  assert.notDeepEqual([...scene.me], scene.goal);
   settle(scene);
-  assert.deepEqual([...scene.me], scene.goal);
-});
-
-test("라디오: 자동차를 끄는 동안 경계를 넘는 그 자리에서 방송이 바뀌고, 바다로 끌어도 땅에 남는다", () => {
-  const scene = new MapScene();
-  settle(scene);
-  assert.deepEqual([...scene.me], [...PLACES["천안"]]);
+  assert.deepEqual([...scene.me], [...STOPS.C]);
   // Down through the country and out to the sea, half a disc at a time. The map goes on under the hand.
   const drive = (rule) => {
     scene.restart();
@@ -321,6 +360,39 @@ test("라디오: 자동차를 끄는 동안 경계를 넘는 그 자리에서 �
   assert.equal(scene.grabs(52, 20), false);
 });
 
+/** The pass of the home page in one phase, drawn by hand or with my name on it. */
+const issued = (phase, name) => {
+  const scene = new IssueScene();
+  if (name) scene.own(name);
+  if (phase !== "write") scene.check();
+  if (phase === "done") settle(scene);
+  return scene;
+};
+
+test("신분증: 이름을 쓰면 6단계로 발급되고, 확인은 그 이름으로 끝까지 간다", () => {
+  const scene = new IssueScene();
+  scene.own(blank());
+  settle(scene);
+  assert.deepEqual([scene.steps, scene.empty], [0, true]);
+  const name = blank();
+  name[100] = 1;
+  scene.own(name);
+  assert.equal(scene.steps, 0);
+  settle(scene);
+  assert.equal(scene.steps, STEPS);
+  let ended = 0;
+  scene.onDone = () => (ended += 1);
+  scene.check();
+  settle(scene);
+  assert.deepEqual([scene.phase, ended], ["done", 1]);
+  // Another stroke issues a new pass, a second one goes on with it.
+  scene.own(name);
+  assert.deepEqual([scene.phase, scene.steps], ["write", 0]);
+  settle(scene);
+  scene.own(name.slice());
+  assert.equal(scene.steps, STEPS);
+});
+
 test("신분증: 6단계를 거쳐 발급되고, 값이 바뀐 증명은 통과하지 못한다", () => {
   const scene = new IdScene();
   assert.equal(scene.steps, 0);
@@ -352,84 +424,122 @@ test("답변: 시험 질문의 그림에서 27개는 근거를 찾은 쪽에, 3�
   assert.equal(lit(47, 60, 24, 40, PAPER), EXAM.outside * 8);
 });
 
-/** Which pictures of the data are connected on the board. */
-const connected = (scene) => {
+/** Which pictures of the data are lit in the app and at the company, and how many bars of points the app shows. */
+const trade = (scene) => {
   const frame = new Frame();
   scene.draw(frame);
-  return [0, 1, 2, 3].filter((i) => Array.from({ length: 8 }, (_, r) => Array.from({ length: 8 }, (_, c) => frame.get(1 + c, 1 + i * 10 + r))).flat().includes(ON));
+  const lit = (x, y) => Array.from({ length: 64 }, (_, n) => frame.get(x + (n % 8), y + Math.floor(n / 8))).filter((d) => d === ON).length > 20;
+  return {
+    app: [0, 1, 2].filter((i) => lit(i % 2 ? 18 : 4, i < 2 ? 6 : 22)),
+    company: [0, 1, 2].filter((i) => lit(48, 6 + i * 10)),
+    bars: [0, 1, 2].filter((n) => frame.get(24, 28 - n * 3) === ON).length,
+  };
 };
-test("MyD: 화면 6개가 모두 켜지고, 고른 데이터만 연결된다", () => {
+test("MyD: 고른 데이터만 기업으로 가고, 포인트는 그 수만큼 쌓인다", () => {
   const scene = new AppScene();
-  for (const list of [[0, 1, 2, 3], [2]]) {
-    scene.connect(list);
+  for (const list of [[0, 1, 2], [2], [], [0, 1]]) {
+    scene.give(list);
     settle(scene);
-    assert.equal(scene.screens, list.length === 4 ? SCREENS : 0);
-    assert.deepEqual(connected(scene), list);
+    assert.deepEqual(trade(scene), { app: list, company: list, bars: list.length });
   }
+  // The points come after the data has arrived, not before.
+  scene.give([1]);
+  assert.deepEqual(trade(scene), { app: [1], company: [1], bars: 0 });
 });
 
-test("MyD: 데이터 그림을 앱으로 끌거나 누르면 연결되고, 다른 곳에 놓으면 돌아간다", () => {
+test("MyD: 데이터 그림을 기업으로 끌거나 누르면 제공되고, 다른 곳에 놓으면 돌아간다", () => {
   const scene = new AppScene();
   scene.restart();
   settle(scene);
-  assert.deepEqual(scene.joined, [0]);
+  assert.deepEqual(scene.given, [0]);
   const carry = (from, to) => {
     assert.equal(scene.grabs(...from), true);
     scene.drag(...from, true);
     scene.drag(...to, false);
     scene.release();
     settle(scene);
-    return scene.joined;
+    return scene.given;
   };
-  assert.deepEqual(carry([5, 25], [50, 20]), [0]);
-  assert.deepEqual(carry([5, 25], [32, 20]), [0, 2]);
-  assert.deepEqual(carry([5, 15], [5.4, 15.2]), [0, 1, 2]);
-  assert.deepEqual(connected(scene), [0, 1, 2]);
-  // Three of four open nothing. The last one opens all of the screens.
-  assert.equal(scene.screens, 0);
-  // A finger takes only a picture that waits, not its name, so that the page can still be scrolled there.
-  assert.deepEqual([scene.grabs(5, 35, true), scene.grabs(14, 35, true), scene.grabs(14, 35)], [true, false, true]);
-  assert.deepEqual(carry([14, 35], [14, 35]), [0, 1, 2, 3]);
-  assert.equal(scene.screens, SCREENS);
-  // What is connected cannot be dragged away by accident. A press takes it out, and the screens close.
-  for (const y of [5, 15, 25, 35]) assert.equal(scene.grabs(5, y), false);
-  assert.equal(scene.press(5, 5), true);
+  assert.deepEqual(carry([8, 26], [30, 20]), [0]);
+  assert.deepEqual(carry([8, 26], [51, 20]), [0, 2]);
+  // A finger takes only the picture, not its name, so that the page can still be scrolled there.
+  assert.deepEqual([scene.grabs(22, 10, true), scene.grabs(22, 16, true), scene.grabs(22, 16)], [true, false, true]);
+  assert.deepEqual(carry([22, 16], [22.4, 16.2]), [0, 1, 2]);
+  assert.deepEqual(trade(scene), { app: [0, 1, 2], company: [0, 1, 2], bars: 3 });
+  // What was provided cannot be dragged away by accident. A press takes the choice back, on its card or at the company.
+  for (const [x, y] of [[8, 10], [22, 10], [8, 26], [52, 10], [52, 30]]) assert.equal(scene.grabs(x, y), false);
+  for (const [x, y, left] of [[8, 10, [1, 2]], [52, 30, [1]]]) {
+    assert.equal(scene.press(x, y), true);
+    settle(scene);
+    assert.deepEqual(scene.given, left);
+  }
+  // An empty place at the company can be pressed as well. The points and the arrows are nothing to press.
+  assert.equal(scene.press(52, 30), true);
   settle(scene);
-  assert.deepEqual([scene.joined, scene.screens], [[1, 2, 3], 0]);
-  assert.equal(scene.press(33, 20), false);
+  assert.deepEqual(scene.given, [1, 2]);
+  for (const [x, y] of [[22, 26], [36, 12], [36, 26]]) assert.equal(scene.press(x, y), false);
 });
 
 test("MyD: 선택 칸은 하나씩 켜고 끄며, 날아가는 도중에 다시 눌러도 어긋나지 않는다", () => {
   const scene = new AppScene();
-  for (const i of [0, 1, 2, 3]) {
+  for (const i of [0, 1, 2]) {
     scene.toggle(i);
     assert.equal(scene.has(i), true);
   }
   settle(scene);
-  assert.deepEqual(connected(scene), [0, 1, 2, 3]);
+  assert.deepEqual(trade(scene).company, [0, 1, 2]);
   scene.toggle(2);
   assert.equal(scene.has(2), false);
   scene.toggle(2);
   scene.toggle(2);
   settle(scene);
-  assert.deepEqual(scene.joined, [0, 1, 3]);
+  assert.deepEqual(scene.given, [0, 1]);
+  assert.equal(trade(scene).bars, 2);
 });
 
-test("MyD: 앱은 네트워크 신호가 온 뒤에 확인할 때만 열린다", () => {
+test("MyD: 저절로 날아가는 그림을 잡으면 손에 있고, 다른 그림을 잡으면 앞의 그림은 기업에 도착한다", () => {
+  for (const [from, to, given] of [[[8, 10], [30, 20], []], [[8, 10], [51, 20], [0]], [[22, 10], [30, 20], [0]], [[22, 10], [51, 20], [0, 1]]]) {
+    const scene = new AppScene();
+    scene.restart();
+    scene.step(0.6);
+    scene.drag(...from, true);
+    scene.drag(...to, false);
+    scene.release();
+    settle(scene);
+    assert.deepEqual(scene.given, given);
+  }
+});
+
+test("MyD: 시간이 저절로 가는 동안 옮기면, 옮긴 자리에서 멈춘다", () => {
+  const scene = Object.assign(new AppScene(), { chapter: "update" });
+  for (const hour of [1, 6, 8]) {
+    scene.restart();
+    scene.step(0.5);
+    scene.revive.put(hour);
+    settle(scene);
+    assert.equal(scene.revive.hour, hour);
+  }
+});
+
+test("MyD: 시간은 3시간까지만 저절로 가고, 앱은 8시간이 되어야 열린다", () => {
   const scene = Object.assign(new AppScene(), { chapter: "update" });
   scene.restart();
+  assert.equal(scene.revive.hour, 0);
   settle(scene);
-  assert.deepEqual([scene.revive.open, scene.revive.stuck], [false, true]);
-  for (let x = 5; x < 55; x += 1) {
+  assert.deepEqual([scene.revive.hour, scene.revive.open], [WAITS, false]);
+  const seen = new Set();
+  for (let x = 0; x < 60; x += 1) {
     scene.drag(x, 34, false);
     settle(scene);
-    const { looks, open, stuck } = scene.revive;
-    assert.deepEqual([open, stuck], [looks >= SIGNAL_AT, looks < SIGNAL_AT]);
+    const { hour, open } = scene.revive;
+    seen.add(hour);
+    assert.equal(open, hour === HOURS);
     const frame = new Frame();
     scene.draw(frame);
-    assert.equal(count(frame, ALERT) > 0, stuck);
-    assert.equal(scene.grabs(x, 34), true);
+    assert.equal(count(frame, ALERT) > 0, !open);
+    assert.equal(scene.grabs(Math.min(54, Math.max(5, x)), 34), true);
   }
+  assert.equal(seen.size, HOURS + 1);
 });
 
 /** The visitor's pass in one phase of its story. */
@@ -464,6 +574,8 @@ test("신분증: 쓴 이름은 두 화면 사이를 그대로 오가고, 다른 
   assert.ok(name.includes(1));
   assert.equal(pack(name).length, PACKED);
   assert.deepEqual(unpack(pack(name)), name);
+  assert.equal(count(onBoard(name, 0, 0, ON)[0], ON), name.filter(Boolean).length);
+  assert.deepEqual(onBoard(blank(), 0, 0, ON), []);
   for (const bad of ["", null, 7, "A".repeat(PACKED - 1), "A".repeat(PACKED + 1), "<".repeat(PACKED)]) assert.equal(unpack(bad), null);
 });
 
@@ -589,10 +701,10 @@ test("연락: 두 이름은 어떤 창에서도 보드 안에 온전히 있고, 
       assert.ok(layout.cols * layout.rows <= MOST, at);
       assert.ok(layout.cols * cell >= width - 1e-6 && layout.rows * cell >= section - 1e-6, `${at} ${layout.cols}x${layout.rows}`);
       const frame = new Frame(layout.cols, layout.rows);
-      drawEnding(frame, place, new Uint8Array(800).fill(1));
+      drawEnding(frame, place, blank().fill(1));
       const lit = [...frame.data].flatMap((face, i) => (face === OFF ? [] : [[i % layout.cols, Math.floor(i / layout.cols)]]));
       // The whole field and both signs: nothing was cut off.
-      assert.equal(lit.filter(([, y]) => y < place.y + 20).length, 800, at);
+      assert.deepEqual([frame.fine[0].x, frame.fine[0].y, count(frame.fine[0], PAPER)], [place.x, place.y, 3200], at);
       assert.ok(Math.max(...lit.map(([x]) => x)) < layout.cols && place.x >= 0 && place.x + 40 <= layout.cols, at);
       assert.equal(inField(place, { x: place.x + 1, y: place.y + 1 }), true);
       assert.equal(inField(place, { x: place.x - 1, y: place.y + 1 }), false);
@@ -610,15 +722,6 @@ test("경력: 마지막 달에는 제품마다 한 줄이 있고, 첫 줄은 전
   for (let i = 0; i < 53; i += 1) assert.notEqual(frame.get(FIRST + i, 23), OFF);
 });
 
-test("경력: 휴대폰에서는 창 왼쪽 끝에 걸친 칸에 아무것도 켜지 않는다", () => {
-  for (const [month, left] of [[0, 0], [20, 13.4], [52, 34.9]]) {
-    const frame = new Frame();
-    drawYears(frame, month, { left, small: true });
-    const lit = Array.from(frame.data, (face, i) => (face === OFF ? COLS : i % COLS));
-    assert.ok(Math.min(...lit) >= left + 1, `${month}`);
-  }
-});
-
 test("작업: 메인 사례에는 장면이 있고, 나머지에는 목록에 쓸 그림이 있다", () => {
   for (const id of MAIN) assert.ok(works.find((w) => w.id === id && w.home)?.scene, id);
   for (const work of works) if (!MAIN.includes(work.id)) assert.ok(dots[work.id], work.id);
@@ -631,12 +734,21 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
   assert.equal(size(3.4), 0);
   const all = [];
   const add = (name, make) => all.push([name, make()]);
-  for (const tuning of ["pick", "here"]) for (const picked of regions) add(`라디오 ${tuning} ${picked}`, () => Object.assign(new MapScene(), { tuning, picked }));
-  for (let y = 0; y < 40; y += 2) for (let x = 0; x < 45; x += 2) add(`라디오 자동차 ${x},${y}`, () => {
-    const scene = new MapScene();
-    scene.drag(x, y);
-    return scene;
+  for (const make of [LocalScene, BorderScene]) {
+    add(make.name, () => new make());
+    for (let y = 0; y < 40; y += 2) for (let x = 0; x < 45; x += 2) add(`${make.name} ${x},${y}`, () => {
+      const scene = new make();
+      scene.drag(x, y);
+      return scene;
+    });
+  }
+  // The car drives on, or rests anywhere, before a hand has touched it.
+  for (const region of regions) add(`교통방송 ${region}`, () => {
+    const scene = new LocalScene();
+    scene.drag(REGIONS[region].at[0] + 1.5, REGIONS[region].at[1] + 1.5);
+    return Object.assign(scene, { driven: false });
   });
+  for (const phase of ["write", "check", "done"]) for (const name of [null, blank(), blank().fill(1)]) add(`신분증 만들기 ${phase}`, () => issued(phase, name));
   for (const part of ["issue", "offline"]) for (const changed of [false, true]) add(`신분증 ${part} ${changed}`, () => Object.assign(new IdScene(), { part, changed }));
   for (const phase of ["idle", "qr", "write", "check"]) for (const links of ["one", "each"]) for (const here of [false, true]) add(`신분증 ${phase} ${links} ${here}`, () => pass(phase, links, here));
   add("답변", () => new AnswerScene());
@@ -646,14 +758,14 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
     return scene;
   });
   add("시험", () => Object.assign(new AnswerScene(), { part: "exam" }));
-  for (const chapter of CHAPTERS) for (const list of [[], [2], [0, 1], [0, 1, 2, 3]]) add(`MyD ${chapter} ${list}`, () => {
+  for (const chapter of CHAPTERS) for (const list of [[], [2], [0, 1], [0, 1, 2]]) add(`MyD ${chapter} ${list}`, () => {
     const scene = Object.assign(new AppScene(), { chapter, carried: list.length === 2 });
-    scene.connect(list);
+    scene.give(list);
     return scene;
   });
-  for (let at = 0.5; at <= 9.5; at += 0.5) for (const moved of [false, true]) add(`멈춘 앱 ${at}`, () => {
+  for (let hour = 0; hour <= HOURS; hour += 1) for (const moved of [false, true]) add(`멈춘 앱 ${hour}`, () => {
     const scene = Object.assign(new AppScene(), { chapter: "update" });
-    Object.assign(scene.revive, { looks: at, moved });
+    Object.assign(scene.revive, { hour, moved });
     return scene;
   });
   for (let callbackAt = 1; callbackAt <= 9; callbackAt += 1) add(`시작 화면 ${callbackAt}`, () => Object.assign(new SplashScene(), { callbackAt }));
@@ -668,17 +780,6 @@ test("이름표: 어느 장면에서도 보드 밖으로 나가거나 서로 겹
       assert.ok(a.x - a.w >= -1.2 && a.x + a.w <= COLS + 0.2 && a.y - a.h >= -1.2 && a.y + a.h <= 40.7, `${name}: ${a.text}`);
       for (const b of boxes.slice(i + 1)) assert.ok(Math.abs(a.x - b.x) >= a.w + b.w || Math.abs(a.y - b.y) >= a.h + b.h, `${name}: ${a.text}, ${b.text}`);
     });
-  }
-});
-
-test("경력 구간에서 지금 달은 어떤 창에서도 창 안에 있고, 보드가 창의 너비를 채운다", () => {
-  for (const [width, height] of [[390, 844], [640, 700], [700, 760], [767, 800], [820, 844], [820, 1180], [1024, 768], [1070, 768], [1180, 820], [1440, 900], [1920, 940]]) {
-    for (let at = 0; at < MONTHS; at += 1) {
-      const { cell, middle } = yearsView(width, height, width / height <= 1.4, at);
-      const [left, right] = [middle - width / cell / 2, middle + width / cell / 2];
-      assert.ok(FIRST + at >= left && FIRST + at + 1 <= right, `${width}x${height} ${at}`);
-      assert.ok(left >= -1e-9 && right <= COLS + 1e-9, `${width}x${height} ${at}`);
-    }
   }
 });
 

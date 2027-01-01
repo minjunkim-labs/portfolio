@@ -2,7 +2,7 @@
 import { NAME_THIN, ON, PAPER, type Frame } from "./frame.ts";
 import type { Layout } from "./renderer.ts";
 import type { Label } from "./labels.ts";
-import { PAD_COLS, PAD_ROWS, type Bits } from "./pad.ts";
+import { onBoard, PAD_COLS, PAD_ROWS, type Bits } from "./pad.ts";
 import type { Scene } from "./scenes.ts";
 
 /** Rows of both names together. */
@@ -15,7 +15,7 @@ export const heart = ({ x, y }: Place) => ({ x: x + PAD_COLS / 2, y: y + PAD_ROW
 export const inField = ({ x, y }: Place, at: { x: number; y: number }) => at.x >= x && at.y >= y && at.x < x + PAD_COLS && at.y < y + PAD_ROWS;
 
 export function drawEnding(f: Frame, { x, y }: Place, name: Bits | null) {
-  if (name) name.forEach((on, i) => on && f.set(x + (i % PAD_COLS), y + Math.floor(i / PAD_COLS), PAPER));
+  if (name) f.fine = onBoard(name, x, y, PAPER);
   // An empty line to write on.
   else for (let c = 2; c < PAD_COLS - 2; c += 2) f.set(x + c, y + PAD_ROWS - 3, PAPER);
   const top = y + PAD_ROWS + 1;
