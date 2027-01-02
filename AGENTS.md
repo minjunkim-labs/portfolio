@@ -30,6 +30,7 @@ check는 `scripts/design-check.mjs`(DESIGN.md와 코드 대조)와 `astro check`
 | `scripts/design-check.mjs` | 대비와 코드에 직접 적은 값 점검 |
 | `scripts/og.mjs` | 공유 이미지 만들기(`npm run og`) |
 | `scripts/font.mjs` | 글꼴에 담을 글자 목록 출력, 글꼴 파일의 빠진 글자와 이름 점검 |
+| `scripts/font-subset.py` | 원본 글꼴에서 쓰는 글자만 뽑아 글꼴 파일 만들기. 방법은 `DESIGN.md` 「글자」 |
 | `astro.config.mjs` | Astro 설정. 정적 출력만 쓰고, 빌드한 파일의 해시 목록(`/build-hashes.json`)을 만든다 |
 | `wrangler.jsonc` | Cloudflare 배포 설정. `dist/`를 정적 자산으로 올리고 `worker/`를 함께 배포한다. 바인딩은 `previews`에도 적어야 PR 미리보기에서 돈다 |
 | `.mise.toml` | 툴체인 판(Node). `run`이 이 판으로 돈다 |
