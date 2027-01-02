@@ -121,7 +121,7 @@
   uv run scripts/font-subset.py <받은 PretendardVariable.woff2>
   ```
 
-  [uv](https://docs.astral.sh/uv/)가 스크립트에 적힌 판의 fonttools와 brotli를 준비한다. `--out <파일>`을 주면 사이트의 글꼴 파일을 두고 다른 곳에 만든다.
+  [uv](https://docs.astral.sh/uv/)와 Node.js(`.mise.toml`의 판)가 있어야 한다. uv가 스크립트에 적힌 판의 fonttools와 brotli를 준비하고, 스크립트가 `node`로 글자 목록을 읽는다. `--out <파일>`을 주면 사이트의 글꼴 파일을 두고 다른 곳에 만든다.
 - 스크립트는 글꼴의 이름을 Minjun Sans로 바꾼다. 라이선스(OFL 1.1, `public/fonts/OFL.txt`)가 고친 글꼴에 원래 이름을 쓰지 못하게 하기 때문이고, 이름이 남으면 check가 막는다. 굵기 축의 이름과 STAT 표는 함께 남긴다. 없으면 Safari에서 글자 굵기가 바뀌지 않을 수 있고, 이것도 check가 막는다.
 
 ## 글

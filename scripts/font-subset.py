@@ -7,7 +7,9 @@
   uv run scripts/font-subset.py <PretendardVariable.woff2> [--out <file>]
 """
 import argparse
+import os
 import subprocess
+import tempfile
 from pathlib import Path
 
 from fontTools import subset
@@ -29,12 +31,14 @@ def subset_font(source, chars):
     options.flavor = "woff2"
     # License names only. The names that the weight axis and STAT point to stay on their own; Safari needs them.
     options.name_IDs = [2, 13, 14]
-    # No kerning or alternates: the site's text is laid out without them.
+    # The site's font has never carried layout features, so kerning and tabular-nums in the CSS have no effect. Keep it so.
     options.layout_features = []
     options.drop_tables += ["GDEF", "GPOS", "GSUB"]
     options.prune_unicode_ranges = False
     options.prune_codepage_ranges = False
     font = subset.load_font(source, options)
+    if "fvar" not in font or "STAT" not in font:
+        raise SystemExit(f"{source}: 굵기 축이나 STAT 표가 없다. PretendardVariable.woff2를 넘긴다")
     subsetter = subset.Subsetter(options)
     subsetter.populate(text=chars)
     subsetter.subset(font)
@@ -55,6 +59,19 @@ def rename(font):
         raise SystemExit(f"글꼴 이름에 Pretendard가 남아 있다: {left}")
 
 
+def save(font, out, options):
+    """Replaces the file only when the new one is complete, so a stopped run leaves the old font as it was."""
+    handle, name = tempfile.mkstemp(dir=out.parent, prefix=f".{out.name}.")
+    os.close(handle)
+    temporary = Path(name)
+    try:
+        subset.save_font(font, temporary, options)
+        temporary.chmod(0o644)
+        temporary.replace(out)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Pretendard에서 이 사이트가 쓰는 글자만 뽑아 글꼴 파일을 만든다")
     parser.add_argument("source", type=Path, help="PretendardVariable.woff2의 경로")
@@ -67,7 +84,7 @@ def main():
     if missing:
         raise SystemExit(f"원본 글꼴에 없는 글자가 있다: {''.join(missing)}")
     rename(font)
-    subset.save_font(font, args.out, options)
+    save(font, args.out, options)
     print(f"{args.out}: 글자 {len(font.getBestCmap())}개, {args.out.stat().st_size}바이트")
 
 
