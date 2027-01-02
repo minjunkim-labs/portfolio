@@ -111,7 +111,7 @@ const { id, more = false, notes = {} } = Astro.props as { id: string; more?: boo
         {[0, 1, 2].map((n) => <button type="button" class="button" data-kill={n}>워커 {n + 1} 끄기</button>)}
       </div>
     </fieldset>
-    <Choice name="limit" legend="같은 작업을 시도하는 최대 횟수" options={[{ value: "3", label: "3번 (처음 값)" }, { value: "10", label: "10번 (올린 값)" }]} />
+    <Choice name="limit" legend="같은 작업을 시도하는 최대 횟수" options={[{ value: "3", label: "3번 (처음 값)" }, { value: "10", label: "10번 (다시 잴 때 쓴 값)" }]} />
     <p class="buttons">
       <button type="button" class="button" data-act="thrice">작업 하나를 {CUTS}번 끊어 보기</button>
       <button type="button" class="button quiet" data-act="add">작업 {BATCH}개 더 넣기</button>
