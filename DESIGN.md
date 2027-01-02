@@ -115,12 +115,14 @@
 | `--fs-small` | 0.9375rem | 보조 글, 조작 |
 
 - 크기를 새로 만들지 않는다. 기울임, 대문자 라벨, 제목 위의 작은 머리말을 쓰지 않는다.
-- 글꼴 파일 `public/fonts/minjun-sans.woff2`에는 이 사이트가 쓰는 글자만 있다. 새 글자를 쓰면 check가 알려 준다. 그때 [Pretendard](https://github.com/orioncactus/pretendard)의 `PretendardVariable.woff2`에서 다시 뽑는다(`pip install fonttools brotli`). `--name-IDs`는 저작권과 라이선스 칸만 남긴다. 라이선스(OFL 1.1, `public/fonts/OFL.txt`)가 고친 글꼴에 원래 이름을 쓰지 못하게 하기 때문이고, 이름이 남으면 check가 막는다. 굵기 축의 이름과 STAT 표는 함께 남겨야 한다. 없으면 Safari에서 글자 굵기가 바뀌지 않을 수 있고, 이것도 check가 막는다.
+- 글꼴 파일 `public/fonts/minjun-sans.woff2`에는 이 사이트가 쓰는 글자만 있다. 새 글자를 쓰면 check가 알려 준다. 그때 `scripts/font-subset.py`로 다시 뽑는다. 원본은 [Pretendard v1.3.9의 `PretendardVariable.woff2`](https://github.com/orioncactus/pretendard/blob/v1.3.9/packages/pretendard/dist/web/variable/woff2/PretendardVariable.woff2)이고, 저장소 밖에 받아 경로를 넘긴다.
 
   ```sh
-  node scripts/font.mjs > chars.txt
-  pyftsubset PretendardVariable.woff2 --text-file=chars.txt --flavor=woff2 --name-IDs=0,13,14 --output-file=public/fonts/minjun-sans.woff2
+  uv run scripts/font-subset.py <받은 PretendardVariable.woff2>
   ```
+
+  [uv](https://docs.astral.sh/uv/)와 Node.js(`.mise.toml`의 판)가 있어야 한다. uv가 스크립트에 적힌 판의 fonttools와 brotli를 준비하고, 스크립트가 `node`로 글자 목록을 읽는다. `--out <파일>`을 주면 사이트의 글꼴 파일을 두고 다른 곳에 만든다.
+- 스크립트는 글꼴의 이름을 Minjun Sans로 바꾼다. 라이선스(OFL 1.1, `public/fonts/OFL.txt`)가 고친 글꼴에 원래 이름을 쓰지 못하게 하기 때문이고, 이름이 남으면 check가 막는다. 굵기 축의 이름과 STAT 표는 함께 남긴다. 없으면 Safari에서 글자 굵기가 바뀌지 않을 수 있고, 이것도 check가 막는다.
 
 ## 글
 
