@@ -96,7 +96,7 @@ export const dots: Record<string, Dots> = {
   "ci-disk": {
     cols: 22,
     rows: 13,
-    caption: "점 하나가 1%입니다. 왼쪽이 치우기 전, 오른쪽이 치운 뒤입니다.",
+    caption: "점 네 개가 1%입니다. 왼쪽이 치우기 전, 오른쪽이 치운 뒤입니다.",
     draw(f) {
       count(f, 0, 1, 10, 100);
       count(f, 12, 1, 10, 43);
@@ -105,7 +105,7 @@ export const dots: Record<string, Dots> = {
   smallnext: {
     cols: 22,
     rows: 13,
-    caption: "점 하나가 약 1초입니다. 위가 줄이기 전, 아래가 줄인 뒤입니다.",
+    caption: "점 네 개가 약 1초입니다. 위가 줄이기 전, 아래가 줄인 뒤입니다.",
     draw(f) {
       f.rect(0, 2, 17, 3, PAPER);
       f.rect(0, 8, 14, 3, ON);
@@ -127,7 +127,7 @@ export const dots: Record<string, Dots> = {
   "repo-office": {
     cols: 22,
     rows: 13,
-    caption: "네모 하나가 PR 하나입니다. 색이 다른 마지막 3개를 뺀 20개를 사람이 병합했습니다.",
+    caption: "네모 하나가 PR 하나입니다. 11월 14일부터 연 23개를 16일에 확인했을 때 20개는 사람이 병합했고, 색이 다른 3개는 열려 있었습니다.",
     draw(f) {
       for (let i = 0; i < 23; i += 1) f.rect((i % 7) * 3 + 1, Math.floor(i / 7) * 3 + 1, 2, 2, i < 20 ? ON : PAPER);
     },

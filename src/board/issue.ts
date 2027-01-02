@@ -131,7 +131,7 @@ export function issue(): Panel {
     scene,
     report() {
       if (scene.phase === "check") return "상대 기기가 QR에 담긴 증명을 읽는 중입니다.";
-      if (scene.phase === "done") return "확인이 끝났습니다. 상대 기기는 인터넷 없이, QR에 담긴 증명만으로 신분증을 확인했습니다.";
+      if (scene.phase === "done") return "확인이 끝났습니다. 상대 기기는 인터넷 없이, QR에 담긴 증명을 검사했습니다.";
       if (missing) return "먼저 이름을 써 주세요.";
       if (said) return said;
       if (scene.example) return `제 이름은 예시입니다. ${reach.hands ? "보드에 이름을 그리거나 " : ""}이름 칸에 적어 보세요.`;

@@ -99,7 +99,7 @@ async function tryMainScenes(page: Page) {
   await qr.root.getByRole("textbox", { name: "이름" }).fill("민준");
   await expect(qr.output).toContainText("신분증이 발급됐습니다");
   await qr.root.getByRole("textbox", { name: "이름" }).press("Enter");
-  await expect(qr.output).toContainText("인터넷 없이, QR에 담긴 증명만으로", { timeout: 10_000 });
+  await expect(qr.output).toContainText("인터넷 없이, QR에 담긴 증명을 검사했습니다", { timeout: 10_000 });
 
   const answer = await scene(page, "cs-answer");
   await expect(answer.output).toContainText("FAQ에 답이 없는 질문 2개에도 AI가 답합니다", { timeout: 10_000 });
