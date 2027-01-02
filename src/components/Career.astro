@@ -3,7 +3,7 @@
 import "./dots.css";
 import { MONTHS, monthsFrom, period, products } from "../data/career";
 
-/** `full` also tells what others did. */
+/** `full` (/about/) also tells what others did, and leaves out `roles`, which the introduction there already says. */
 const { full } = Astro.props as { full?: boolean };
 ---
 
@@ -21,7 +21,7 @@ const { full } = Astro.props as { full?: boolean };
           {Array.from({ length: b - a + 1 }, (_, i) => <path class="turn" d={`M${a + i} 0h.01`}></path>)}
         </svg>
         <div class="text">
-          <p>{p.body}</p>
+          <p>{p.body}{!full && p.roles && ` ${p.roles}`}</p>
           {full && p.together && <p><strong>함께한 일.</strong> {p.together}</p>}
           {p.link && <p><a class="out" href={p.link.href}>{p.link.label}</a></p>}
         </div>
