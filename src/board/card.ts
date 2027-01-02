@@ -191,7 +191,7 @@ export function card(): Panel {
         return scene.steps < STEPS ? `신분증을 발급하는 중입니다. ${STEPS}단계 중 ${scene.steps + 1}단계, ${STEP_NAMES[scene.steps]}입니다.` : `${STEP_NAMES.join(", ")}까지 ${STEPS}단계를 거쳐 신분증이 발급됐습니다.`;
       }
       if (scene.part === "offline") {
-        if (!scene.checked) return "신분증으로 증명을 만들어 QR에 담고, 상대 기기가 읽는 중입니다.";
+        if (!scene.checked) return "증명을 만들어 QR에 담고, 상대 기기가 읽는 중입니다.";
         return scene.changed ? "확인에 실패했습니다. QR에 담긴 증명이 만든 그대로가 아니기 때문입니다." : "증명이 맞는 것을 확인했습니다. 상대 기기는 서버에 묻지 않고 QR에 담긴 증명을 검사했습니다.";
       }
       return texts();
