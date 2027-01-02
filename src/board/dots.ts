@@ -127,7 +127,7 @@ export const dots: Record<string, Dots> = {
   "repo-office": {
     cols: 22,
     rows: 13,
-    caption: "네모 하나가 PR 하나입니다. 색이 다른 마지막 3개를 뺀 20개를 사람이 병합했습니다.",
+    caption: "네모 하나가 PR 하나입니다. 11월 16일에 확인했을 때 20개는 사람이 병합했고, 색이 다른 3개는 열려 있었습니다.",
     draw(f) {
       for (let i = 0; i < 23; i += 1) f.rect((i % 7) * 3 + 1, Math.floor(i / 7) * 3 + 1, 2, 2, i < 20 ? ON : PAPER);
     },
