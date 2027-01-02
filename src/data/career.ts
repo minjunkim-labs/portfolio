@@ -1,5 +1,5 @@
 // Every fact below comes from the private career canon. Keep each claim's condition when editing.
-export type Product = { from: [number, number]; to: [number, number]; title: string; body: string; /** What others did. Only on the page of the career. */ together?: string; /** Who set and who built it. Only on the home page, because the introduction of the other page says it. */ roles?: string; link?: { href: string; label: string } };
+export type Product = { from: [number, number]; to: [number, number]; title: string; body: string; /** What others did. Only on the page of the career. */ together?: string; /** Who set the conditions and who built it. Only on the home page: the introduction of /about/ already says it. */ roles?: string; link?: { href: string; label: string } };
 
 export const START: [number, number] = [2022, 6];
 export const END: [number, number] = [2026, 10];
